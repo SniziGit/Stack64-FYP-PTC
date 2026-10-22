@@ -151,8 +151,12 @@ namespace HeneGames.DialogueSystem
 
         public void ShowInteractionUI(bool _value)
         {
-            interactionUI.SetActive(_value);
+            if (interactionUI.activeSelf != _value) // only change if different
+            {
+                interactionUI.SetActive(_value);
+            }
         }
+
 
         public bool IsProcessingDialogue()
         {

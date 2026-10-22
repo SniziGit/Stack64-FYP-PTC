@@ -1,0 +1,94 @@
+using UnityEngine;
+using System.Collections.Generic;
+
+[ExecuteInEditMode]
+[RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
+public class SpriteTo3D : MonoBehaviour
+{
+    public Sprite sprite;
+    public float thickness = 0.1f;
+    public Material frontMaterial;
+    public Material backMaterial;
+    public Material sideMaterial;
+
+    void OnEnable() => GenerateMesh();
+    void OnValidate() => GenerateMesh();
+
+    void GenerateMesh()
+    {
+        if (sprite == null) return;
+
+        Mesh mesh = new Mesh();
+        List<Vector3> verts = new List<Vector3>();
+        List<Vector2> uvs = new List<Vector2>();
+
+        // FRONT + BACK from sprite mesh
+        Vector2[] spriteVerts = sprite.vertices;
+        ushort[] spriteTris = sprite.triangles;
+        Vector2[] spriteUVs = sprite.uv;
+
+        int frontStart = verts.Count;
+        for (int i = 0; i < spriteVerts.Length; i++)
+        {
+            verts.Add(new Vector3(spriteVerts[i].x, spriteVerts[i].y, 0));
+            uvs.Add(spriteUVs[i]);
+        }
+        int[] frontTris = new int[spriteTris.Length];
+        for (int i = 0; i < spriteTris.Length; i++)
+            frontTris[i] = frontStart + spriteTris[i];
+
+        int backStart = verts.Count;
+        for (int i = 0; i < spriteVerts.Length; i++)
+        {
+            verts.Add(new Vector3(spriteVerts[i].x, spriteVerts[i].y, thickness));
+            uvs.Add(spriteUVs[i]);
+        }
+        int[] backTris = new int[spriteTris.Length];
+        for (int i = 0; i < spriteTris.Length; i++)
+            backTris[i] = backStart + spriteTris[i];
+
+        // SIDES using physics shape outline
+        List<int> sideTris = new List<int>();
+        int shapeCount = sprite.GetPhysicsShapeCount();
+        for (int s = 0; s < shapeCount; s++)
+        {
+            List<Vector2> shape = new List<Vector2>();
+            sprite.GetPhysicsShape(s, shape);
+
+            for (int i = 0; i < shape.Count; i++)
+            {
+                int next = (i + 1) % shape.Count;
+
+                Vector3 v0 = new Vector3(shape[i].x, shape[i].y, 0);
+                Vector3 v1 = new Vector3(shape[next].x, shape[next].y, 0);
+                Vector3 v2 = new Vector3(shape[next].x, shape[next].y, thickness);
+                Vector3 v3 = new Vector3(shape[i].x, shape[i].y, thickness);
+
+                int baseIndex = verts.Count;
+                verts.AddRange(new[] { v0, v1, v2, v3 });
+                uvs.AddRange(new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up });
+
+                sideTris.Add(baseIndex);
+                sideTris.Add(baseIndex + 1);
+                sideTris.Add(baseIndex + 2);
+
+                sideTris.Add(baseIndex);
+                sideTris.Add(baseIndex + 2);
+                sideTris.Add(baseIndex + 3);
+            }
+        }
+
+        mesh.SetVertices(verts);
+        mesh.SetUVs(0, uvs);
+        mesh.subMeshCount = 3;
+        mesh.SetTriangles(frontTris, 0);
+        mesh.SetTriangles(backTris, 1);
+        mesh.SetTriangles(sideTris, 2);
+        mesh.RecalculateNormals();
+
+        GetComponent<MeshFilter>().sharedMesh = mesh;
+        GetComponent<MeshRenderer>().sharedMaterials = new Material[] {
+            frontMaterial, backMaterial, sideMaterial
+        };
+    }
+}

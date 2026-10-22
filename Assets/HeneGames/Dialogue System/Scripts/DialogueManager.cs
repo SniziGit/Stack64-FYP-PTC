@@ -105,22 +105,16 @@ namespace HeneGames.DialogueSystem
         //Start dialogue by pressing DialogueUI action input
         private void OnTriggerStay(Collider other)
         {
-            if (dialogueTrigger != null)
-                return;
-
             if (triggerState == TriggerState.Input && dialogueTrigger == null)
             {
-                //Try to find the "DialogueTrigger" component in the crashing collider
                 if (other.gameObject.TryGetComponent<DialogueTrigger>(out DialogueTrigger _trigger))
                 {
-                    //Show interaction UI
                     DialogueUI.instance.ShowInteractionUI(true);
-
-                    //Store refenrece
                     dialogueTrigger = _trigger;
                 }
             }
         }
+
 
         private void OnTriggerStay2D(Collider2D collision)
         {
@@ -272,10 +266,16 @@ namespace HeneGames.DialogueSystem
         {
             if (sentences[currentSentence].dialogueCharacter != null)
             {
-                //Show sentence on the screen
                 DialogueUI.instance.ShowSentence(sentences[currentSentence].dialogueCharacter, sentences[currentSentence].sentence);
 
-                //Invoke sentence event
+                // Trigger squash/stretch on NPC sprite
+                if (dialogueTrigger != null)
+                {
+                    var squash = dialogueTrigger.GetComponent<NPC>();
+                    if (squash != null)
+                        squash.PlaySquashStretch();
+                }
+
                 sentences[currentSentence].sentenceEvent.Invoke();
             }
             else
@@ -286,10 +286,10 @@ namespace HeneGames.DialogueSystem
 
                 DialogueUI.instance.ShowSentence(_dialogueCharacter, sentences[currentSentence].sentence);
 
-                //Invoke sentence event
                 sentences[currentSentence].sentenceEvent.Invoke();
             }
         }
+
 
         public int CurrentSentenceLenght()
         {
