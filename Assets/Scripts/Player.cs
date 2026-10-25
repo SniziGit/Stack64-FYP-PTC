@@ -8,6 +8,8 @@ public class Player : MonoBehaviour
     private Camera mainCamera;
     private PlayerInputActions inputActions;
 
+    public bool canMove = true;
+
     void Start()
     {
         agent = GetComponent<NavMeshAgent>();
@@ -31,6 +33,9 @@ public class Player : MonoBehaviour
 
     private void OnClick(InputAction.CallbackContext context)
     {
+        if (!canMove)
+            return;
+
         Ray ray = mainCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
         RaycastHit hit;
 

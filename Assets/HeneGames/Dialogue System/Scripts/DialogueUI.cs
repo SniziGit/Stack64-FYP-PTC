@@ -27,6 +27,8 @@ namespace HeneGames.DialogueSystem
             //Hide dialogue and interaction UI at awake
             dialogueWindow.SetActive(false);
             interactionUI.SetActive(false);
+            if (inWorldInteractionPopup != null)
+                inWorldInteractionPopup.SetActive(false);
         }
 
         #endregion
@@ -35,6 +37,7 @@ namespace HeneGames.DialogueSystem
         private bool typing;
         private string currentMessage;
         private float startDialogueDelayTimer;
+        private Transform currentPopupTarget;
 
         [Header("References")]
         [SerializeField] private Image portrait;
@@ -42,6 +45,16 @@ namespace HeneGames.DialogueSystem
         [SerializeField] private TextMeshProUGUI messageText;
         [SerializeField] private GameObject dialogueWindow;
         [SerializeField] private GameObject interactionUI;
+        [SerializeField] private GameObject inWorldInteractionPopup;
+        [SerializeField] private Vector3 popupOffset = new Vector3(0f, 2f, 0f);
+
+        [Header("Multiple Choice")]
+        [SerializeField] private GameObject choicesPanel;
+        [SerializeField] private Transform choicesContainer;
+        [SerializeField] private Button choiceButtonPrefab;
+
+        private bool choicesActive;
+        private readonly List<Button> spawnedChoiceButtons = new List<Button>();
 
         [Header("Settings")]
         [SerializeField] private bool animateText = true;
@@ -58,6 +71,11 @@ namespace HeneGames.DialogueSystem
             if(startDialogueDelayTimer > 0f)
             {
                 startDialogueDelayTimer -= Time.deltaTime;
+            }
+
+            if(inWorldInteractionPopup != null && inWorldInteractionPopup.activeSelf && currentPopupTarget != null)
+            {
+                inWorldInteractionPopup.transform.position = currentPopupTarget.position + popupOffset;
             }
 
             InputUpdate();
@@ -78,6 +96,10 @@ namespace HeneGames.DialogueSystem
         /// </summary>
         public void NextSentenceSoft()
         {
+
+            if (choicesActive)
+                return;
+
             if (startDialogueDelayTimer <= 0f)
             {
                 if (!typing)
@@ -126,6 +148,7 @@ namespace HeneGames.DialogueSystem
 
         public void ShowSentence(DialogueCharacter _dialogueCharacter, string _message)
         {
+            ClearChoices();
             StopAllCoroutines();
 
             dialogueWindow.SetActive(true);
@@ -144,6 +167,61 @@ namespace HeneGames.DialogueSystem
             }
         }
 
+
+        public void ShowChoices(List<DialogueChoice> choices, DialogueManager manager)
+        {
+            ClearChoices();
+
+            if (choices == null || choices.Count == 0)
+                return;
+
+            choicesPanel.SetActive(true);
+            choicesActive = true;
+
+            foreach (DialogueChoice choice in choices)
+            {
+                Button button = Instantiate(choiceButtonPrefab, choicesContainer);
+                spawnedChoiceButtons.Add(button);
+
+                TMP_Text label = button.GetComponentInChildren<TMP_Text>();
+
+                if (label != null)
+                    label.text = choice.choiceText;
+
+                DialogueChoice capturedChoice = choice;
+
+                button.onClick.AddListener(() =>
+                {
+                    manager.SelectChoice(capturedChoice);
+                });
+            }
+        }
+
+        public void ClearChoices()
+        {
+            choicesActive = false;
+
+            foreach (Button button in spawnedChoiceButtons)
+            {
+                if (button != null)
+                    Destroy(button.gameObject);
+            }
+
+            spawnedChoiceButtons.Clear();
+
+            if (choicesPanel != null)
+                choicesPanel.SetActive(false);
+        }
+
+        public void EndDialogue(DialogueManager manager)
+        {
+            if (currentDialogueManager == manager)
+                currentDialogueManager = null;
+
+            ClearChoices();
+        }
+
+
         public void ClearText()
         {
             dialogueWindow.SetActive(false);
@@ -157,6 +235,33 @@ namespace HeneGames.DialogueSystem
             }
         }
 
+        public void ShowInteractionUI(bool _value, Transform _target)
+        {
+            // Hide the old screen-space interaction UI
+            if (interactionUI.activeSelf)
+            {
+                interactionUI.SetActive(false);
+            }
+
+            if (inWorldInteractionPopup == null)
+                return;
+
+            if (_value && _target != null)
+            {
+                currentPopupTarget = _target;
+
+                // Position it immediately before showing it
+                inWorldInteractionPopup.transform.position =
+                    currentPopupTarget.position + popupOffset;
+
+                inWorldInteractionPopup.SetActive(true);
+            }
+            else
+            {
+                inWorldInteractionPopup.SetActive(false);
+                currentPopupTarget = null;
+            }
+        }
 
         public bool IsProcessingDialogue()
         {

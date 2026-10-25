@@ -33,7 +33,7 @@ namespace HeneGames.DialogueSystem
         private void Update()
         {
             //Timer
-            if(coolDownTimer > 0f)
+            if (coolDownTimer > 0f)
             {
                 coolDownTimer -= Time.deltaTime;
             }
@@ -53,7 +53,7 @@ namespace HeneGames.DialogueSystem
                 DialogueUI.instance.StartDialogue(this);
 
                 //Hide interaction UI
-                DialogueUI.instance.ShowInteractionUI(false);
+                DialogueUI.instance.ShowInteractionUI(false, null);
 
                 dialogueIsOn = true;
             }
@@ -103,35 +103,36 @@ namespace HeneGames.DialogueSystem
         }
 
         //Start dialogue by pressing DialogueUI action input
+
         private void OnTriggerStay(Collider other)
         {
-            if (triggerState == TriggerState.Input && dialogueTrigger == null)
+            if (triggerState != TriggerState.Input || dialogueTrigger != null)
+                return;
+
+            if (other.TryGetComponent<DialogueTrigger>(out DialogueTrigger trigger))
             {
-                if (other.gameObject.TryGetComponent<DialogueTrigger>(out DialogueTrigger _trigger))
-                {
-                    DialogueUI.instance.ShowInteractionUI(true);
-                    dialogueTrigger = _trigger;
-                }
+                dialogueTrigger = trigger;
+
+                DialogueUI.instance.ShowInteractionUI(
+                    true,
+                    transform
+                );
             }
         }
 
-
         private void OnTriggerStay2D(Collider2D collision)
         {
-            if (dialogueTrigger != null)
+            if (triggerState != TriggerState.Input || dialogueTrigger != null)
                 return;
 
-            if (triggerState == TriggerState.Input && dialogueTrigger == null)
+            if (collision.TryGetComponent<DialogueTrigger>(out DialogueTrigger trigger))
             {
-                //Try to find the "DialogueTrigger" component in the crashing collider
-                if (collision.gameObject.TryGetComponent<DialogueTrigger>(out DialogueTrigger _trigger))
-                {
-                    //Show interaction UI
-                    DialogueUI.instance.ShowInteractionUI(true);
+                dialogueTrigger = trigger;
 
-                    //Store refenrece
-                    dialogueTrigger = _trigger;
-                }
+                DialogueUI.instance.ShowInteractionUI(
+                    true,
+                    transform
+                );
             }
         }
 
@@ -141,7 +142,7 @@ namespace HeneGames.DialogueSystem
             if (other.gameObject.TryGetComponent<DialogueTrigger>(out DialogueTrigger _trigger))
             {
                 //Hide interaction UI
-                DialogueUI.instance.ShowInteractionUI(false);
+                DialogueUI.instance.ShowInteractionUI(false, null);
 
                 //Stop dialogue
                 StopDialogue();
@@ -154,7 +155,7 @@ namespace HeneGames.DialogueSystem
             if (collision.gameObject.TryGetComponent<DialogueTrigger>(out DialogueTrigger _trigger))
             {
                 //Hide interaction UI
-                DialogueUI.instance.ShowInteractionUI(false);
+                DialogueUI.instance.ShowInteractionUI(false, null);
 
                 //Stop dialogue
                 StopDialogue();
@@ -164,7 +165,7 @@ namespace HeneGames.DialogueSystem
         public void StartDialogue()
         {
             //Start event
-            if(dialogueTrigger != null)
+            if (dialogueTrigger != null)
             {
                 dialogueTrigger.startDialogueEvent.Invoke();
             }
@@ -179,6 +180,30 @@ namespace HeneGames.DialogueSystem
             PlaySound(sentences[currentSentence].sentenceSound);
 
             //Cooldown timer
+            coolDownTimer = sentences[currentSentence].skipDelayTime;
+        }
+        public void SelectChoice(DialogueChoice choice)
+        {
+            if (choice.nextSentenceIndex < 0)
+            {
+                StopDialogue();
+                DialogueUI.instance.EndDialogue(this);
+                endDialogueEvent.Invoke();
+                return;
+            }
+
+            if (choice.nextSentenceIndex >= sentences.Count)
+            {
+                Debug.LogWarning("Dialogue choice points to an invalid sentence index.");
+                return;
+            }
+
+            currentSentence = choice.nextSentenceIndex;
+
+            ShowCurrentSentence();
+
+            PlaySound(sentences[currentSentence].sentenceSound);
+
             coolDownTimer = sentences[currentSentence].skipDelayTime;
         }
 
@@ -239,7 +264,7 @@ namespace HeneGames.DialogueSystem
             DialogueUI.instance.ClearText();
 
             //Stop audiosource so that the speaker's voice does not play in the background
-            if(audioSource != null)
+            if (audioSource != null)
             {
                 audioSource.Stop();
             }
@@ -288,12 +313,19 @@ namespace HeneGames.DialogueSystem
 
                 sentences[currentSentence].sentenceEvent.Invoke();
             }
+            if (sentences[currentSentence].choices.Count > 0)
+            {
+                DialogueUI.instance.ShowChoices(
+                    sentences[currentSentence].choices,
+                    this
+                );
+            }
         }
 
 
         public int CurrentSentenceLenght()
         {
-            if(sentences.Count <= 0)
+            if (sentences.Count <= 0)
                 return 0;
 
             return sentences[currentSentence].sentence.Length;
@@ -312,8 +344,21 @@ namespace HeneGames.DialogueSystem
 
         public float skipDelayTime = 0.5f;
 
+        public List<DialogueChoice> choices = new List<DialogueChoice>();
+
         public AudioClip sentenceSound;
 
         public UnityEvent sentenceEvent;
     }
+
+
+    [System.Serializable]
+    public class DialogueChoice
+    {
+        public string choiceText;
+
+        [Tooltip("Index of the sentence to jump to. Use -1 to end dialogue.")]
+        public int nextSentenceIndex;
+    }
+
 }
