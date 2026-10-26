@@ -1,13 +1,25 @@
-using UnityEngine;
+﻿using UnityEngine;
 using System.Collections;
 
 public class NPC : MonoBehaviour
 {
     [SerializeField] private GameObject characterSprite;
-    [SerializeField] private float squashAmount = 0.2f;
-    [SerializeField] private float squashDuration = 0.25f;
+
+    [Header("Movement Settings")]
+    [SerializeField] private float bounceHeight = 0.15f;   // max vertical offset
+    [SerializeField] private float bounceDuration = 0.5f;  // time per bounce
+    [SerializeField] private float squashAmount = 0.15f;   // squash intensity
+    [SerializeField] private float teeterAmount = 5f;      // rotation sway
+    [SerializeField] private float resetLerpSpeed = 6f;    // ease back speed
 
     private Vector3 baseScale;
+    private Quaternion baseRotation;
+    private Vector3 baseLocalPos;
+    private float bounceTimer;
+
+    public bool isMoving = false;
+    public bool followingPlayer = false;
+
 
     private void Awake()
     {
@@ -15,24 +27,60 @@ public class NPC : MonoBehaviour
         baseScale = characterSprite.transform.localScale;
     }
 
-    public void PlaySquashStretch()
+    public void Update()
     {
-        StopAllCoroutines();
-        StartCoroutine(SquashStretchRoutine());
+        if (followingPlayer)
+        {
+            MoveNPC(FindFirstObjectByType<Player>().transform);
+        }
     }
 
-    private IEnumerator SquashStretchRoutine()
+    private void AnimateSprite()
     {
-        // Squash
-        characterSprite.transform.localScale = new Vector3(
-            baseScale.x + squashAmount,
-            baseScale.y - squashAmount,
-            baseScale.z
-        );
+        if (isMoving)
+        {
+            // Advance bounce timer
+            bounceTimer += Time.deltaTime;
 
-        yield return new WaitForSeconds(squashDuration);
+            // Normalize bounce cycle [0..1]
+            float t = (bounceTimer % bounceDuration) / bounceDuration;
 
-        // Stretch back
-        characterSprite.transform.localScale = baseScale;
+            // Ball bounce curve: fast fall, squash, slow rise
+            float bounceCurve = Mathf.Sin(t * Mathf.PI); // 0→1→0 with gravity feel
+
+            // Vertical bounce
+            characterSprite.transform.localPosition = baseLocalPos + new Vector3(0, bounceCurve * bounceHeight, 0);
+
+            // Squash/stretch at ground contact
+            float squash = (1 - bounceCurve) * squashAmount;
+            characterSprite.transform.localScale = new Vector3(
+                baseScale.x + squash,
+                baseScale.y - squash,
+                baseScale.z
+            );
+
+            // Teeter sway
+            characterSprite.transform.localRotation = baseRotation * Quaternion.Euler(0, 0, Mathf.Sin(t * Mathf.PI * 2f) * teeterAmount);
+        }
+        else
+        {
+            // Smoothly reset when idle
+            characterSprite.transform.localScale = Vector3.Lerp(characterSprite.transform.localScale, baseScale, Time.deltaTime * resetLerpSpeed);
+            characterSprite.transform.localRotation = Quaternion.Lerp(characterSprite.transform.localRotation, baseRotation, Time.deltaTime * resetLerpSpeed);
+            characterSprite.transform.localPosition = Vector3.Lerp(characterSprite.transform.localPosition, baseLocalPos, Time.deltaTime * resetLerpSpeed);
+
+            // Reset bounce cycle
+            bounceTimer = 0f;
+        }
+    }
+    public void MoveNPC(Transform target)
+    {
+        isMoving = true;
+        while (Vector3.Distance(transform.position, target.position) > 0.1f)
+        {
+            transform.position = Vector3.MoveTowards(transform.position, target.position, Time.deltaTime * 2f);
+            AnimateSprite();
+        }
+        isMoving = false;
     }
 }

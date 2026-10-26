@@ -10,7 +10,7 @@ public class Player : MonoBehaviour
     [SerializeField] private GameObject characterSprite;
     [SerializeField] private LayerMask pointMask;
 
-    [Header("Bounce Settings")]
+    [Header("Movement Settings")]
     [SerializeField] private float bounceHeight = 0.15f;   // max vertical offset
     [SerializeField] private float bounceDuration = 0.5f;  // time per bounce
     [SerializeField] private float squashAmount = 0.15f;   // squash intensity
@@ -24,8 +24,18 @@ public class Player : MonoBehaviour
 
     public bool canMove = true;
 
-    void Start()
+    public Player Instance { get; private set; }
+    public void Awake()
     {
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+            return;
+        }
         agent = GetComponent<NavMeshAgent>();
         agent.updateRotation = false;
         baseScale = characterSprite.transform.localScale;
