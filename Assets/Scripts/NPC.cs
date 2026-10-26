@@ -35,7 +35,7 @@ public class NPC : MonoBehaviour
         }
     }
 
-    private void AnimateSprite()
+    public void AnimateSprite()
     {
         if (isMoving)
         {

@@ -298,7 +298,7 @@ namespace HeneGames.DialogueSystem
                 {
                     var squash = dialogueTrigger.GetComponent<NPC>();
                     if (squash != null)
-                        squash.PlaySquashStretch();
+                        squash.AnimateSprite();
                 }
 
                 sentences[currentSentence].sentenceEvent.Invoke();
