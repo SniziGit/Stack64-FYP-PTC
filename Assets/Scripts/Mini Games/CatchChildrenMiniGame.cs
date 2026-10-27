@@ -11,8 +11,8 @@ public class CatchChildrenMiniGame : MonoBehaviour
     [Header("Child & Waypoints")]
     [SerializeField] private GameObject Child1;
     [SerializeField] private GameObject Child2;
-    [SerializeField] private Transform[] child1Waypoints;
-    [SerializeField] private Transform[] child2Waypoints;
+    public Transform[] child1Waypoints;
+    public Transform[] child2Waypoints;
 
     void Start()
     {
