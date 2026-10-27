@@ -35,8 +35,19 @@ public class CatchChildrenMiniGame : MonoBehaviour
         child1StartPosition = Child1.transform.position;
         child2StartPosition = Child2.transform.position;
         child1StartRotation = Child1.transform.rotation;
-        child2StartRotation = Child2.transform.rotation;
-        Physics.IgnoreCollision(Child1.GetComponent<Collider>(), Child2.GetComponent<Collider>(), true);
+        child2StartRotation = Child2.transform.rotation;        
+    }
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (collision.gameObject.CompareTag("Child"))
+        {
+            Physics.IgnoreCollision(
+                GetComponent<Collider>(),
+                collision.collider,
+                true
+            );
+        }
     }
 
     void Update()
