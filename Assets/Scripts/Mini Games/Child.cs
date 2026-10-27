@@ -7,7 +7,7 @@ public class Child : MonoBehaviour
     private Transform[] waypoints;
     private int currentWaypointIndex;
 
-    void Start()
+    void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
         agent.updateRotation = false;
