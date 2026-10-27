@@ -25,7 +25,7 @@ public class Child : MonoBehaviour
 
     void Update()
     {
-        if (waypoints != null && waypoints.Length > 0)
+        if (agent.enabled && waypoints != null && waypoints.Length > 0)
         {
             if (!agent.pathPending && agent.remainingDistance < 0.5f)
             {
