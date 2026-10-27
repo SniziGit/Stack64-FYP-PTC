@@ -7,6 +7,7 @@ public class SeatManager : MonoBehaviour
     [SerializeField] private GameObject player;
     [SerializeField] private GameObject npc;
     [SerializeField] private KeyCode interactionKey = KeyCode.E;
+    [SerializeField] private GameObject Child;
 
     [Header("Settings")]
     [SerializeField] private float detectionRadius = 3f;
