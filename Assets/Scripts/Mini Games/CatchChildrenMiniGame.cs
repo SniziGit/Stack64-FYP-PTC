@@ -62,6 +62,7 @@ public class CatchChildrenMiniGame : MonoBehaviour
                     {
                         Vector3 newPos = hit.point;
                         newPos.z = heldChild.transform.position.z;
+                        newPos.z = Mathf.Min(newPos.z, 1.26f); //Clamp Z axis of child gameobject when picked up so that it does not go behind the bus stop
                         heldChild.transform.position = newPos;
                     }
                 }
