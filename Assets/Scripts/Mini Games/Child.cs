@@ -23,6 +23,28 @@ public class Child : MonoBehaviour
         agent.SetDestination(waypoints[0].position);
     }
 
+    public void ResetToClosestWaypoint()
+    {
+        if (waypoints == null || waypoints.Length == 0)
+            return;
+
+        float closestDistance = float.MaxValue;
+        int closestIndex = 0;
+
+        for (int i = 0; i < waypoints.Length; i++)
+        {
+            float distance = Vector3.Distance(transform.position, waypoints[i].position);
+            if (distance < closestDistance)
+            {
+                closestDistance = distance;
+                closestIndex = i;
+            }
+        }
+
+        currentWaypointIndex = closestIndex;
+        agent.SetDestination(waypoints[currentWaypointIndex].position);
+    }
+
     void Update()
     {
         if (agent.enabled && waypoints != null && waypoints.Length > 0)
