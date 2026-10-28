@@ -24,6 +24,11 @@ public class CatchChildrenMiniGame : MonoBehaviour
     [SerializeField] private GameObject sitIndicatorForChild1;
     [SerializeField] private GameObject sitIndicatorForChild2;
 
+    [Header("Bus Stop Bench")]
+    [SerializeField] private GameObject Bench1;
+    [SerializeField] private GameObject Bench2;
+
+
     private float currentTime;
     private bool gameActive;
     private GameObject heldChild;
