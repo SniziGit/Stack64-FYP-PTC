@@ -10,7 +10,23 @@ public class Child : MonoBehaviour
     void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
         agent.updateRotation = false;
+
+        GameObject[] allChildren = GameObject.FindGameObjectsWithTag("Child");
+        Collider myCollider = GetComponent<Collider>();
+
+        foreach (GameObject child in allChildren)
+        {
+            if (child != gameObject)
+            {
+                Collider otherCollider = child.GetComponent<Collider>();
+                if (otherCollider != null)
+                {
+                    Physics.IgnoreCollision(myCollider, otherCollider, true);
+                }
+            }
+        }
     }
 
     public void StartPatrol(Transform[] path)
