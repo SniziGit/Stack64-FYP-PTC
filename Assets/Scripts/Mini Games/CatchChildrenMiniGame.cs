@@ -21,7 +21,8 @@ public class CatchChildrenMiniGame : MonoBehaviour
     [SerializeField] public TextMeshProUGUI timerText;
 
     [Header("Sit Indicator")]
-    [SerializeField] private GameObject sitIndicator;
+    [SerializeField] private GameObject sitIndicatorForChild1;
+    [SerializeField] private GameObject sitIndicatorForChild2;
 
     private float currentTime;
     private bool gameActive;
@@ -63,6 +64,10 @@ public class CatchChildrenMiniGame : MonoBehaviour
                             heldChild = hit.collider.gameObject;
                             heldChild.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false;
                             heldChild.GetComponent<Rigidbody>().isKinematic = true;
+                            if (heldChild == Child1)
+                                sitIndicatorForChild1.SetActive(true);
+                            if (heldChild == Child2)
+                                sitIndicatorForChild2.SetActive(true);
                         }
                     }
                 }
@@ -82,6 +87,10 @@ public class CatchChildrenMiniGame : MonoBehaviour
             }
             else if (heldChild != null)
             {
+                if (heldChild == Child1)
+                    sitIndicatorForChild1.SetActive(false);
+                if (heldChild == Child2)
+                    sitIndicatorForChild2.SetActive(false);
                 heldChild.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = true;
                 heldChild.GetComponent<Rigidbody>().isKinematic = false;
                 heldChild.GetComponent<Child>().ResetToClosestWaypoint();

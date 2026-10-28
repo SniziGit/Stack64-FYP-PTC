@@ -11,10 +11,9 @@ public class SitIndicator : MonoBehaviour
     [Tooltip("Time the light stays OFF (seconds)")]
     public float offTime = 0.5f;
 
-    void Start()
+    void OnEnable()
     {
-        // Automatically grab the Light component attached to this GameObject
-        targetLight = GetComponent<Light>();
+        targetLight = GetComponent<Light>(); // Automatically grab the Light component attached to this GameObject
 
         if (targetLight != null)
         {
