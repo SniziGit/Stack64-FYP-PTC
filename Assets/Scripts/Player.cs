@@ -62,6 +62,9 @@ public class Player : MonoBehaviour
         if (!canMove)
             return;
 
+        if (!gameObject.activeInHierarchy || !agent.enabled || !agent.isOnNavMesh)
+            return;
+
         Ray ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
         RaycastHit hit;
 
