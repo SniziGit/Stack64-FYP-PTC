@@ -20,6 +20,9 @@ public class CatchChildrenMiniGame : MonoBehaviour
     [SerializeField] public GameObject miniGameCanvas;
     [SerializeField] public TextMeshProUGUI timerText;
 
+    [Header("Sit Indicator")]
+    [SerializeField] private GameObject sitIndicator;
+
     private float currentTime;
     private bool gameActive;
     private GameObject heldChild;
