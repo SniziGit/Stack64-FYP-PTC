@@ -1,3 +1,4 @@
+using cherrydev;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -6,9 +7,11 @@ public class CatchChildrenMiniGame : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private GameObject player;
+    [SerializeField] private GameObject interactionIndicator;
     [SerializeField] private GameObject playerCinemachineCamera;
     [SerializeField] private GameObject miniGameCamera;
     [SerializeField] private GameObject MiniGameTrigger;
+    private BoxCollider triggerCollider;
 
     [Header("Child & Waypoints")]
     [SerializeField] private GameObject Child1;
@@ -29,10 +32,14 @@ public class CatchChildrenMiniGame : MonoBehaviour
     [SerializeField] private GameObject Bench1;
     [SerializeField] private GameObject Bench2;
 
+    [Header("Dialogue References")]
+    [SerializeField] private DialogBehaviour dialogBehaviour;
+
 
     private float currentTime;
     private bool gameActive;
     private GameObject heldChild;
+    private ConfigurableJoint heldChildJoint;
     private Vector3 child1StartPosition;
     private Vector3 child2StartPosition;
     private Quaternion child1StartRotation;
@@ -54,6 +61,8 @@ public class CatchChildrenMiniGame : MonoBehaviour
         child2StartRotation = Child2.transform.rotation;
         child1DroppedOnBench = false;
         child2DroppedOnBench = false;
+
+        dialogBehaviour.BindExternalFunction("StartMinigame", MinigameStart);
     }
 
     void Update()
@@ -77,7 +86,36 @@ public class CatchChildrenMiniGame : MonoBehaviour
                         {
                             heldChild = hit.collider.gameObject;
                             heldChild.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false;
-                            heldChild.GetComponent<Rigidbody>().isKinematic = true;
+                            Rigidbody childRb = heldChild.GetComponent<Rigidbody>();
+                            childRb.isKinematic = false;
+                            childRb.constraints = RigidbodyConstraints.None;
+
+                            heldChildJoint = heldChild.AddComponent<ConfigurableJoint>();
+                            heldChildJoint.autoConfigureConnectedAnchor = false;
+                            heldChildJoint.connectedAnchor = Vector3.zero;
+                            heldChildJoint.xMotion = ConfigurableJointMotion.Locked;
+                            heldChildJoint.yMotion = ConfigurableJointMotion.Locked;
+                            heldChildJoint.zMotion = ConfigurableJointMotion.Locked;
+                            heldChildJoint.angularXMotion = ConfigurableJointMotion.Locked;
+                            heldChildJoint.angularYMotion = ConfigurableJointMotion.Locked;
+                            heldChildJoint.angularZMotion = ConfigurableJointMotion.Free;
+
+                            GameObject pivot = new GameObject("ChildPivot");
+
+                            BoxCollider childCollider = heldChild.GetComponent<BoxCollider>();
+                            if (childCollider != null)
+                            {
+                                Vector3 topEdgeLocal = childCollider.center + Vector3.up * (childCollider.size.y / 2f);
+                                pivot.transform.position = heldChild.transform.TransformPoint(topEdgeLocal);
+                            }
+                            else
+                            {
+                                pivot.transform.position = heldChild.transform.position;
+                            }
+
+                            heldChildJoint.connectedBody = pivot.AddComponent<Rigidbody>();
+                            heldChildJoint.connectedBody.isKinematic = true;
+
                             if (heldChild == Child1)
                             {
                                 sitIndicatorForChild1.SetActive(true);
@@ -99,14 +137,28 @@ public class CatchChildrenMiniGame : MonoBehaviour
                     {
                         Vector3 newPos = hit.point;
                         newPos.z = 1.3f;
-                        newPos.y = Mathf.Clamp(newPos.y, 0.4f, 2.05f);  //Clamp the picked up child gameobject to within radius of seats
+                        newPos.y = Mathf.Clamp(newPos.y, 0.4f, 2.05f);
                         newPos.x = Mathf.Clamp(newPos.x, 1.70f, 16.0f);
-                        heldChild.transform.position = newPos;
+                        heldChildJoint.connectedBody.transform.position = newPos;
                     }
                 }
             }
             else if (heldChild != null)
             {
+                Rigidbody childRb = heldChild.GetComponent<Rigidbody>();
+                childRb.constraints = RigidbodyConstraints.FreezeRotation;
+                heldChild.transform.rotation = Quaternion.Euler(0, 0, 0);
+
+                if (heldChildJoint != null)
+                {
+                    if (heldChildJoint.connectedBody != null)
+                    {
+                        Destroy(heldChildJoint.connectedBody.gameObject);
+                    }
+                    Destroy(heldChildJoint);
+                    heldChildJoint = null;
+                }
+
                 if (heldChild == Child1)
                 {
                     sitIndicatorForChild1.SetActive(false);
@@ -146,6 +198,7 @@ public class CatchChildrenMiniGame : MonoBehaviour
                 playerCinemachineCamera.SetActive(true);
                 miniGameCamera.SetActive(false);
                 player.SetActive(true);
+                interactionIndicator.SetActive(true);
                 MiniGameTrigger.SetActive(true);
                 player.GetComponent<Player>().canMove = true;
                 miniGameCanvas.SetActive(false);
@@ -154,35 +207,35 @@ public class CatchChildrenMiniGame : MonoBehaviour
             }
             return;
         }
-
-        BoxCollider triggerCollider = MiniGameTrigger.GetComponent<BoxCollider>();
-        if (triggerCollider != null && Input.GetKeyDown(KeyCode.Space))
-        {
-            Bounds bounds = triggerCollider.bounds;
-            if (bounds.Contains(player.transform.position))
-            {
-                playerCinemachineCamera.SetActive(false);
-                miniGameCamera.SetActive(true);
-                player.SetActive(false);
-                MiniGameTrigger.SetActive(false);
-                player.GetComponent<Player>().canMove = false;
-                miniGameCanvas.SetActive(true);
-
-                Child1.SetActive(true);
-                Child2.SetActive(true);
-                Child1.transform.position = child1StartPosition;
-                Child2.transform.position = child2StartPosition;
-                Child1.transform.rotation = child1StartRotation;
-                Child2.transform.rotation = child2StartRotation;
-                Child1.GetComponent<Child>().StartPatrol(child1Waypoints);
-                Child2.GetComponent<Child>().StartPatrol(child2Waypoints);
-
-                currentTime = gameTime;
-                gameActive = true;
-            }
-        }
+        triggerCollider = MiniGameTrigger.GetComponent<BoxCollider>();
     }
 
+    public void MinigameStart()
+    {
+        Bounds bounds = triggerCollider.bounds;
+        if (bounds.Contains(player.transform.position))
+        {
+            playerCinemachineCamera.SetActive(false);
+            miniGameCamera.SetActive(true);
+            player.SetActive(false);
+            interactionIndicator.SetActive(false);
+            MiniGameTrigger.SetActive(false);
+            player.GetComponent<Player>().canMove = false;
+            miniGameCanvas.SetActive(true);
+
+            Child1.SetActive(true);
+            Child2.SetActive(true);
+            Child1.transform.position = child1StartPosition;
+            Child2.transform.position = child2StartPosition;
+            Child1.transform.rotation = child1StartRotation;
+            Child2.transform.rotation = child2StartRotation;
+            Child1.GetComponent<Child>().StartPatrol(child1Waypoints);
+            Child2.GetComponent<Child>().StartPatrol(child2Waypoints);
+
+            currentTime = gameTime;
+            gameActive = true;
+        }
+    }
     public void ChildReleasedOnBench(GameObject child, GameObject bench)
     {
         if (child == Child1 && bench == Bench1 && !child1Sitting)
