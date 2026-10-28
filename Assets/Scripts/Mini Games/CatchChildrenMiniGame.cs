@@ -70,8 +70,9 @@ public class CatchChildrenMiniGame : MonoBehaviour
                     if (Physics.Raycast(ray, out hit))
                     {
                         Vector3 newPos = hit.point;
-                        newPos.z = heldChild.transform.position.z;
-                        newPos.z = Mathf.Min(newPos.z, 1.26f); //Clamp Z axis of child gameobject when picked up so that it does not go behind the bus stop
+                        newPos.z = 1.3f;
+                        newPos.y = Mathf.Clamp(newPos.y, 0.4f, 2.05f);  //Clamp the picked up child gameobject to within radius of seats
+                        newPos.x = Mathf.Clamp(newPos.x, 1.70f, 16.0f);
                         heldChild.transform.position = newPos;
                     }
                 }
