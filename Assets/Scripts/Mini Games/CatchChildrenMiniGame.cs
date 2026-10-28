@@ -1,3 +1,4 @@
+using System.Collections;
 using TMPro;
 using UnityEngine;
 
@@ -36,15 +37,23 @@ public class CatchChildrenMiniGame : MonoBehaviour
     private Vector3 child2StartPosition;
     private Quaternion child1StartRotation;
     private Quaternion child2StartRotation;
+    private bool child1Sitting;
+    private bool child2Sitting;
+    private bool child1DroppedOnBench;
+    private bool child2DroppedOnBench;
 
     void Start()
     {
         Child1.SetActive(false);
         Child2.SetActive(false);
+        Bench1.SetActive(false);
+        Bench2.SetActive(false);
         child1StartPosition = Child1.transform.position;
         child2StartPosition = Child2.transform.position;
         child1StartRotation = Child1.transform.rotation;
-        child2StartRotation = Child2.transform.rotation;        
+        child2StartRotation = Child2.transform.rotation;
+        child1DroppedOnBench = false;
+        child2DroppedOnBench = false;
     }
 
     void Update()
@@ -70,9 +79,15 @@ public class CatchChildrenMiniGame : MonoBehaviour
                             heldChild.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false;
                             heldChild.GetComponent<Rigidbody>().isKinematic = true;
                             if (heldChild == Child1)
+                            {
                                 sitIndicatorForChild1.SetActive(true);
+                                Bench1.SetActive(true);
+                            }
                             if (heldChild == Child2)
+                            {
                                 sitIndicatorForChild2.SetActive(true);
+                                Bench2.SetActive(true);
+                            }
                         }
                     }
                 }
@@ -93,12 +108,35 @@ public class CatchChildrenMiniGame : MonoBehaviour
             else if (heldChild != null)
             {
                 if (heldChild == Child1)
+                {
                     sitIndicatorForChild1.SetActive(false);
+                    if (IsInsideBench(heldChild, Bench1))
+                    {
+                        ChildReleasedOnBench(Child1, Bench1);
+                    }
+                    else
+                    {
+                        Bench1.SetActive(false);
+                        heldChild.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = true;
+                        heldChild.GetComponent<Rigidbody>().isKinematic = false;
+                        heldChild.GetComponent<Child>().ResetToClosestWaypoint();
+                    }
+                }
                 if (heldChild == Child2)
+                {
                     sitIndicatorForChild2.SetActive(false);
-                heldChild.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = true;
-                heldChild.GetComponent<Rigidbody>().isKinematic = false;
-                heldChild.GetComponent<Child>().ResetToClosestWaypoint();
+                    if (IsInsideBench(heldChild, Bench2))
+                    {
+                        ChildReleasedOnBench(Child2, Bench2);
+                    }
+                    else
+                    {
+                        Bench2.SetActive(false);
+                        heldChild.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = true;
+                        heldChild.GetComponent<Rigidbody>().isKinematic = false;
+                        heldChild.GetComponent<Child>().ResetToClosestWaypoint();
+                    }
+                }
                 heldChild = null;
             }
 
@@ -143,5 +181,54 @@ public class CatchChildrenMiniGame : MonoBehaviour
                 gameActive = true;
             }
         }
+    }
+
+    public void ChildReleasedOnBench(GameObject child, GameObject bench)
+    {
+        if (child == Child1 && bench == Bench1 && !child1Sitting)
+        {
+            child1Sitting = true;
+            child1DroppedOnBench = true;
+            StartCoroutine(SitOnBenchCoroutine(Child1, Bench1, () =>
+            {
+                child1Sitting = false;
+                child1DroppedOnBench = false;
+            }));
+        }
+        else if (child == Child2 && bench == Bench2 && !child2Sitting)
+        {
+            child2Sitting = true;
+            child2DroppedOnBench = true;
+            StartCoroutine(SitOnBenchCoroutine(Child2, Bench2, () =>
+            {
+                child2Sitting = false;
+                child2DroppedOnBench = false;
+            }));
+        }
+    }
+
+    IEnumerator SitOnBenchCoroutine(GameObject child, GameObject bench, System.Action onComplete)
+    {
+        child.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false;
+        child.GetComponent<Rigidbody>().isKinematic = true;
+        child.transform.position = bench.transform.position;
+
+        yield return new WaitForSeconds(4f);
+
+        child.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = true;
+        child.GetComponent<Rigidbody>().isKinematic = false;
+        child.GetComponent<Child>().ResetToClosestWaypoint();
+        bench.SetActive(false);
+        onComplete();
+    }
+
+    bool IsInsideBench(GameObject child, GameObject bench)
+    {
+        BoxCollider benchCollider = bench.GetComponent<BoxCollider>();
+        if (benchCollider == null)
+            return false;
+
+        Bounds bounds = benchCollider.bounds;
+        return bounds.Contains(child.transform.position);
     }
 }
