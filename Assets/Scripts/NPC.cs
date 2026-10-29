@@ -107,7 +107,7 @@ public class NPC : MonoBehaviour
 
     /// <summary>
     /// Triggers a brief animation for dialogue interactions
-    /// Called by DialogueManager when NPC speaks
+    /// Can be called externally via dialogue system events
     /// </summary>
     public void TriggerAnimation()
     {

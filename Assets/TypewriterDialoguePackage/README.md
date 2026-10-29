@@ -181,6 +181,7 @@ Configure `DialogueGraphRunner` and its UI references in the Inspector; those fi
 
 ### **UI Setup**
 You need these UI elements in your scene:
+- **Dialogue Panel**: GameObject that contains all dialogue UI elements (shown when dialogue starts, hidden when dialogue ends)
 - **TextMeshProUGUI**: For displaying dialogue text
 - **TextMeshProUGUI (Speaker Name)**: For displaying speaker name
 - **Image (Speaker Sprite)**: For displaying speaker sprite

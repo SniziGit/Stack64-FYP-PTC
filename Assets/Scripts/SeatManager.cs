@@ -227,20 +227,8 @@ public class SeatManager : MonoBehaviour
     /// <summary>
     /// Toggles NPC follow state (debug function)
     /// </summary>
-    private void ToggleNPCFollow()
+    public void ToggleNPCFollow()
     {
-        if (npc == null)
-        {
-            Debug.LogWarning("No NPC assigned to toggle follow");
-            return;
-        }
-
-        if (player == null)
-        {
-            Debug.LogWarning("No player assigned for NPC to follow");
-            return;
-        }
-
         // Safety check: make sure NPC is not the same as player
         if (npc == player)
         {

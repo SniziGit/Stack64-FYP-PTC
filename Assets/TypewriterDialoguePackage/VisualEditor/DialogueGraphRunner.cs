@@ -61,6 +61,7 @@ namespace TypewriterDialoguePackage.VisualEditor
         [SerializeField] private bool playOnStart = true;
 
         [Header("UI References")]
+        [SerializeField] private GameObject dialoguePanel;
         [SerializeField] private TextMeshProUGUI dialogueText;
         [SerializeField] private TextMeshProUGUI speakerNameText;
         [SerializeField] private Image speakerSpriteImage;
@@ -269,6 +270,12 @@ namespace TypewriterDialoguePackage.VisualEditor
                 choicePanel.SetActive(false);
             }
 
+            // Hide dialogue panel
+            if (dialoguePanel != null)
+            {
+                dialoguePanel.SetActive(false);
+            }
+
             OnDialogueEnd?.Invoke();
         }
 
@@ -331,6 +338,10 @@ namespace TypewriterDialoguePackage.VisualEditor
         {
             switch (node)
             {
+                case StartNode startNode:
+                    HandleStartNode(startNode);
+                    break;
+
                 case TextNode textNode:
                     HandleTextNode(textNode);
                     break;
@@ -364,6 +375,19 @@ namespace TypewriterDialoguePackage.VisualEditor
                     MoveToNextNode();
                     break;
             }
+        }
+
+        /// <summary>
+        /// Handle start node execution.
+        /// </summary>
+        private void HandleStartNode(StartNode node)
+        {
+            // Show dialogue panel when start node is executed
+            if (dialoguePanel != null)
+            {
+                dialoguePanel.SetActive(true);
+            }
+            MoveToNextNode();
         }
 
         /// <summary>
@@ -607,6 +631,12 @@ namespace TypewriterDialoguePackage.VisualEditor
         {
             string endReason = context.GetTemporaryData<string>("endReason");
             Debug.Log($"Dialogue ended: {endReason}");
+
+            // Hide dialogue panel explicitly before ending
+            if (dialoguePanel != null)
+            {
+                dialoguePanel.SetActive(false);
+            }
             EndDialogue();
         }
 
