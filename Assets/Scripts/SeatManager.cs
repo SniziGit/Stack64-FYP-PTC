@@ -18,6 +18,9 @@ public class SeatManager : MonoBehaviour
     [Tooltip("Key to press for seat interaction")]
     [SerializeField] private KeyCode interactionKey = KeyCode.E;
 
+    [Tooltip("Key to toggle NPC follow (debug)")]
+    [SerializeField] private KeyCode toggleFollowKey = KeyCode.Q;
+
     [Tooltip("Child GameObject (unused currently, kept for future)")]
     [SerializeField] private GameObject Child;
 
@@ -31,6 +34,7 @@ public class SeatManager : MonoBehaviour
     // Internal state
     private List<SitInteraction> nearbySeats = new List<SitInteraction>();
     private SitInteraction selectedSeat;
+    private bool showingSeatOptions = false;
 
     private void Update()
     {
@@ -41,6 +45,27 @@ public class SeatManager : MonoBehaviour
         if (Input.GetKeyDown(interactionKey))
         {
             HandleInteraction();
+        }
+
+        // Handle seat option selection when showing options
+        if (showingSeatOptions)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha1))
+            {
+                OfferSeatToPlayer(selectedSeat);
+                showingSeatOptions = false;
+            }
+            else if (Input.GetKeyDown(KeyCode.Alpha2))
+            {
+                OfferSeatToNPC(selectedSeat);
+                showingSeatOptions = false;
+            }
+        }
+
+        // Handle toggle follow key (debug)
+        if (Input.GetKeyDown(toggleFollowKey))
+        {
+            ToggleNPCFollow();
         }
     }
 
@@ -65,14 +90,14 @@ public class SeatManager : MonoBehaviour
 
     /// <summary>
     /// Handles seat interaction when key is pressed
-    /// Selects closest seat and attempts to sit player
+    /// Shows choice between sitting yourself or offering to NPC if NPC is following
     /// </summary>
     private void HandleInteraction()
     {
         if (nearbySeats.Count == 0)
             return;
 
-        // Select closest seat (simple logic for now)
+        // Select closest seat
         selectedSeat = GetClosestSeat();
 
         if (selectedSeat == null)
@@ -85,8 +110,23 @@ public class SeatManager : MonoBehaviour
             return;
         }
 
-        // Offer seat to player (could be expanded with UI for choice)
-        OfferSeatToPlayer(selectedSeat);
+        // Check if NPC is following
+        bool npcIsFollowing = IsNPCFollowing();
+
+        if (npcIsFollowing)
+        {
+            // Show choice (for now using Debug.Log, replace with UI later)
+            showingSeatOptions = true;
+            Debug.Log("Seat Options:");
+            Debug.Log("1. Sit yourself");
+            Debug.Log("2. Offer seat to NPC");
+            Debug.Log("Press 1 to sit yourself, Press 2 to offer to NPC");
+        }
+        else
+        {
+            // No NPC following, just sit yourself
+            OfferSeatToPlayer(selectedSeat);
+        }
     }
 
     /// <summary>
@@ -163,6 +203,71 @@ public class SeatManager : MonoBehaviour
             {
                 npcFollow.StopFollowing();
                 Debug.Log("NPC stopped following");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Checks if the NPC is currently following the player
+    /// </summary>
+    private bool IsNPCFollowing()
+    {
+        if (npc == null)
+            return false;
+
+        NPCFollow npcFollow = npc.GetComponent<NPCFollow>();
+        if (npcFollow != null)
+        {
+            return npcFollow.IsFollowing;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Toggles NPC follow state (debug function)
+    /// </summary>
+    private void ToggleNPCFollow()
+    {
+        if (npc == null)
+        {
+            Debug.LogWarning("No NPC assigned to toggle follow");
+            return;
+        }
+
+        if (player == null)
+        {
+            Debug.LogWarning("No player assigned for NPC to follow");
+            return;
+        }
+
+        // Safety check: make sure NPC is not the same as player
+        if (npc == player)
+        {
+            Debug.LogError("NPC reference is the same as Player! This will cause issues. Please assign the correct NPC GameObject.");
+            return;
+        }
+
+        NPCFollow npcFollow = npc.GetComponent<NPCFollow>();
+        if (npcFollow == null)
+        {
+            // NPC doesn't have follow component, add it and start following
+            npcFollow = npc.AddComponent<NPCFollow>();
+            npcFollow.StartFollowing(player.transform);
+            Debug.Log($"NPC '{npc.name}' started following '{player.name}' (added component)");
+        }
+        else
+        {
+            // Toggle follow state
+            if (npcFollow.IsFollowing)
+            {
+                npcFollow.StopFollowing();
+                Debug.Log($"NPC '{npc.name}' stopped following");
+            }
+            else
+            {
+                npcFollow.StartFollowing(player.transform);
+                Debug.Log($"NPC '{npc.name}' started following '{player.name}'");
             }
         }
     }
