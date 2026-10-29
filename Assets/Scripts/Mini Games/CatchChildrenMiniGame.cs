@@ -33,8 +33,10 @@ public class CatchChildrenMiniGame : MonoBehaviour
     [SerializeField] private GameObject Bench2;
 
     [Header("Dialogue References")]
-    [SerializeField] private DialogBehaviour dialogBehaviour;
+    [SerializeField] private DialogBehaviour dialogBehaviour;       //YOU NEED THIS TO BIND THE FUNCTION IN THE DIALOGUE GRAPH
 
+    [Header("Grab Offset")]
+    [SerializeField] private float grabOffsetZ = 1.3f;
 
     private float currentTime;
     private bool gameActive;
@@ -136,7 +138,7 @@ public class CatchChildrenMiniGame : MonoBehaviour
                     if (Physics.Raycast(ray, out hit))
                     {
                         Vector3 newPos = hit.point;
-                        newPos.z = 1.3f;
+                        newPos.z = grabOffsetZ;
                         newPos.y = Mathf.Clamp(newPos.y, 0.4f, 2.05f);
                         newPos.x = Mathf.Clamp(newPos.x, 1.70f, 16.0f);
                         heldChildJoint.connectedBody.transform.position = newPos;

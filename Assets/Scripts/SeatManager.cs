@@ -1,6 +1,9 @@
 using UnityEngine;
 using System.Collections.Generic;
 
+/// <summary>
+/// SeatManager handles the logic for detecting nearby seats, offering seat choices to the player or NPC, and managing interactions with those seats.
+/// </summary>
 public class SeatManager : MonoBehaviour
 {
     [Header("References")]
