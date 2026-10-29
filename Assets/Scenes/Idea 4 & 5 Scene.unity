@@ -2035,10 +2035,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 106ade670cb73ce43a439bc78f78f62b, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::HeneGames.DialogueSystem.DialogueNPCTrigger
-  dialogBehaviour: {fileID: 1028761584}
-  dialogGraph: {fileID: 11400000, guid: 154461d681138584988d046f04fffca5, type: 2}
+  dialogueRunner: {fileID: 0}
+  dialogueGraph: {fileID: 11400000, guid: 154461d681138584988d046f04fffca5, type: 2}
   interactionPopup: {fileID: 1161943160}
   player: {fileID: 0}
   interactionPopupOffset: {x: 0, y: 2, z: 0}
@@ -12527,10 +12527,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 106ade670cb73ce43a439bc78f78f62b, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::HeneGames.DialogueSystem.DialogueNPCTrigger
-  dialogBehaviour: {fileID: 1028761584}
-  dialogGraph: {fileID: 11400000, guid: 70d2c8835ad7b5049b59628385ccf716, type: 2}
+  dialogueRunner: {fileID: 0}
+  dialogueGraph: {fileID: 11400000, guid: 70d2c8835ad7b5049b59628385ccf716, type: 2}
   interactionPopup: {fileID: 1161943160}
   player: {fileID: 740983065}
   interactionPopupOffset: {x: 0, y: 2, z: 0}
@@ -17860,7 +17860,7 @@ MonoBehaviour:
   sitIndicatorForChild2: {fileID: 1649466349}
   Bench1: {fileID: 1066226533}
   Bench2: {fileID: 993226995}
-  dialogBehaviour: {fileID: 1028761584}
+  dialogueRunner: {fileID: 0}
 --- !u!1 &1402551065
 GameObject:
   m_ObjectHideFlags: 0

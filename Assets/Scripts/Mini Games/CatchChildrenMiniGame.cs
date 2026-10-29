@@ -1,4 +1,4 @@
-using cherrydev;
+using TypewriterDialoguePackage.VisualEditor;
 using System.Collections;
 using UnityEngine;
 
@@ -30,7 +30,7 @@ public class CatchChildrenMiniGame : MiniGameBase
     [SerializeField] private GameObject Bench2;
 
     [Header("Dialogue")]
-    [SerializeField] private DialogBehaviour dialogBehaviour;
+    [SerializeField] private DialogueGraphRunner dialogueRunner;
 
     // Child-specific state
     private Vector3 child1StartPosition;
@@ -60,8 +60,8 @@ public class CatchChildrenMiniGame : MiniGameBase
         SetupGrabbableChild(Child1, sitIndicatorForChild1, Bench1);
         SetupGrabbableChild(Child2, sitIndicatorForChild2, Bench2);
 
-        // Bind dialogue function
-        dialogBehaviour.BindExternalFunction("StartMinigame", StartMinigame);
+        // Note: Function binding is done via DialogueGraphRunner's FunctionBindings in the inspector
+        // The function name "StartMinigame" should be bound to this method in the DialogueGraphRunner inspector
     }
 
     /// <summary>

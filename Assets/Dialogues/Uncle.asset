@@ -1,0 +1,114 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6cf4a93ff5baab4b88703ab6c09d6ec, type: 3}
+  m_Name: Uncle
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraph
+  nodes:
+  - rid: 8375727301917933635
+  - rid: 8375727301917933636
+  - rid: 8375727301917933637
+  - rid: 8375727301917933638
+  - rid: 8375727301917933639
+  - rid: 8375727301917933640
+  - rid: 8375727301917933641
+  startNodeGuid: 68ec7573-414c-47ae-bd42-c6bd0d69c285
+  variables: []
+  functionNames:
+  - StartFollowing
+  buttonInputNames: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 8375727301917933635
+      type: {class: StartNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 68ec7573-414c-47ae-bd42-c6bd0d69c285
+        nodeName: Start
+        nodePosition: {x: 738, y: 508}
+        connectedNodeGuids:
+        - 82dde57b-399f-44e0-9dd5-a205829081e3
+    - rid: 8375727301917933636
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 82dde57b-399f-44e0-9dd5-a205829081e3
+        nodeName: Text
+        nodePosition: {x: 905, y: 457}
+        connectedNodeGuids:
+        - 0271cfbd-0526-4cb7-8b93-ea4c100ac5be
+        dialogueText: Hey! Need any help?
+        speakerName: Xin Min
+        speakerSprite: {fileID: 21300000, guid: bb25f04a707564642b09d2f4c1f52414, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+    - rid: 8375727301917933637
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 0271cfbd-0526-4cb7-8b93-ea4c100ac5be
+        nodeName: Text
+        nodePosition: {x: 1243, y: 457}
+        connectedNodeGuids:
+        - ccda6967-7d28-47bd-b1f2-c4c84215b181
+        dialogueText: Yes, I do... these kids...
+        speakerName: Geezer
+        speakerSprite: {fileID: 21300000, guid: 2d156f3a5c8d1084ca2f6ebab22fa3b7, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+    - rid: 8375727301917933638
+      type: {class: ChoiceNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: ccda6967-7d28-47bd-b1f2-c4c84215b181
+        nodeName: Choice
+        nodePosition: {x: 1811, y: 629}
+        connectedNodeGuids: []
+        choices:
+        - choiceText: Help him to a seat.
+          conditionVariable: 
+          conditionValue: 
+          requireCondition: 0
+          connectedNodeGuid: e8e5810d-1fc7-433a-94d1-d03592359cec
+        - choiceText: Maybe later...
+          conditionVariable: 
+          conditionValue: 
+          requireCondition: 0
+          connectedNodeGuid: ccf95e64-6adf-4863-a890-dcf3bc1579ef
+    - rid: 8375727301917933639
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: e8e5810d-1fc7-433a-94d1-d03592359cec
+        nodeName: Event
+        nodePosition: {x: 2151, y: 572}
+        connectedNodeGuids:
+        - 35d08e84-0508-4ad9-9af2-5061ce46b8f2
+        eventName: StartFollowing
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
+    - rid: 8375727301917933640
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 35d08e84-0508-4ad9-9af2-5061ce46b8f2
+        nodeName: End
+        nodePosition: {x: 2614, y: 585}
+        connectedNodeGuids: []
+        endReason: Sit down.
+    - rid: 8375727301917933641
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: ccf95e64-6adf-4863-a890-dcf3bc1579ef
+        nodeName: End
+        nodePosition: {x: 2151, y: 735}
+        connectedNodeGuids: []
+        endReason: 'XM Ignores '

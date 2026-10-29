@@ -15,6 +15,7 @@ namespace TypewriterDialoguePackage.VisualEditor
         [TextArea(3, 10)]
         public string dialogueText = "Enter dialogue text here...";
         public string speakerName = "";
+        public Sprite speakerSprite = null;
         public float typingSpeed = 60f;
         [FormerlySerializedAs("waitForCompletion")]
         public bool clickToProceed = true;
@@ -41,6 +42,7 @@ namespace TypewriterDialoguePackage.VisualEditor
         {
             context.SetTemporaryData("dialogueText", dialogueText);
             context.SetTemporaryData("speakerName", speakerName);
+            context.SetTemporaryData("speakerSprite", speakerSprite);
             context.SetTemporaryData("typingSpeed", typingSpeed);
             context.SetTemporaryData("clickToProceed", clickToProceed);
             context.SetTemporaryData("enableTypewriterEffect", enableTypewriterEffect);

@@ -562,6 +562,17 @@ namespace TypewriterDialoguePackage.VisualEditor
             });
             extensionContainer.Add(speakerField);
 
+            var spriteField = new ObjectField("Speaker Sprite")
+            {
+                objectType = typeof(Sprite),
+                value = node.speakerSprite
+            };
+            spriteField.RegisterValueChangedCallback(evt =>
+            {
+                node.speakerSprite = (Sprite)evt.newValue;
+            });
+            extensionContainer.Add(spriteField);
+
             var speedField = new FloatField("Typing Speed")
             {
                 value = node.typingSpeed

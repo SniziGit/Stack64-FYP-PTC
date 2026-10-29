@@ -182,6 +182,8 @@ Configure `DialogueGraphRunner` and its UI references in the Inspector; those fi
 ### **UI Setup**
 You need these UI elements in your scene:
 - **TextMeshProUGUI**: For displaying dialogue text
+- **TextMeshProUGUI (Speaker Name)**: For displaying speaker name
+- **Image (Speaker Sprite)**: For displaying speaker sprite
 - **Choice Panel**: GameObject to hold choice buttons
 - **Choice Button Prefab**: Button prefab for choices
 
@@ -195,7 +197,7 @@ dialogueRunner.OnDialogueEnd += () => {
     Debug.Log("Dialogue ended!");
 };
 
-dialogueRunner.OnTextDisplay += (speaker, text) => {
+dialogueRunner.OnTextDisplay += (speaker, text, sprite) => {
     Debug.Log($"{speaker}: {text}");
 };
 

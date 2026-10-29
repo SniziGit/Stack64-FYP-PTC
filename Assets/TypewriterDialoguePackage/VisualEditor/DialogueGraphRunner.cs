@@ -63,6 +63,7 @@ namespace TypewriterDialoguePackage.VisualEditor
         [Header("UI References")]
         [SerializeField] private TextMeshProUGUI dialogueText;
         [SerializeField] private TextMeshProUGUI speakerNameText;
+        [SerializeField] private Image speakerSpriteImage;
         [SerializeField] private GameObject choicePanel;
         [SerializeField] private GameObject choiceButtonPrefab;
 
@@ -97,7 +98,7 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// <summary>
         /// Event called when a text node is executed.
         /// </summary>
-        public System.Action<string, string> OnTextDisplay; // speaker, text
+        public System.Action<string, string, Sprite> OnTextDisplay; // speaker, text, sprite
 
         /// <summary>
         /// Event called when choices are presented.
@@ -258,6 +259,11 @@ namespace TypewriterDialoguePackage.VisualEditor
             {
                 speakerNameText.text = "";
             }
+            if (speakerSpriteImage != null)
+            {
+                speakerSpriteImage.sprite = null;
+                speakerSpriteImage.enabled = false;
+            }
             if (choicePanel != null)
             {
                 choicePanel.SetActive(false);
@@ -367,6 +373,7 @@ namespace TypewriterDialoguePackage.VisualEditor
         {
             string text = context.GetTemporaryData<string>("dialogueText");
             string speaker = context.GetTemporaryData<string>("speakerName");
+            Sprite speakerSprite = context.GetTemporaryData<Sprite>("speakerSprite");
             bool enableTypewriter = context.GetTemporaryData<bool>("enableTypewriterEffect");
             bool clickToProceed = context.GetTemporaryData<bool>("clickToProceed");
 
@@ -374,6 +381,12 @@ namespace TypewriterDialoguePackage.VisualEditor
             if (speakerNameText != null)
             {
                 speakerNameText.text = speaker;
+            }
+
+            if (speakerSpriteImage != null)
+            {
+                speakerSpriteImage.sprite = speakerSprite;
+                speakerSpriteImage.enabled = speakerSprite != null;
             }
 
             if (dialogueText != null)
@@ -395,7 +408,7 @@ namespace TypewriterDialoguePackage.VisualEditor
                 {
                     // Show text immediately
                     dialogueText.text = text;
-                    OnTextDisplay?.Invoke(speaker, text);
+                    OnTextDisplay?.Invoke(speaker, text, speakerSprite);
 
                     if (clickToProceed)
                     {
@@ -630,7 +643,7 @@ namespace TypewriterDialoguePackage.VisualEditor
                 yield return null;
             }
 
-            OnTextDisplay?.Invoke(context.GetTemporaryData<string>("speakerName"), dialogueText.text);
+            OnTextDisplay?.Invoke(context.GetTemporaryData<string>("speakerName"), dialogueText.text, context.GetTemporaryData<Sprite>("speakerSprite"));
 
             if (clickToProceed)
             {
