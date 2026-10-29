@@ -103,10 +103,10 @@ public class SeatManager : MonoBehaviour
         if (selectedSeat == null)
             return;
 
-        // Check if seat is occupied
-        if (selectedSeat.IsOccupied)
+        // Check if seat is fully occupied
+        if (selectedSeat.IsFullyOccupied)
         {
-            Debug.Log("Seat is occupied by: " + selectedSeat.CurrentOccupant.name);
+            Debug.Log($"Seat is fully occupied ({selectedSeat.OccupiedCount}/{selectedSeat.TotalSeats})");
             return;
         }
 
@@ -157,7 +157,7 @@ public class SeatManager : MonoBehaviour
     {
         if (player != null && seat.TrySit(player))
         {
-            Debug.Log("Player sat on seat");
+            Debug.Log($"Player sat on seat (Total occupied: {seat.OccupiedCount}/{seat.TotalSeats})");
         }
     }
 
@@ -168,7 +168,7 @@ public class SeatManager : MonoBehaviour
     {
         if (npc != null && seat.TrySit(npc))
         {
-            Debug.Log("NPC sat on seat");
+            Debug.Log($"NPC sat on seat (Total occupied: {seat.OccupiedCount}/{seat.TotalSeats})");
         }
     }
 
