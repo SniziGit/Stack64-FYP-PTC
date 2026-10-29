@@ -1,86 +1,119 @@
-﻿using UnityEngine;
-using System.Collections;
+using UnityEngine;
 
+/// <summary>
+/// NPC character with optional player following behavior.
+/// Uses SpriteAnimator component for bounce animation (extracted from this class).
+/// Movement can be controlled externally or via simple follow logic.
+/// </summary>
+[RequireComponent(typeof(SpriteAnimator))]
 public class NPC : MonoBehaviour
 {
+    [Header("References")]
     [SerializeField] private GameObject characterSprite;
 
-    [Header("Movement Settings")]
-    [SerializeField] private float bounceHeight = 0.15f;   // max vertical offset
-    [SerializeField] private float bounceDuration = 0.5f;  // time per bounce
-    [SerializeField] private float squashAmount = 0.15f;   // squash intensity
-    [SerializeField] private float teeterAmount = 5f;      // rotation sway
-    [SerializeField] private float resetLerpSpeed = 6f;    // ease back speed
+    [Header("Follow Settings")]
+    [Tooltip("Speed when following player")]
+    [SerializeField] private float followSpeed = 2f;
 
-    private Vector3 baseScale;
-    private Quaternion baseRotation;
-    private Vector3 baseLocalPos;
-    private float bounceTimer;
+    [Tooltip("Stop distance when following")]
+    [SerializeField] private float followStopDistance = 0.1f;
 
-    public bool isMoving = false;
-    public bool followingPlayer = false;
+    private SpriteAnimator spriteAnimator;
+    private Transform followTarget;
 
+    /// <summary>
+    /// Whether NPC is currently following the player
+    /// </summary>
+    public bool followingPlayer { get; set; }
 
     private void Awake()
     {
-        if (characterSprite == null) characterSprite = gameObject;
-        baseScale = characterSprite.transform.localScale;
-    }
+        spriteAnimator = GetComponent<SpriteAnimator>();
 
-    public void Update()
-    {
-        if (followingPlayer)
+        // Auto-assign character sprite if not set
+        if (characterSprite == null)
+            characterSprite = gameObject;
+
+        // Configure SpriteAnimator target
+        if (spriteAnimator != null)
         {
-            MoveNPC(FindFirstObjectByType<Player>().transform);
+            spriteAnimator.SetTargetSprite(characterSprite);
         }
     }
 
-    public void AnimateSprite()
+    private void Update()
     {
-        if (isMoving)
+        // Handle player following
+        if (followingPlayer)
         {
-            // Advance bounce timer
-            bounceTimer += Time.deltaTime;
+            Player player = FindFirstObjectByType<Player>();
+            if (player != null)
+            {
+                MoveTowards(player.transform);
+            }
+        }
+    }
 
-            // Normalize bounce cycle [0..1]
-            float t = (bounceTimer % bounceDuration) / bounceDuration;
+    /// <summary>
+    /// Moves NPC towards a target transform
+    /// Uses direct transform movement (not NavMesh)
+    /// </summary>
+    private void MoveTowards(Transform target)
+    {
+        if (target == null)
+            return;
 
-            // Ball bounce curve: fast fall, squash, slow rise
-            float bounceCurve = Mathf.Sin(t * Mathf.PI); // 0→1→0 with gravity feel
+        float distance = Vector3.Distance(transform.position, target.position);
 
-            // Vertical bounce
-            characterSprite.transform.localPosition = baseLocalPos + new Vector3(0, bounceCurve * bounceHeight, 0);
-
-            // Squash/stretch at ground contact
-            float squash = (1 - bounceCurve) * squashAmount;
-            characterSprite.transform.localScale = new Vector3(
-                baseScale.x + squash,
-                baseScale.y - squash,
-                baseScale.z
-            );
-
-            // Teeter sway
-            characterSprite.transform.localRotation = baseRotation * Quaternion.Euler(0, 0, Mathf.Sin(t * Mathf.PI * 2f) * teeterAmount);
+        if (distance > followStopDistance)
+        {
+            transform.position = Vector3.MoveTowards(transform.position, target.position, followSpeed * Time.deltaTime);
+            spriteAnimator.IsAnimating = true;
         }
         else
         {
-            // Smoothly reset when idle
-            characterSprite.transform.localScale = Vector3.Lerp(characterSprite.transform.localScale, baseScale, Time.deltaTime * resetLerpSpeed);
-            characterSprite.transform.localRotation = Quaternion.Lerp(characterSprite.transform.localRotation, baseRotation, Time.deltaTime * resetLerpSpeed);
-            characterSprite.transform.localPosition = Vector3.Lerp(characterSprite.transform.localPosition, baseLocalPos, Time.deltaTime * resetLerpSpeed);
-
-            // Reset bounce cycle
-            bounceTimer = 0f;
+            spriteAnimator.IsAnimating = false;
         }
     }
-    public void MoveNPC(Transform target)
+
+    /// <summary>
+    /// Start following the player
+    /// </summary>
+    public void StartFollowingPlayer()
     {
-        isMoving = true;
-        while (Vector3.Distance(transform.position, target.position) > 0.1f)
+        followingPlayer = true;
+    }
+
+    /// <summary>
+    /// Stop following the player
+    /// </summary>
+    public void StopFollowingPlayer()
+    {
+        followingPlayer = false;
+        spriteAnimator.IsAnimating = false;
+    }
+
+    /// <summary>
+    /// Manually set whether animation should play
+    /// Useful when movement is controlled externally
+    /// </summary>
+    public void SetAnimating(bool animating)
+    {
+        if (spriteAnimator != null)
         {
-            transform.position = Vector3.MoveTowards(transform.position, target.position, Time.deltaTime * 2f);
-            AnimateSprite();
+            spriteAnimator.IsAnimating = animating;
         }
-        isMoving = false;
+    }
+
+    /// <summary>
+    /// Triggers a brief animation for dialogue interactions
+    /// Called by DialogueManager when NPC speaks
+    /// </summary>
+    public void TriggerAnimation()
+    {
+        if (spriteAnimator != null)
+        {
+            spriteAnimator.IsAnimating = true;
+        }
     }
 }

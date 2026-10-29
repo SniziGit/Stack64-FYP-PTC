@@ -3,6 +3,11 @@ using UnityEngine.AI;
 
 namespace HeneGames.DialogueSystem
 {
+    /// <summary>
+    /// Click-to-move controller for dialogue system characters.
+    /// Uses NavMeshAgent for navigation and includes bounce animation.
+    /// Note: This is a third-party script from HeneGames with its own animation system.
+    /// </summary>
     [RequireComponent(typeof(NavMeshAgent))]
     public class ClickMovement : MonoBehaviour
     {

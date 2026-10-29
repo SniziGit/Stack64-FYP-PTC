@@ -296,9 +296,9 @@ namespace HeneGames.DialogueSystem
                 // Trigger squash/stretch on NPC sprite
                 if (dialogueTrigger != null)
                 {
-                    var squash = dialogueTrigger.GetComponent<NPC>();
-                    if (squash != null)
-                        squash.AnimateSprite();
+                    var npc = dialogueTrigger.GetComponent<NPC>();
+                    if (npc != null)
+                        npc.TriggerAnimation();
                 }
 
                 sentences[currentSentence].sentenceEvent.Invoke();

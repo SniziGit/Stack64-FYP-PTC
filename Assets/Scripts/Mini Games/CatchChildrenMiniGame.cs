@@ -1,283 +1,244 @@
 using cherrydev;
 using System.Collections;
-using TMPro;
 using UnityEngine;
 
-public class CatchChildrenMiniGame : MonoBehaviour
+/// <summary>
+/// Minigame where player catches wandering children and places them on benches.
+/// Refactored to use modular components for better maintainability and reusability.
+///
+/// Dependencies:
+/// - MiniGameBase: Handles camera switching, timer, and player state
+/// - GrabbableObject: Handles child drag-and-drop physics
+/// - WaypointPatrol: Handles child patrol behavior
+/// </summary>
+public class CatchChildrenMiniGame : MiniGameBase
 {
-    [Header("References")]
-    [SerializeField] private GameObject player;
-    [SerializeField] private GameObject interactionIndicator;
-    [SerializeField] private GameObject playerCinemachineCamera;
-    [SerializeField] private GameObject miniGameCamera;
-    [SerializeField] private GameObject MiniGameTrigger;
-    private BoxCollider triggerCollider;
-
-    [Header("Child & Waypoints")]
+    [Header("Child References")]
     [SerializeField] private GameObject Child1;
     [SerializeField] private GameObject Child2;
-    public Transform[] child1Waypoints;
-    public Transform[] child2Waypoints;
 
-    [Header("Game Time")]
-    [SerializeField] public float gameTime = 30f;
-    [SerializeField] public GameObject miniGameCanvas;
-    [SerializeField] public TextMeshProUGUI timerText;
+    [Header("Waypoints")]
+    [SerializeField] private Transform[] child1Waypoints;
+    [SerializeField] private Transform[] child2Waypoints;
 
-    [Header("Sit Indicator")]
+    [Header("Sit Indicators")]
     [SerializeField] private GameObject sitIndicatorForChild1;
     [SerializeField] private GameObject sitIndicatorForChild2;
 
-    [Header("Bus Stop Bench")]
+    [Header("Benches")]
     [SerializeField] private GameObject Bench1;
     [SerializeField] private GameObject Bench2;
 
-    [Header("Dialogue References")]
-    [SerializeField] private DialogBehaviour dialogBehaviour;       //YOU NEED THIS TO BIND THE FUNCTION IN THE DIALOGUE GRAPH
+    [Header("Dialogue")]
+    [SerializeField] private DialogBehaviour dialogBehaviour;
 
-    [Header("Grab Offset")]
-    [SerializeField] private float grabOffsetZ = 1.3f;
-
-    private float currentTime;
-    private bool gameActive;
-    private GameObject heldChild;
-    private ConfigurableJoint heldChildJoint;
+    // Child-specific state
     private Vector3 child1StartPosition;
     private Vector3 child2StartPosition;
     private Quaternion child1StartRotation;
     private Quaternion child2StartRotation;
     private bool child1Sitting;
     private bool child2Sitting;
-    private bool child1DroppedOnBench;
-    private bool child2DroppedOnBench;
 
-    void Start()
+    protected override void Start()
     {
-        Child1.SetActive(false);
-        Child2.SetActive(false);
-        Bench1.SetActive(false);
-        Bench2.SetActive(false);
+        base.Start();
+
+        // Cache initial transforms for reset
         child1StartPosition = Child1.transform.position;
         child2StartPosition = Child2.transform.position;
         child1StartRotation = Child1.transform.rotation;
         child2StartRotation = Child2.transform.rotation;
-        child1DroppedOnBench = false;
-        child2DroppedOnBench = false;
 
-        dialogBehaviour.BindExternalFunction("StartMinigame", MinigameStart);
+        // Hide minigame elements initially
+        Child1.SetActive(false);
+        Child2.SetActive(false);
+        Bench1.SetActive(false);
+        Bench2.SetActive(false);
+
+        // Set up grabbable components and events
+        SetupGrabbableChild(Child1, sitIndicatorForChild1, Bench1);
+        SetupGrabbableChild(Child2, sitIndicatorForChild2, Bench2);
+
+        // Bind dialogue function
+        dialogBehaviour.BindExternalFunction("StartMinigame", StartMinigame);
     }
 
-    void Update()
+    /// <summary>
+    /// Sets up GrabbableObject component and events for a child
+    /// </summary>
+    private void SetupGrabbableChild(GameObject child, GameObject sitIndicator, GameObject bench)
     {
-        if (gameActive)
+        GrabbableObject grabbable = child.GetComponent<GrabbableObject>();
+        if (grabbable == null)
         {
-            currentTime -= Time.deltaTime;
-            int seconds = Mathf.FloorToInt(currentTime);
-            int milliseconds = Mathf.FloorToInt((currentTime - seconds) * 100);
-            timerText.text = $"{seconds}:{milliseconds:00}";
+            grabbable = child.AddComponent<GrabbableObject>();
+        }
 
-            if (Input.GetMouseButton(0))
+        // Show bench and indicator when grabbed
+        grabbable.OnGrabbed += () =>
+        {
+            sitIndicator.SetActive(true);
+            bench.SetActive(true);
+        };
+
+        // Hide indicator when released, handle bench drop
+        grabbable.OnReleased += () =>
+        {
+            sitIndicator.SetActive(false);
+
+            if (IsInsideBench(child, bench))
             {
-                if (heldChild == null)
+                ChildReleasedOnBench(child, bench);
+            }
+            else
+            {
+                bench.SetActive(false);
+                // Re-enable navigation via GrabbableObject
+                grabbable.ReenableNavigation();
+                // Resume patrol using WaypointPatrol
+                WaypointPatrol patrol = child.GetComponent<WaypointPatrol>();
+                if (patrol != null)
                 {
-                    Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-                    RaycastHit hit;
-                    if (Physics.Raycast(ray, out hit))
-                    {
-                        if (hit.collider.gameObject == Child1 || hit.collider.gameObject == Child2)
-                        {
-                            heldChild = hit.collider.gameObject;
-                            heldChild.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false;
-                            Rigidbody childRb = heldChild.GetComponent<Rigidbody>();
-                            childRb.isKinematic = false;
-                            childRb.constraints = RigidbodyConstraints.None;
-
-                            heldChildJoint = heldChild.AddComponent<ConfigurableJoint>();
-                            heldChildJoint.autoConfigureConnectedAnchor = false;
-                            heldChildJoint.connectedAnchor = Vector3.zero;
-                            heldChildJoint.xMotion = ConfigurableJointMotion.Locked;
-                            heldChildJoint.yMotion = ConfigurableJointMotion.Locked;
-                            heldChildJoint.zMotion = ConfigurableJointMotion.Locked;
-                            heldChildJoint.angularXMotion = ConfigurableJointMotion.Locked;
-                            heldChildJoint.angularYMotion = ConfigurableJointMotion.Locked;
-                            heldChildJoint.angularZMotion = ConfigurableJointMotion.Free;
-
-                            GameObject pivot = new GameObject("ChildPivot");
-
-                            BoxCollider childCollider = heldChild.GetComponent<BoxCollider>();
-                            if (childCollider != null)
-                            {
-                                Vector3 topEdgeLocal = childCollider.center + Vector3.up * (childCollider.size.y / 2f);
-                                pivot.transform.position = heldChild.transform.TransformPoint(topEdgeLocal);
-                            }
-                            else
-                            {
-                                pivot.transform.position = heldChild.transform.position;
-                            }
-
-                            heldChildJoint.connectedBody = pivot.AddComponent<Rigidbody>();
-                            heldChildJoint.connectedBody.isKinematic = true;
-
-                            if (heldChild == Child1)
-                            {
-                                sitIndicatorForChild1.SetActive(true);
-                                Bench1.SetActive(true);
-                            }
-                            if (heldChild == Child2)
-                            {
-                                sitIndicatorForChild2.SetActive(true);
-                                Bench2.SetActive(true);
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-                    RaycastHit hit;
-                    if (Physics.Raycast(ray, out hit))
-                    {
-                        Vector3 newPos = hit.point;
-                        newPos.z = grabOffsetZ;
-                        newPos.y = Mathf.Clamp(newPos.y, 0.4f, 2.05f);
-                        newPos.x = Mathf.Clamp(newPos.x, 1.70f, 16.0f);
-                        heldChildJoint.connectedBody.transform.position = newPos;
-                    }
+                    patrol.ResetToClosestWaypoint();
                 }
             }
-            else if (heldChild != null)
+        };
+    }
+
+    protected override void OnMinigameStart()
+    {
+        // Enable children and start patrol
+        Child1.SetActive(true);
+        Child2.SetActive(true);
+
+        Child1.transform.position = child1StartPosition;
+        Child2.transform.position = child2StartPosition;
+        Child1.transform.rotation = child1StartRotation;
+        Child2.transform.rotation = child2StartRotation;
+
+        // Start waypoint patrol using WaypointPatrol component
+        WaypointPatrol patrol1 = Child1.GetComponent<WaypointPatrol>();
+        WaypointPatrol patrol2 = Child2.GetComponent<WaypointPatrol>();
+
+        if (patrol1 != null) patrol1.StartPatrol(child1Waypoints);
+        if (patrol2 != null) patrol2.StartPatrol(child2Waypoints);
+    }
+
+    protected override void OnMinigameEnd()
+    {
+        // Hide children and benches
+        Child1.SetActive(false);
+        Child2.SetActive(false);
+        Bench1.SetActive(false);
+        Bench2.SetActive(false);
+    }
+
+    protected override void OnMinigameUpdate()
+    {
+        // Handle mouse input for grabbing
+        if (Input.GetMouseButtonDown(0))
+        {
+            TryGrabChild();
+        }
+    }
+
+    /// <summary>
+    /// Attempts to grab a child via raycast
+    /// </summary>
+    private void TryGrabChild()
+    {
+        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        RaycastHit hit;
+
+        if (Physics.Raycast(ray, out hit))
+        {
+            if (hit.collider.gameObject == Child1 || hit.collider.gameObject == Child2)
             {
-                Rigidbody childRb = heldChild.GetComponent<Rigidbody>();
-                childRb.constraints = RigidbodyConstraints.FreezeRotation;
-                heldChild.transform.rotation = Quaternion.Euler(0, 0, 0);
-
-                if (heldChildJoint != null)
+                GrabbableObject grabbable = hit.collider.gameObject.GetComponent<GrabbableObject>();
+                if (grabbable != null)
                 {
-                    if (heldChildJoint.connectedBody != null)
-                    {
-                        Destroy(heldChildJoint.connectedBody.gameObject);
-                    }
-                    Destroy(heldChildJoint);
-                    heldChildJoint = null;
+                    grabbable.TryGrab();
                 }
-
-                if (heldChild == Child1)
-                {
-                    sitIndicatorForChild1.SetActive(false);
-                    if (IsInsideBench(heldChild, Bench1))
-                    {
-                        ChildReleasedOnBench(Child1, Bench1);
-                    }
-                    else
-                    {
-                        Bench1.SetActive(false);
-                        heldChild.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = true;
-                        heldChild.GetComponent<Rigidbody>().isKinematic = false;
-                        heldChild.GetComponent<Child>().ResetToClosestWaypoint();
-                    }
-                }
-                if (heldChild == Child2)
-                {
-                    sitIndicatorForChild2.SetActive(false);
-                    if (IsInsideBench(heldChild, Bench2))
-                    {
-                        ChildReleasedOnBench(Child2, Bench2);
-                    }
-                    else
-                    {
-                        Bench2.SetActive(false);
-                        heldChild.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = true;
-                        heldChild.GetComponent<Rigidbody>().isKinematic = false;
-                        heldChild.GetComponent<Child>().ResetToClosestWaypoint();
-                    }
-                }
-                heldChild = null;
             }
+        }
+    }
 
-            if (currentTime <= 0)
-            {
-                gameActive = false;
-                playerCinemachineCamera.SetActive(true);
-                miniGameCamera.SetActive(false);
-                player.SetActive(true);
-                interactionIndicator.SetActive(true);
-                MiniGameTrigger.SetActive(true);
-                player.GetComponent<Player>().canMove = true;
-                miniGameCanvas.SetActive(false);
-                Child1.SetActive(false);
-                Child2.SetActive(false);
-            }
+    /// <summary>
+    /// Public method to start the minigame (bound to dialogue)
+    /// </summary>
+    public void StartMinigame()
+    {
+        base.StartMinigame();
+    }
+    /// <summary>
+    /// Handles child being released on a bench
+    /// Starts coroutine to make child sit for a duration
+    /// </summary>
+    private void ChildReleasedOnBench(GameObject child, GameObject bench)
+    {
+        // Determine which child and corresponding bench
+        bool isChild1 = (child == Child1 && bench == Bench1);
+        bool isChild2 = (child == Child2 && bench == Bench2);
+
+        if (!isChild1 && !isChild2)
             return;
-        }
-        triggerCollider = MiniGameTrigger.GetComponent<BoxCollider>();
+
+        // Check if already sitting
+        if (isChild1 && child1Sitting) return;
+        if (isChild2 && child2Sitting) return;
+
+        // Set sitting state
+        if (isChild1) child1Sitting = true;
+        if (isChild2) child2Sitting = true;
+
+        // Start sitting coroutine
+        StartCoroutine(SitOnBenchCoroutine(child, bench, () =>
+        {
+            if (isChild1) child1Sitting = false;
+            if (isChild2) child2Sitting = false;
+        }));
     }
 
-    public void MinigameStart()
+    /// <summary>
+    /// Coroutine that makes child sit on bench for a duration
+    /// Disables navigation, positions child on bench, then re-enables patrol
+    /// </summary>
+    private IEnumerator SitOnBenchCoroutine(GameObject child, GameObject bench, System.Action onComplete)
     {
-        Bounds bounds = triggerCollider.bounds;
-        if (bounds.Contains(player.transform.position))
-        {
-            playerCinemachineCamera.SetActive(false);
-            miniGameCamera.SetActive(true);
-            player.SetActive(false);
-            interactionIndicator.SetActive(false);
-            MiniGameTrigger.SetActive(false);
-            player.GetComponent<Player>().canMove = false;
-            miniGameCanvas.SetActive(true);
+        // Disable navigation and physics
+        WaypointPatrol patrol = child.GetComponent<WaypointPatrol>();
+        if (patrol != null) patrol.SetMovementEnabled(false);
 
-            Child1.SetActive(true);
-            Child2.SetActive(true);
-            Child1.transform.position = child1StartPosition;
-            Child2.transform.position = child2StartPosition;
-            Child1.transform.rotation = child1StartRotation;
-            Child2.transform.rotation = child2StartRotation;
-            Child1.GetComponent<Child>().StartPatrol(child1Waypoints);
-            Child2.GetComponent<Child>().StartPatrol(child2Waypoints);
+        Rigidbody childRb = child.GetComponent<Rigidbody>();
+        if (childRb != null) childRb.isKinematic = true;
 
-            currentTime = gameTime;
-            gameActive = true;
-        }
-    }
-    public void ChildReleasedOnBench(GameObject child, GameObject bench)
-    {
-        if (child == Child1 && bench == Bench1 && !child1Sitting)
-        {
-            child1Sitting = true;
-            child1DroppedOnBench = true;
-            StartCoroutine(SitOnBenchCoroutine(Child1, Bench1, () =>
-            {
-                child1Sitting = false;
-                child1DroppedOnBench = false;
-            }));
-        }
-        else if (child == Child2 && bench == Bench2 && !child2Sitting)
-        {
-            child2Sitting = true;
-            child2DroppedOnBench = true;
-            StartCoroutine(SitOnBenchCoroutine(Child2, Bench2, () =>
-            {
-                child2Sitting = false;
-                child2DroppedOnBench = false;
-            }));
-        }
-    }
-
-    IEnumerator SitOnBenchCoroutine(GameObject child, GameObject bench, System.Action onComplete)
-    {
-        child.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = false;
-        child.GetComponent<Rigidbody>().isKinematic = true;
+        // Position child on bench
         child.transform.position = bench.transform.position;
 
+        // Wait for sitting duration
         yield return new WaitForSeconds(4f);
 
-        child.GetComponent<UnityEngine.AI.NavMeshAgent>().enabled = true;
-        child.GetComponent<Rigidbody>().isKinematic = false;
-        child.GetComponent<Child>().ResetToClosestWaypoint();
+        // Re-enable navigation and resume patrol
+        if (patrol != null)
+        {
+            patrol.SetMovementEnabled(true);
+            patrol.ResetToClosestWaypoint();
+        }
+
+        if (childRb != null) childRb.isKinematic = false;
+
+        // Hide bench
         bench.SetActive(false);
-        onComplete();
+
+        // Signal completion
+        onComplete?.Invoke();
     }
 
-    bool IsInsideBench(GameObject child, GameObject bench)
+    /// <summary>
+    /// Checks if a child's position is within a bench's collider bounds
+    /// </summary>
+    private bool IsInsideBench(GameObject child, GameObject bench)
     {
         BoxCollider benchCollider = bench.GetComponent<BoxCollider>();
         if (benchCollider == null)

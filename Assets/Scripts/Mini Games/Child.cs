@@ -1,75 +1,41 @@
 using UnityEngine;
-using UnityEngine.AI;
 
+/// <summary>
+/// Child character for the catch children minigame.
+/// Now uses WaypointPatrol component for navigation instead of custom logic.
+/// This script is now a lightweight wrapper for child-specific behavior.
+/// </summary>
+[RequireComponent(typeof(WaypointPatrol))]
 public class Child : MonoBehaviour
 {
-    private NavMeshAgent agent;
-    private Transform[] waypoints;
-    private int currentWaypointIndex;
+    private WaypointPatrol waypointPatrol;
 
-    void Awake()
+    private void Awake()
     {
-        agent = GetComponent<NavMeshAgent>();
-        agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
-        agent.updateRotation = false;
-
-        GameObject[] allChildren = GameObject.FindGameObjectsWithTag("Child");
-        Collider myCollider = GetComponent<Collider>();
-
-        foreach (GameObject child in allChildren)
-        {
-            if (child != gameObject)
-            {
-                Collider otherCollider = child.GetComponent<Collider>();
-                if (otherCollider != null)
-                {
-                    Physics.IgnoreCollision(myCollider, otherCollider, true);
-                }
-            }
-        }
+        waypointPatrol = GetComponent<WaypointPatrol>();
     }
 
+    /// <summary>
+    /// Starts patrolling along the given waypoint path
+    /// Delegates to WaypointPatrol component
+    /// </summary>
     public void StartPatrol(Transform[] path)
     {
-        if (path == null || path.Length == 0)
-            return;
-
-        waypoints = path;
-        currentWaypointIndex = 0;
-        agent.SetDestination(waypoints[0].position);
+        if (waypointPatrol != null)
+        {
+            waypointPatrol.StartPatrol(path);
+        }
     }
 
+    /// <summary>
+    /// Resets the child to the closest waypoint
+    /// Delegates to WaypointPatrol component
+    /// </summary>
     public void ResetToClosestWaypoint()
     {
-        if (waypoints == null || waypoints.Length == 0)
-            return;
-
-        float closestDistance = float.MaxValue;
-        int closestIndex = 0;
-
-        for (int i = 0; i < waypoints.Length; i++)
+        if (waypointPatrol != null)
         {
-            float distance = Vector3.Distance(transform.position, waypoints[i].position);
-            if (distance < closestDistance)
-            {
-                closestDistance = distance;
-                closestIndex = i;
-            }
-        }
-
-        currentWaypointIndex = closestIndex;
-        agent.SetDestination(waypoints[currentWaypointIndex].position);
-    }
-
-    void Update()
-    {
-        if (agent.enabled && waypoints != null && waypoints.Length > 0)
-        {
-            if (!agent.pathPending && agent.remainingDistance < 0.5f)
-            {
-                currentWaypointIndex = (currentWaypointIndex + 1) % waypoints.Length;
-                agent.SetDestination(waypoints[currentWaypointIndex].position);
-            }
+            waypointPatrol.ResetToClosestWaypoint();
         }
     }
 }
