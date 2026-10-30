@@ -11,6 +11,13 @@ public class SitInteraction : MonoBehaviour
     [SerializeField] private float seatHeightOffset = 0f;
     [SerializeField] private Key standUpKey = Key.Backspace;
 
+    [Header("Elderly Tracking")]
+    [Tooltip("Reference to the elderly NPC GameObject")]
+    [SerializeField] private GameObject elderlyNPC;
+
+    [Tooltip("Reference to BoolTracker for tracking elderly seating")]
+    [SerializeField] private BoolTracker boolTracker;
+
     [Header("Animation Settings")]
     [SerializeField] private float sitAnimationDuration = 0.4f;
     [SerializeField] private float standAnimationDuration = 0.4f;
@@ -244,6 +251,29 @@ public class SitInteraction : MonoBehaviour
         {
             occupantSpriteRenderers[seatIndex] =
                 character.GetComponentInChildren<SpriteRenderer>();
+        }
+
+        // Track elderly seating if this is the elderly NPC
+        if (character == elderlyNPC && boolTracker != null)
+        {
+            // Check if this seat is parented to Left Seats or Right Seats
+            Transform currentParent = transform;
+            while (currentParent != null)
+            {
+                if (currentParent.name == "Left Seats")
+                {
+                    boolTracker.BusStation_elderlySatOnLeftSeats = true;
+                    Debug.Log("Elderly sat on Left Seats");
+                    break;
+                }
+                else if (currentParent.name == "Right Seats")
+                {
+                    boolTracker.BusStation_elderlySatOnRightSeats = true;
+                    Debug.Log("Elderly sat on Right Seats");
+                    break;
+                }
+                currentParent = currentParent.parent;
+            }
         }
 
         // Disable movement and physics

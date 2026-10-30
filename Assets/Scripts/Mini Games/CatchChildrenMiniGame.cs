@@ -39,6 +39,8 @@ public class CatchChildrenMiniGame : MiniGameBase
     private Quaternion child2StartRotation;
     private bool child1Sitting;
     private bool child2Sitting;
+    private Coroutine child1SitCoroutine;
+    private Coroutine child2SitCoroutine;
 
     protected override void Start()
     {
@@ -59,6 +61,9 @@ public class CatchChildrenMiniGame : MiniGameBase
         // Set up grabbable components and events
         SetupGrabbableChild(Child1, sitIndicatorForChild1, Bench1);
         SetupGrabbableChild(Child2, sitIndicatorForChild2, Bench2);
+
+        // Subscribe to time up event
+        OnTimeUp += HandleTimeUp;
 
         // Note: Function binding is done via DialogueGraphRunner's FunctionBindings in the inspector
         // The function name "StartMinigame" should be bound to this method in the DialogueGraphRunner inspector
@@ -127,6 +132,18 @@ public class CatchChildrenMiniGame : MiniGameBase
 
     protected override void OnMinigameEnd()
     {
+        // Stop any running sit coroutines
+        if (child1SitCoroutine != null)
+        {
+            StopCoroutine(child1SitCoroutine);
+            child1SitCoroutine = null;
+        }
+        if (child2SitCoroutine != null)
+        {
+            StopCoroutine(child2SitCoroutine);
+            child2SitCoroutine = null;
+        }
+
         // Hide children and benches
         Child1.SetActive(false);
         Child2.SetActive(false);
@@ -192,12 +209,15 @@ public class CatchChildrenMiniGame : MiniGameBase
         if (isChild1) child1Sitting = true;
         if (isChild2) child2Sitting = true;
 
-        // Start sitting coroutine
-        StartCoroutine(SitOnBenchCoroutine(child, bench, () =>
+        // Start sitting coroutine and store reference
+        Coroutine sitCoroutine = StartCoroutine(SitOnBenchCoroutine(child, bench, () =>
         {
             if (isChild1) child1Sitting = false;
             if (isChild2) child2Sitting = false;
         }));
+
+        if (isChild1) child1SitCoroutine = sitCoroutine;
+        if (isChild2) child2SitCoroutine = sitCoroutine;
     }
 
     /// <summary>
@@ -219,20 +239,25 @@ public class CatchChildrenMiniGame : MiniGameBase
         // Wait for sitting duration
         yield return new WaitForSeconds(4f);
 
-        // Re-enable navigation and resume patrol
-        if (patrol != null)
+        // Only resume patrol if the game is still active (timer hasn't ended)
+        // If timer ended, HandleTimeUp will manage the state
+        if (gameActive)
         {
-            patrol.SetMovementEnabled(true);
-            patrol.ResetToClosestWaypoint();
+            // Re-enable navigation and resume patrol
+            if (patrol != null)
+            {
+                patrol.SetMovementEnabled(true);
+                patrol.ResetToClosestWaypoint();
+            }
+
+            if (childRb != null) childRb.isKinematic = false;
+
+            // Hide bench
+            bench.SetActive(false);
+
+            // Signal completion
+            onComplete?.Invoke();
         }
-
-        if (childRb != null) childRb.isKinematic = false;
-
-        // Hide bench
-        bench.SetActive(false);
-
-        // Signal completion
-        onComplete?.Invoke();
     }
 
     /// <summary>
@@ -246,5 +271,75 @@ public class CatchChildrenMiniGame : MiniGameBase
 
         Bounds bounds = benchCollider.bounds;
         return bounds.Contains(child.transform.position);
+    }
+
+    /// <summary>
+    /// Handles timer expiration - checks win/lose conditions
+    /// Win: Both children seated (keep them seated)
+    /// Fail: Not both seated (resume patrol)
+    /// </summary>
+    private void HandleTimeUp()
+    {
+        bool bothSeated = child1Sitting && child2Sitting;
+
+        if (bothSeated)
+        {
+            // Win condition: Keep children seated, hide benches
+            Debug.Log("Minigame won! Both children seated.");
+            Bench1.SetActive(false);
+            Bench2.SetActive(false);
+        }
+        else
+        {
+            // Fail condition: Make children resume patrol
+            Debug.Log("Minigame failed! Not both children seated.");
+            ResumePatrolForChildren();
+        }
+    }
+
+    /// <summary>
+    /// Resumes patrol for both children
+    /// Called when minigame fails (not both seated when timer ends)
+    /// </summary>
+    private void ResumePatrolForChildren()
+    {
+        // Stop any sitting coroutines
+        if (child1SitCoroutine != null)
+        {
+            StopCoroutine(child1SitCoroutine);
+            child1SitCoroutine = null;
+        }
+        if (child2SitCoroutine != null)
+        {
+            StopCoroutine(child2SitCoroutine);
+            child2SitCoroutine = null;
+        }
+
+        // Reset sitting states
+        child1Sitting = false;
+        child2Sitting = false;
+
+        // Re-enable patrol for Child1
+        WaypointPatrol patrol1 = Child1.GetComponent<WaypointPatrol>();
+        if (patrol1 != null)
+        {
+            patrol1.SetMovementEnabled(true);
+            patrol1.ResetToClosestWaypoint();
+        }
+
+        // Re-enable patrol for Child2
+        WaypointPatrol patrol2 = Child2.GetComponent<WaypointPatrol>();
+        if (patrol2 != null)
+        {
+            patrol2.SetMovementEnabled(true);
+            patrol2.ResetToClosestWaypoint();
+        }
+
+        // Re-enable physics
+        Rigidbody rb1 = Child1.GetComponent<Rigidbody>();
+        if (rb1 != null) rb1.isKinematic = false;
+
+        Rigidbody rb2 = Child2.GetComponent<Rigidbody>();
+        if (rb2 != null) rb2.isKinematic = false;
     }
 }
