@@ -43,7 +43,6 @@ public abstract class   MiniGameBase : MonoBehaviour
     // Internal state
     protected float currentTime;
     protected bool gameActive;
-    private BoxCollider triggerCollider;
 
     /// <summary>
     /// Override this to perform minigame-specific initialization
@@ -69,13 +68,14 @@ public abstract class   MiniGameBase : MonoBehaviour
     /// </summary>
     public event Action OnTimeUp;
 
+    /// <summary>
+    /// Whether the minigame was won
+    /// Subclasses can set this to control post-game behavior
+    /// </summary>
+    protected bool gameWon;
+
     protected virtual void Start()
     {
-        // Cache trigger collider for position checking
-        if (miniGameTrigger != null)
-        {
-            triggerCollider = miniGameTrigger.GetComponent<BoxCollider>();
-        }
     }
 
     protected virtual void Update()
@@ -88,17 +88,11 @@ public abstract class   MiniGameBase : MonoBehaviour
     }
 
     /// <summary>
-    /// Starts the minigame if player is within trigger bounds
+    /// Starts the minigame
     /// Call this from dialogue or interaction events
     /// </summary>
     public void StartMinigame()
     {
-        if (!ValidatePlayerPosition())
-        {
-            Debug.LogWarning("Player is not in trigger bounds, cannot start minigame");
-            return;
-        }
-
         InitializeMinigameState();
         OnMinigameStart();
     }
@@ -114,23 +108,14 @@ public abstract class   MiniGameBase : MonoBehaviour
     }
 
     /// <summary>
-    /// Checks if player is within the minigame trigger bounds
-    /// </summary>
-    protected bool ValidatePlayerPosition()
-    {
-        if (triggerCollider == null || player == null)
-            return false;
-
-        Bounds bounds = triggerCollider.bounds;
-        return bounds.Contains(player.transform.position);
-    }
-
-    /// <summary>
     /// Sets up initial state for minigame
     /// Disables player, switches camera, enables UI
     /// </summary>
     private void InitializeMinigameState()
     {
+        // Reset win state
+        gameWon = false;
+
         // Disable main game camera and enable minigame camera
         if (mainCamera != null) mainCamera.SetActive(false);
         if (miniGameCamera != null) miniGameCamera.SetActive(true);
@@ -172,9 +157,8 @@ public abstract class   MiniGameBase : MonoBehaviour
             if (playerScript != null) playerScript.canMove = true;
         }
 
-        // Re-enable interaction elements
+        // Re-enable interaction indicator
         if (interactionIndicator != null) interactionIndicator.SetActive(true);
-        if (miniGameTrigger != null) miniGameTrigger.SetActive(true);
 
         // Hide minigame UI
         if (miniGameCanvas != null) miniGameCanvas.SetActive(false);

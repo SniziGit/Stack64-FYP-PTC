@@ -56,6 +56,10 @@ public class WaypointPatrol : MonoBehaviour
         {
             SetupCollisionIgnoring();
         }
+        if (waypoints != null && waypoints.Length > 0 && !isPatrolling)
+        {
+            StartPatrol(waypoints);
+        }
     }
 
     private void Update()
