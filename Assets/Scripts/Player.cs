@@ -76,6 +76,12 @@ public class Player : MonoBehaviour
 
     private void Update()
     {
+        // Debug: Check canMove state
+        if (!canMove)
+        {
+            Debug.Log("Player cannot move - canMove is false");
+        }
+
         // Update sprite animation based on movement state
         if (spriteAnimator != null)
         {
@@ -102,5 +108,23 @@ public class Player : MonoBehaviour
         {
             agent.destination = hit.point;
         }
+    }
+
+    /// <summary>
+    /// Force enable player movement (useful for debugging or recovery)
+    /// </summary>
+    public void EnableMovement()
+    {
+        canMove = true;
+        Debug.Log("Player movement force-enabled");
+    }
+
+    /// <summary>
+    /// Force disable player movement
+    /// </summary>
+    public void DisableMovement()
+    {
+        canMove = false;
+        Debug.Log("Player movement force-disabled");
     }
 }

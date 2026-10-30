@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.Events;
+using Storyline;
 
 public class GameManager : MonoBehaviour
 {
@@ -22,6 +23,16 @@ public class GameManager : MonoBehaviour
     [Tooltip("Triggered when timer reaches different time thresholds")]
     [SerializeField] private UnityEvent<float> onTimePercentageChanged;
 
+    [Header("Storyline Settings")]
+    [Tooltip("Automatically start NPC storylines on game start")]
+    [SerializeField] private bool autoStartStorylines = true;
+    [Tooltip("Delay before starting storylines (seconds)")]
+    [SerializeField] private float storylineStartDelay = 1f;
+
+    [Header("NPC Configuration")]
+    [Tooltip("NPC controllers to register with StorylineManager")]
+    [SerializeField] private NPCStorylineController[] npcControllers;
+
     private float totalTime;
     private float elapsedTime;
     private bool isTimerRunning;
@@ -40,6 +51,9 @@ public class GameManager : MonoBehaviour
         }
 
         UpdateTimerUI();
+
+        // Initialize storyline system
+        InitializeStorylineSystem();
     }
 
     private void Update()
@@ -111,6 +125,55 @@ public class GameManager : MonoBehaviour
     {
         Debug.Log("Timer complete!");
         // Add timer complete logic here (e.g., game over, scene change, etc.)
+    }
+
+    private void InitializeStorylineSystem()
+    {
+        // Ensure GameStateTracker exists
+        if (GameStateTracker.Instance == null)
+        {
+            GameObject trackerObj = new GameObject("GameStateTracker");
+            trackerObj.AddComponent<GameStateTracker>();
+            Debug.Log("GameStateTracker created");
+        }
+
+        // Ensure StorylineManager exists
+        if (StorylineManager.Instance == null)
+        {
+            GameObject managerObj = new GameObject("StorylineManager");
+            managerObj.AddComponent<StorylineManager>();
+            Debug.Log("StorylineManager created");
+        }
+
+        // Register NPC controllers from GameManager
+        if (npcControllers != null && StorylineManager.Instance != null)
+        {
+            foreach (var npc in npcControllers)
+            {
+                if (npc != null)
+                {
+                    StorylineManager.Instance.RegisterNPC(npc);
+                    Debug.Log($"Registered NPC: {npc.name}");
+                }
+            }
+        }
+
+        // Auto-start storylines if enabled
+        if (autoStartStorylines)
+        {
+            StartCoroutine(StartStorylinesWithDelay());
+        }
+    }
+
+    private System.Collections.IEnumerator StartStorylinesWithDelay()
+    {
+        yield return new WaitForSeconds(storylineStartDelay);
+
+        if (StorylineManager.Instance != null)
+        {
+            StorylineManager.Instance.StartAllStorylines();
+            Debug.Log("All NPC storylines started");
+        }
     }
 
     public void AddTime(float minutes)
