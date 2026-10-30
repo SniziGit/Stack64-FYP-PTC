@@ -74,6 +74,23 @@ public class SitInteraction : MonoBehaviour
 
     public bool IsFullyOccupied => OccupiedCount >= TotalSeats;
 
+    /// <summary>
+    /// Checks if a character is already seated on this bench
+    /// </summary>
+    public bool IsCharacterSeated(GameObject character)
+    {
+        if (character == null || currentOccupants == null)
+            return false;
+
+        for (int i = 0; i < currentOccupants.Length; i++)
+        {
+            if (currentOccupants[i] == character)
+                return true;
+        }
+
+        return false;
+    }
+
     private void Awake()
     {
         if (seatPositions == null || seatPositions.Length == 0)
@@ -127,13 +144,10 @@ public class SitInteraction : MonoBehaviour
 
         if (backspacePressed)
         {
-            Debug.Log($"Backspace pressed! Occupied seats: {OccupiedCount}/{TotalSeats}");
-
             for (int i = 0; i < occupiedSeats.Length; i++)
             {
                 if (occupiedSeats[i] && currentOccupants[i] != null)
                 {
-                    Debug.Log($"Standing up occupant at seat {i}");
                     StandUp(i);
                     break;
                 }
@@ -149,6 +163,13 @@ public class SitInteraction : MonoBehaviour
     {
         if (character == null)
             return false;
+
+        // Check if character is already seated
+        if (IsCharacterSeated(character))
+        {
+            Debug.Log("Character is already seated!");
+            return false;
+        }
 
         int nearestSeatIndex =
             FindNearestAvailableSeat(character.transform.position);
@@ -344,8 +365,6 @@ public class SitInteraction : MonoBehaviour
 
         float elapsedTime = 0f;
 
-        Debug.Log("Hop off animation started!");
-
         while (elapsedTime < standAnimationDuration)
         {
             elapsedTime += Time.deltaTime;
@@ -405,8 +424,6 @@ public class SitInteraction : MonoBehaviour
         occupiedSeats[seatIndex] = false;
 
         standAnimationCoroutines[seatIndex] = null;
-
-        Debug.Log("Character successfully hopped off bench!");
     }
 
     // ==================================================
@@ -529,9 +546,6 @@ public class SitInteraction : MonoBehaviour
 
         if (rb != null)
         {
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
-
             rb.useGravity = originalUseGravity[seatIndex];
             rb.isKinematic = originalIsKinematic[seatIndex];
 
@@ -541,6 +555,12 @@ public class SitInteraction : MonoBehaviour
                 rb.linearVelocity = originalVelocity[seatIndex];
                 rb.angularVelocity = originalAngularVelocity[seatIndex];
             }
+            else
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
         }
     }
 }
+        
