@@ -105,12 +105,17 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (agent != null && agent.enabled)
         {
             Vector3 currentPos = player.transform.position;
-            Vector3 targetPos = currentPos + player.transform.right * distance;
+            Vector3 targetPos = currentPos + Vector3.right * distance;
             agent.SetDestination(targetPos);
         }
         else
         {
-            player.transform.position += player.transform.right * distance;
+            player.transform.position += Vector3.right * distance;
+        }
+
+        if (miniGameCamera != null)
+        {
+            miniGameCamera.transform.position = player.transform.position + cameraOffset;
         }
     }
 }
