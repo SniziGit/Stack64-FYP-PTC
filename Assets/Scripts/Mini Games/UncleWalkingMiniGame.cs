@@ -18,6 +18,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     private Player playerScript;
     private Vector3 cameraOffset;
     private float currentRotationY = 0f;
+    private Collider triggerCollider;
 
     private void OnTriggerEnter(Collider other)
     {
@@ -46,6 +47,13 @@ public class UncleWalkingMiniGame : MiniGameBase
             {
                 cameraOffset = miniGameCamera.transform.position - player.transform.position;
             }
+
+            if (triggerCollider != null)
+            {
+                triggerCollider.enabled = false;
+            }
+
+            gameObject.SetActive(true);
         }
     }
 
@@ -55,6 +63,13 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (playerScript != null) playerScript.canMove = true;
         tapLeftIcon.gameObject.SetActive(false);
         tapRightIcon.gameObject.SetActive(false);
+
+        if (triggerCollider != null)
+        {
+            triggerCollider.enabled = true;
+        }
+
+        gameObject.SetActive(false);
     }
 
     protected override void OnMinigameUpdate()
@@ -67,6 +82,8 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     protected override void Start()
     {
+        triggerCollider = GetComponent<Collider>();
+
         if (tapLeftIcon != null)
         {
             Button button = tapLeftIcon.GetComponent<Button>();
@@ -81,8 +98,21 @@ public class UncleWalkingMiniGame : MiniGameBase
         }
     }
 
-    void Update()
+    protected override void Update()
     {
+        base.Update();
+
+        if (endTrigger != null && player != null)
+        {
+            Collider endTriggerCollider = endTrigger.GetComponent<Collider>();
+            if (endTriggerCollider != null && endTriggerCollider.bounds.Contains(player.transform.position))
+            {
+                tapLeftIcon.gameObject.SetActive(false);
+                tapRightIcon.gameObject.SetActive(false);
+                player.GetComponent<MonoBehaviour>().StartCoroutine(EndTriggerSequence());
+                endTrigger = null;
+            }
+        }
     }
 
     private void OnTapLeftIconClicked()
@@ -149,5 +179,15 @@ public class UncleWalkingMiniGame : MiniGameBase
             agent.enabled = true;
             agent.ResetPath();
         }
+    }
+
+    private IEnumerator EndTriggerSequence()
+    {
+        yield return new WaitForSeconds(2f);
+        player.transform.position = new Vector3(4.14f, 0.154f, 0.46f);
+        player.transform.rotation = Quaternion.Euler(0, 0, 0);
+        currentRotationY = 0f;
+        yield return new WaitForSeconds(4f);
+        EndMinigame();
     }
 }
