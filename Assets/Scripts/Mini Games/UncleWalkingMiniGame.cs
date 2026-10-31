@@ -187,7 +187,17 @@ public class UncleWalkingMiniGame : MiniGameBase
         player.transform.position = new Vector3(4.14f, 0.154f, 0.46f);
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         currentRotationY = 0f;
+
+        UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        Rigidbody rb = player.GetComponent<Rigidbody>();
+        if (agent != null) agent.enabled = false;
+        if (rb != null) rb.isKinematic = true;
+
         yield return new WaitForSeconds(4f);
+
+        if (agent != null) agent.enabled = true;
+        if (rb != null) rb.isKinematic = false;
+
         EndMinigame();
     }
 }
