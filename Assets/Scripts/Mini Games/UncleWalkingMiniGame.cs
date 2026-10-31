@@ -12,10 +12,12 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] private Image tapLeftIcon;
     [SerializeField] private Image tapRightIcon;
     [SerializeField] private float moveSpeed = 5f;
+    [SerializeField] GameObject endTrigger;
 
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
     private Vector3 cameraOffset;
+    private float currentRotationY = 0f;
 
     private void OnTriggerEnter(Collider other)
     {
@@ -35,6 +37,8 @@ public class UncleWalkingMiniGame : MiniGameBase
             if (playerScript != null) playerScript.canMove = false;
 
             player.transform.position = new Vector3(-14.31f, -0.483f, -0.26f);
+            currentRotationY = 0f;
+            player.transform.rotation = Quaternion.Euler(0, 0, 0);
             tapLeftIcon.gameObject.SetActive(true);
             tapRightIcon.gameObject.SetActive(true);
 
@@ -99,23 +103,51 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     private void MovePlayer(float distance, float rotationY)
     {
-        player.transform.rotation = Quaternion.Euler(0, rotationY, 0);
-        
-        UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
-        if (agent != null && agent.enabled)
+        currentRotationY += rotationY;
+        player.transform.rotation = Quaternion.Euler(0, currentRotationY, 0);
+
+        if (currentRotationY > 50f || currentRotationY < -50f)
         {
-            Vector3 currentPos = player.transform.position;
-            Vector3 targetPos = currentPos + Vector3.right * distance;
-            agent.SetDestination(targetPos);
+            UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (agent != null)
+            {
+                agent.enabled = false;
+            }
+            player.transform.rotation = Quaternion.Euler(90, currentRotationY, 0);
+            player.GetComponent<MonoBehaviour>().StartCoroutine(FallAndReset());
         }
         else
         {
-            player.transform.position += Vector3.right * distance;
+            UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            if (agent != null && agent.enabled)
+            {
+                Vector3 currentPos = player.transform.position;
+                Vector3 targetPos = currentPos + Vector3.right * distance;
+                agent.SetDestination(targetPos);
+            }
+            else
+            {
+                player.transform.position += Vector3.right * distance;
+            }
         }
 
         if (miniGameCamera != null)
         {
             miniGameCamera.transform.position = player.transform.position + cameraOffset;
+        }
+    }
+
+    private IEnumerator FallAndReset()
+    {
+        yield return new WaitForSeconds(1f);
+        player.transform.position = new Vector3(-14.31f, -0.483f, -0.26f);
+        currentRotationY = 0f;
+        player.transform.rotation = Quaternion.Euler(0, 0, 0);
+        UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        if (agent != null)
+        {
+            agent.enabled = true;
+            agent.ResetPath();
         }
     }
 }
