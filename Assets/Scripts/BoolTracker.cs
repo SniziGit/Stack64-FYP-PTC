@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class BoolTracker : GameManager
+public class BoolTracker : MonoBehaviour
 {
     public static new BoolTracker Instance { get; private set; }
 
