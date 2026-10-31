@@ -89,8 +89,14 @@ namespace Storyline
                 case StoryState.MovingToDestination:
                     if (destinationPoint != null)
                     {
+                        Debug.Log($"Setting destination to {destinationPoint.position} for {name}");
                         navAgent.SetDestination(destinationPoint.position);
                         navAgent.isStopped = false;
+                        Debug.Log($"NavMeshAgent path status: {navAgent.pathStatus}");
+                    }
+                    else
+                    {
+                        Debug.LogError($"Destination point is NULL for {name}!");
                     }
                     break;
 
@@ -188,6 +194,13 @@ namespace Storyline
         /// </summary>
         public void StartStoryline()
         {
+            Debug.Log($"StartStoryline called for {name}");
+            Debug.Log($"Start Point: {(startPoint != null ? startPoint.name : "NULL")}");
+            Debug.Log($"Destination Point: {(destinationPoint != null ? destinationPoint.name : "NULL")}");
+            Debug.Log($"NavMeshAgent: {(navAgent != null ? "EXISTS" : "NULL")}");
+            Debug.Log($"NavMeshAgent enabled: {navAgent?.enabled}");
+            Debug.Log($"Is on NavMesh: {navAgent?.isOnNavMesh}");
+
             if (startPoint != null)
             {
                 transform.position = startPoint.position;

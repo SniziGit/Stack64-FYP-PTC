@@ -115,6 +115,7 @@ public class WaypointPatrol : MonoBehaviour
 
         int closestIndex = FindClosestWaypointIndex();
         currentWaypointIndex = closestIndex;
+        isPatrolling = true;
 
         if (agent != null && agent.enabled)
         {

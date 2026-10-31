@@ -4,8 +4,31 @@ using TMPro;
 using UnityEngine.Events;
 using Storyline;
 
+/// <summary>
+/// GameManager is a singleton class that manages the overall game state, including the timer, storyline system, and NPC registration. Getting the instance of GameManager can be done via GameManager.Instance.
+/// <para>GameManager is a public get and a private set, values from it is read-only; accessible from other scripts and can only be modified by the GameManager itself.</para>
+/// </summary> 
 public class GameManager : MonoBehaviour
 {
+    public static GameManager Instance { get; private set; }
+
+    private void Awake()
+    {
+        // 1. Check if an instance already exists
+        if (Instance != null && Instance != this)
+        {
+            // Destroy duplicate if one is already present
+            Destroy(gameObject);
+            return;
+        }
+
+        // 2. Set this as the single instance
+        Instance = this;
+
+        // 3. Optional: Persist across scene changes
+        DontDestroyOnLoad(gameObject);
+    }
+
     [Header("Timer Settings")]
     [Tooltip("Total time in minutes")]
     [SerializeField] private float totalMinutes = 10f;
@@ -169,10 +192,16 @@ public class GameManager : MonoBehaviour
     {
         yield return new WaitForSeconds(storylineStartDelay);
 
+        Debug.Log("Delay completed, checking StorylineManager.Instance...");
         if (StorylineManager.Instance != null)
         {
+            Debug.Log("StorylineManager.Instance found, calling StartAllStorylines()");
             StorylineManager.Instance.StartAllStorylines();
             Debug.Log("All NPC storylines started");
+        }
+        else
+        {
+            Debug.LogError("StorylineManager.Instance is NULL!");
         }
     }
 

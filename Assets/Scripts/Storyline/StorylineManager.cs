@@ -119,11 +119,17 @@ namespace Storyline
         /// </summary>
         public void StartAllStorylines()
         {
+            Debug.Log($"StartAllStorylines called. NPC count: {npcControllers.Count}");
             foreach (var npc in npcControllers)
             {
                 if (npc != null)
                 {
+                    Debug.Log($"Starting storyline for NPC: {npc.name}");
                     npc.StartStoryline();
+                }
+                else
+                {
+                    Debug.LogWarning("Found NULL NPC in npcControllers list!");
                 }
             }
         }

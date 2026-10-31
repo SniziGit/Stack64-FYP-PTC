@@ -13,9 +13,11 @@ public class Player : MonoBehaviour
     private NavMeshAgent agent;
     private PlayerInputActions inputActions;
     private SpriteAnimator spriteAnimator;
+    private bool hasValidDestination;
 
     [Header("Movement Settings")]
     [SerializeField] private LayerMask pointMask;
+    [SerializeField] private float arrivalThreshold = 0.1f;
 
     [Header("References")]
     [SerializeField] private GameObject characterSprite;
@@ -82,6 +84,16 @@ public class Player : MonoBehaviour
             Debug.Log("Player cannot move - canMove is false");
         }
 
+        // Check if agent has reached destination and stop if so
+        if (hasValidDestination && agent.enabled && agent.isOnNavMesh)
+        {
+            if (!agent.pathPending && agent.remainingDistance <= arrivalThreshold)
+            {
+                agent.ResetPath();
+                hasValidDestination = false;
+            }
+        }
+
         // Update sprite animation based on movement state
         if (spriteAnimator != null)
         {
@@ -107,6 +119,7 @@ public class Player : MonoBehaviour
         if (Physics.Raycast(ray, out hit, 100f, pointMask))
         {
             agent.destination = hit.point;
+            hasValidDestination = true;
         }
     }
 
