@@ -8,6 +8,10 @@ using System.Linq;
 
 public class UncleWalkingMiniGame : MiniGameBase
 {
+    [Header("Camera Indices")]
+    [Tooltip("Index of minigame camera in CinemachineCameraManager")]
+    [SerializeField] private int minigameCameraIndex = 2;
+
     [Header("Mini Game Specific References")]
     [SerializeField] private Image tapLeftIcon;
     [SerializeField] private Image tapRightIcon;
@@ -16,6 +20,7 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
+    private GameObject minigameCameraObj;
     private Vector3 cameraOffset;
     private float currentRotationY = 0f;
     private Collider triggerCollider;
@@ -43,9 +48,15 @@ public class UncleWalkingMiniGame : MiniGameBase
             tapLeftIcon.gameObject.SetActive(true);
             tapRightIcon.gameObject.SetActive(true);
 
-            if (miniGameCamera != null)
+            // Get the minigame camera from CinemachineCameraManager
+            if (CinemachineCameraManager.Instance != null)
             {
-                cameraOffset = miniGameCamera.transform.position - player.transform.position;
+                var camera = CinemachineCameraManager.Instance.GetCamera(minigameCameraIndex);
+                if (camera != null)
+                {
+                    minigameCameraObj = camera.gameObject;
+                    cameraOffset = minigameCameraObj.transform.position - player.transform.position;
+                }
             }
 
             if (triggerCollider != null)
@@ -74,9 +85,9 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     protected override void OnMinigameUpdate()
     {
-        if (miniGameCamera != null && player != null)
+        if (minigameCameraObj != null && player != null)
         {
-            miniGameCamera.transform.position = player.transform.position + cameraOffset;
+            minigameCameraObj.transform.position = player.transform.position + cameraOffset;
         }
     }
 
@@ -161,9 +172,9 @@ public class UncleWalkingMiniGame : MiniGameBase
             }
         }
 
-        if (miniGameCamera != null)
+        if (minigameCameraObj != null)
         {
-            miniGameCamera.transform.position = player.transform.position + cameraOffset;
+            minigameCameraObj.transform.position = player.transform.position + cameraOffset;
         }
     }
 

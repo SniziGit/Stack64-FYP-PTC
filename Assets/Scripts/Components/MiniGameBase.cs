@@ -1,6 +1,7 @@
 using UnityEngine;
 using TMPro;
 using System;
+using Unity.Cinemachine;
 
 /// <summary>
 /// Base class for all minigames, providing common functionality:
@@ -24,11 +25,11 @@ public abstract class   MiniGameBase : MonoBehaviour
     [SerializeField] protected GameObject miniGameTrigger;
 
     [Header("Camera References")]
-    [Tooltip("Main game camera (Cinemachine)")]
-    [SerializeField] protected GameObject mainCamera;
+    [Tooltip("Index of main game camera in CinemachineCameraManager")]
+    [SerializeField] protected int mainCameraIndex = 0;
 
-    [Tooltip("Camera for this specific minigame")]
-    [SerializeField] protected GameObject miniGameCamera;
+    [Tooltip("Index of minigame camera in CinemachineCameraManager")]
+    [SerializeField] protected int miniGameCameraIndex = 1;
 
     [Header("Timer Settings")]
     [Tooltip("Duration of the minigame in seconds")]
@@ -43,6 +44,11 @@ public abstract class   MiniGameBase : MonoBehaviour
     // Internal state
     protected float currentTime;
     protected bool gameActive;
+
+    /// <summary>
+    /// Whether a minigame is currently active
+    /// </summary>
+    public bool IsGameActive => gameActive;
 
     /// <summary>
     /// Override this to perform minigame-specific initialization
@@ -74,6 +80,11 @@ public abstract class   MiniGameBase : MonoBehaviour
     /// </summary>
     protected bool gameWon;
 
+    protected virtual void Awake()
+    {
+        // Allow subclasses to override camera indices in Awake
+    }
+
     protected virtual void Start()
     {
     }
@@ -93,6 +104,13 @@ public abstract class   MiniGameBase : MonoBehaviour
     /// </summary>
     public void StartMinigame()
     {
+        // Check if level has concluded (timer ran out)
+        if (LevelManager.Instance != null && LevelManager.Instance.IsLevelConcluded)
+        {
+            Debug.LogWarning("Cannot start minigame: Level timer has run out!");
+            return;
+        }
+
         InitializeMinigameState();
         OnMinigameStart();
     }
@@ -100,7 +118,7 @@ public abstract class   MiniGameBase : MonoBehaviour
     /// <summary>
     /// Ends the minigame and restores game state
     /// </summary>
-    protected void EndMinigame()
+    public void EndMinigame()
     {
         gameActive = false;
         RestoreGameState();
@@ -116,9 +134,15 @@ public abstract class   MiniGameBase : MonoBehaviour
         // Reset win state
         gameWon = false;
 
-        // Disable main game camera and enable minigame camera
-        if (mainCamera != null) mainCamera.SetActive(false);
-        if (miniGameCamera != null) miniGameCamera.SetActive(true);
+        // Switch to minigame camera using CinemachineCameraManager
+        if (CinemachineCameraManager.Instance != null)
+        {
+            CinemachineCameraManager.Instance.SwitchToCamera(miniGameCameraIndex);
+        }
+        else
+        {
+            Debug.LogWarning("MiniGameBase: CinemachineCameraManager not found!");
+        }
 
         // Disable player controls and hide interaction indicators
         if (player != null)
@@ -145,9 +169,15 @@ public abstract class   MiniGameBase : MonoBehaviour
     /// </summary>
     private void RestoreGameState()
     {
-        // Switch back to main camera
-        if (mainCamera != null) mainCamera.SetActive(true);
-        if (miniGameCamera != null) miniGameCamera.SetActive(false);
+        // Switch back to main camera using CinemachineCameraManager
+        if (CinemachineCameraManager.Instance != null)
+        {
+            CinemachineCameraManager.Instance.SwitchToCamera(mainCameraIndex);
+        }
+        else
+        {
+            Debug.LogWarning("MiniGameBase: CinemachineCameraManager not found!");
+        }
 
         // Re-enable player and controls
         if (player != null)

@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class BoolTracker : MonoBehaviour
 {
-    public static new BoolTracker Instance { get; private set; }
+    public static BoolTracker Instance { get; private set; }
 
     private void Awake()
     {

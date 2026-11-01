@@ -28,6 +28,16 @@ public class CatchChildrenMiniGame : MiniGameBase
 
     private List<ChildData> childData = new List<ChildData>();
 
+    [Header("Camera Settings")]
+    [Tooltip("Override the minigame camera index")]
+    [SerializeField] private int overrideMinigameCameraIndex = 1;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        miniGameCameraIndex = overrideMinigameCameraIndex;
+    }
+
     protected override void Start()
     {
         base.Start();

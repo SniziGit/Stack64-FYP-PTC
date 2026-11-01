@@ -98,7 +98,7 @@ public class WaypointPatrol : MonoBehaviour
     {
         isPatrolling = false;
 
-        if (agent != null)
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
         {
             agent.isStopped = true;
         }

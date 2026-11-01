@@ -1,11 +1,9 @@
 using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
 using UnityEngine.Events;
 using Storyline;
 
 /// <summary>
-/// GameManager is a singleton class that manages the overall game state, including the timer, storyline system, and NPC registration. Getting the instance of GameManager can be done via GameManager.Instance.
+/// GameManager is a singleton class that manages the overall game state, including the timer and storyline system initialization. Level-specific settings (NPCs, timer duration, storyline settings) are managed by LevelManager.
 /// <para>GameManager is a public get and a private set, values from it is read-only; accessible from other scripts and can only be modified by the GameManager itself.</para>
 /// </summary> 
 public class GameManager : MonoBehaviour
@@ -29,32 +27,13 @@ public class GameManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
-    [Header("Timer Settings")]
-    [Tooltip("Total time in minutes")]
-    [SerializeField] private float totalMinutes = 10f;
-
-    [Header("UI References")]
-    [SerializeField] private TextMeshProUGUI timerText;
-    [SerializeField] private Slider timerBar;
-
-    [Header("Color Settings")]
-    [SerializeField] private Color fullTimeColor = Color.green;
-    [SerializeField] private Color warningColor = Color.yellow;
-    [SerializeField] private Color criticalColor = Color.red;
-
     [Header("Events")]
     [Tooltip("Triggered when timer reaches different time thresholds")]
     [SerializeField] private UnityEvent<float> onTimePercentageChanged;
+    [SerializeField] private UnityEvent onTimerComplete;
 
-    [Header("Storyline Settings")]
-    [Tooltip("Automatically start NPC storylines on game start")]
-    [SerializeField] private bool autoStartStorylines = true;
-    [Tooltip("Delay before starting storylines (seconds)")]
-    [SerializeField] private float storylineStartDelay = 1f;
-
-    [Header("NPC Configuration")]
-    [Tooltip("NPC controllers to register with StorylineManager")]
-    [SerializeField] private NPCStorylineController[] npcControllers;
+    public UnityEvent<float> OnTimePercentageChanged => onTimePercentageChanged;
+    public UnityEvent OnTimerComplete => onTimerComplete;
 
     private float totalTime;
     private float elapsedTime;
@@ -62,16 +41,11 @@ public class GameManager : MonoBehaviour
 
     private void Start()
     {
+        // Get total minutes from LevelManager
+        float totalMinutes = LevelManager.Instance != null ? LevelManager.Instance.TotalMinutes : 10f;
         totalTime = totalMinutes * 60f; // Convert to seconds
         elapsedTime = 0f;
         isTimerRunning = true;
-
-        // Configure slider
-        if (timerBar != null)
-        {
-            timerBar.minValue = 0f;
-            timerBar.maxValue = 1f;
-        }
 
         UpdateTimerUI();
 
@@ -90,7 +64,7 @@ public class GameManager : MonoBehaviour
         {
             elapsedTime = totalTime;
             isTimerRunning = false;
-            OnTimerComplete();
+            HandleTimerComplete();
         }
 
         UpdateTimerUI();
@@ -100,54 +74,21 @@ public class GameManager : MonoBehaviour
     {
         float remainingTime = Mathf.Max(0f, totalTime - elapsedTime);
 
-        // Percentage from 1 (100%) to 0 (0%)
+        // Calculate percentage
         float percentage = totalTime > 0f
             ? Mathf.Clamp01(remainingTime / totalTime)
             : 0f;
 
-        // Update text
-        if (timerText != null)
-        {
-            float remainingMinutes = remainingTime / 60f;
-            timerText.text = $"{remainingMinutes:F1} min";
-            timerText.color = GetColorForPercentage(percentage);
-        }
-
-        // Update slider
-        if (timerBar != null)
-        {
-            timerBar.minValue = 0f;
-            timerBar.maxValue = 1f;
-            timerBar.wholeNumbers = false;
-            timerBar.value = percentage;
-
-            // Update fill color
-            if (timerBar.fillRect != null)
-            {
-                Image fillImage = timerBar.fillRect.GetComponent<Image>();
-
-                if (fillImage != null)
-                    fillImage.color = GetColorForPercentage(percentage);
-            }
-        }
-
+        // Invoke event for listeners (LevelManager and others)
         onTimePercentageChanged?.Invoke(percentage);
     }
 
-    private Color GetColorForPercentage(float percentage)
-    {
-        if (percentage <= 0.1f)
-            return criticalColor;
-        else if (percentage <= 0.4f)
-            return warningColor;
-        else
-            return fullTimeColor;
-    }
-
-    private void OnTimerComplete()
+    private void HandleTimerComplete()
     {
         Debug.Log("Timer complete!");
-        // Add timer complete logic here (e.g., game over, scene change, etc.)
+
+        // Invoke event for listeners (LevelManager and others)
+        onTimerComplete?.Invoke();
     }
 
     private void InitializeStorylineSystem()
@@ -168,10 +109,10 @@ public class GameManager : MonoBehaviour
             Debug.Log("StorylineManager created");
         }
 
-        // Register NPC controllers from GameManager
-        if (npcControllers != null && StorylineManager.Instance != null)
+        // Register NPC controllers from LevelManager
+        if (LevelManager.Instance != null && LevelManager.Instance.NPCControllers != null && StorylineManager.Instance != null)
         {
-            foreach (var npc in npcControllers)
+            foreach (var npc in LevelManager.Instance.NPCControllers)
             {
                 if (npc != null)
                 {
@@ -182,7 +123,7 @@ public class GameManager : MonoBehaviour
         }
 
         // Auto-start storylines if enabled
-        if (autoStartStorylines)
+        if (LevelManager.Instance != null && LevelManager.Instance.AutoStartStorylines)
         {
             StartCoroutine(StartStorylinesWithDelay());
         }
@@ -190,7 +131,8 @@ public class GameManager : MonoBehaviour
 
     private System.Collections.IEnumerator StartStorylinesWithDelay()
     {
-        yield return new WaitForSeconds(storylineStartDelay);
+        float delay = LevelManager.Instance != null ? LevelManager.Instance.StorylineStartDelay : 1f;
+        yield return new WaitForSeconds(delay);
 
         Debug.Log("Delay completed, checking StorylineManager.Instance...");
         if (StorylineManager.Instance != null)
