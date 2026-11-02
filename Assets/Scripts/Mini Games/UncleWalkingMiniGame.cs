@@ -41,10 +41,11 @@ public class UncleWalkingMiniGame : MiniGameBase
             player.SetActive(true);
             playerScript = player.GetComponent<Player>();
             if (playerScript != null) playerScript.canMove = false;
+            var characterSprite = player.transform.Find("Character Sprite"); 
 
             player.transform.position = new Vector3(-14.31f, -0.483f, -0.26f);
             currentRotationY = 0f;
-            player.transform.rotation = Quaternion.Euler(0, 0, 0);
+            characterSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
             tapLeftIcon.gameObject.SetActive(true);
             tapRightIcon.gameObject.SetActive(true);
 
