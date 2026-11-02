@@ -10,7 +10,7 @@ public class UncleWalkingMiniGame : MiniGameBase
 {
     [Header("Camera Indices")]
     [Tooltip("Index of minigame camera in CinemachineCameraManager")]
-    [SerializeField] private int minigameCameraIndex = 2;
+    [SerializeField] private int minigameCameraIndex = 1;
     [SerializeField] private GameObject playerSprite;
 
     [Header("Mini Game Specific References")]
@@ -18,9 +18,11 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] private Image tapRightIcon;
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] GameObject endTrigger;
+    [SerializeField] GameObject failVFX;
 
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
+    private SpriteAnimator playerSpriteAnimator;
     private GameObject minigameCameraObj;
     private Vector3 cameraOffset;
     private float currentRotationY = 0f;
@@ -43,13 +45,22 @@ public class UncleWalkingMiniGame : MiniGameBase
             playerScript = player.GetComponent<Player>();
             if (playerScript != null) playerScript.canMove = false;
 
+            // Disable SpriteAnimator rotation to allow Y-axis rotation during minigame while keeping bounce animation
+            playerSpriteAnimator = player.GetComponent<SpriteAnimator>();
+            if (playerSpriteAnimator != null)
+            {
+                playerSpriteAnimator.DisableRotation = true;
+                playerSpriteAnimator.IsAnimating = true;
+                playerSpriteAnimator.ForceReset();
+            }
+
             player.transform.position = new Vector3(-14.31f, -0.483f, -0.26f);
             currentRotationY = 0f;
             player.transform.rotation = Quaternion.Euler(0, 0, 0);
             tapLeftIcon.gameObject.SetActive(true);
             tapRightIcon.gameObject.SetActive(true);
 
-            // Get the minigame camera from CinemachineCameraManager
+            // Get minigame camera from CinemachineCameraManager
             if (CinemachineCameraManager.Instance != null)
             {
                 var camera = CinemachineCameraManager.Instance.GetCamera(minigameCameraIndex);
@@ -73,6 +84,14 @@ public class UncleWalkingMiniGame : MiniGameBase
     {
         shouldKeepPlayerActive = false;
         if (playerScript != null) playerScript.canMove = true;
+
+        // Re-enable SpriteAnimator rotation after minigame ends
+        if (playerSpriteAnimator != null)
+        {
+            playerSpriteAnimator.DisableRotation = false;
+            playerSpriteAnimator.IsAnimating = false;
+        }
+
         tapLeftIcon.gameObject.SetActive(false);
         tapRightIcon.gameObject.SetActive(false);
 
@@ -155,7 +174,17 @@ public class UncleWalkingMiniGame : MiniGameBase
             {
                 agent.enabled = false;
             }
+
+            // Disable SpriteAnimator during fail state to prevent rotation interference
+            if (playerSpriteAnimator != null)
+            {
+                playerSpriteAnimator.enabled = false;
+            }
+
+            // Rotate playerSprite and move Y positions to simulate falling
             playerSprite.transform.rotation = Quaternion.Euler(90, currentRotationY, 0);
+            player.transform.position = new Vector3(player.transform.position.x, -0.128f, player.transform.position.z);
+            playerSprite.transform.position = new Vector3(playerSprite.transform.position.x, -0.456f, playerSprite.transform.position.z);
             player.GetComponent<MonoBehaviour>().StartCoroutine(FallAndReset());
         }
         else
@@ -185,6 +214,17 @@ public class UncleWalkingMiniGame : MiniGameBase
         player.transform.position = new Vector3(-14.31f, -0.483f, -0.26f);
         currentRotationY = 0f;
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
+        playerSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
+
+        // Re-enable SpriteAnimator after reset
+        if (playerSpriteAnimator != null)
+        {
+            playerSpriteAnimator.enabled = true;
+            playerSpriteAnimator.DisableRotation = true;
+            playerSpriteAnimator.IsAnimating = true;
+            playerSpriteAnimator.ForceReset();
+        }
+
         UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
         if (agent != null)
         {
@@ -195,10 +235,17 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     private IEnumerator EndTriggerSequence()
     {
-        yield return new WaitForSeconds(2f);
-        player.transform.position = new Vector3(4.14f, 0.154f, 0.46f);
+        yield return new WaitForSeconds(1.5f);
+        player.transform.position = new Vector3(3.66f, 0.13f, -0.13f);
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         currentRotationY = 0f;
+
+        // Re-enable SpriteAnimator rotation when reaching end trigger
+        if (playerSpriteAnimator != null)
+        {
+            playerSpriteAnimator.DisableRotation = false;
+            playerSpriteAnimator.IsAnimating = false;
+        }
 
         UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
         Rigidbody rb = player.GetComponent<Rigidbody>();
