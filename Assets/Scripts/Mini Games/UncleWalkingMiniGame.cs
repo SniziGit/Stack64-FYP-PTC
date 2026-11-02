@@ -21,6 +21,7 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
+    private SpriteAnimator playerSpriteAnimator;
     private GameObject minigameCameraObj;
     private Vector3 cameraOffset;
     private float currentRotationY = 0f;
@@ -42,6 +43,14 @@ public class UncleWalkingMiniGame : MiniGameBase
             player.SetActive(true);
             playerScript = player.GetComponent<Player>();
             if (playerScript != null) playerScript.canMove = false;
+
+            // Disable SpriteAnimator rotation to allow Y-axis rotation during minigame, but keep bounce animation
+            playerSpriteAnimator = player.GetComponent<SpriteAnimator>();
+            if (playerSpriteAnimator != null)
+            {
+                playerSpriteAnimator.DisableRotation = true;
+                playerSpriteAnimator.IsAnimating = true;
+            }
 
             player.transform.position = new Vector3(-14.31f, -0.483f, -0.26f);
             currentRotationY = 0f;
@@ -73,6 +82,14 @@ public class UncleWalkingMiniGame : MiniGameBase
     {
         shouldKeepPlayerActive = false;
         if (playerScript != null) playerScript.canMove = true;
+
+        // Re-enable SpriteAnimator rotation after minigame ends
+        if (playerSpriteAnimator != null)
+        {
+            playerSpriteAnimator.DisableRotation = false;
+            playerSpriteAnimator.IsAnimating = false;
+        }
+
         tapLeftIcon.gameObject.SetActive(false);
         tapRightIcon.gameObject.SetActive(false);
 
@@ -185,6 +202,7 @@ public class UncleWalkingMiniGame : MiniGameBase
         player.transform.position = new Vector3(-14.31f, -0.483f, -0.26f);
         currentRotationY = 0f;
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
+        playerSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
         UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
         if (agent != null)
         {
@@ -199,6 +217,13 @@ public class UncleWalkingMiniGame : MiniGameBase
         player.transform.position = new Vector3(4.14f, 0.154f, 0.46f);
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         currentRotationY = 0f;
+
+        // Re-enable SpriteAnimator rotation when reaching end trigger
+        if (playerSpriteAnimator != null)
+        {
+            playerSpriteAnimator.DisableRotation = false;
+            playerSpriteAnimator.IsAnimating = false;
+        }
 
         UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
         Rigidbody rb = player.GetComponent<Rigidbody>();

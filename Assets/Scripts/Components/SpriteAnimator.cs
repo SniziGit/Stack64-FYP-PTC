@@ -40,6 +40,12 @@ public class SpriteAnimator : MonoBehaviour
     /// </summary>
     public bool IsAnimating { get; set; }
 
+    /// <summary>
+    /// If true, disables rotation (teeter) but keeps bounce and squash/stretch
+    /// Use this when you need manual control over rotation
+    /// </summary>
+    public bool DisableRotation { get; set; }
+
     private void Awake()
     {
         // Auto-assign target if not set
@@ -126,8 +132,11 @@ public class SpriteAnimator : MonoBehaviour
             baseScale.z
         );
 
-        // Apply teeter sway rotation
-        targetSprite.transform.localRotation = baseRotation * Quaternion.Euler(0, 0, Mathf.Sin(t * Mathf.PI * 2f) * teeterAmount);
+        // Apply teeter sway rotation (only if rotation is not disabled)
+        if (!DisableRotation)
+        {
+            targetSprite.transform.localRotation = baseRotation * Quaternion.Euler(0, 0, Mathf.Sin(t * Mathf.PI * 2f) * teeterAmount);
+        }
     }
 
     /// <summary>
