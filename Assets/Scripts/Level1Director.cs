@@ -9,6 +9,7 @@ public class Level1Director : LevelDirectors
     [Header("Level 1 Specific Settings")]
     [Tooltip("Index of the ending cutscene camera in CinemachineCameraManager")]
     [SerializeField] private int endingCameraIndex = 0;
+    public Transform busBoardingPoint; // Reference to the bus GameObject
 
     public override void PlayEndingCutscene()
     {
