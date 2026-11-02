@@ -87,6 +87,12 @@ namespace Storyline
                     break;
 
                 case StoryState.MovingToDestination:
+                    if (navAgent == null)
+                    {
+                        Debug.LogError($"NavMeshAgent is NULL for {name}! Cannot move to destination.");
+                        return;
+                    }
+
                     if (destinationPoint != null)
                     {
                         Debug.Log($"Setting destination to {destinationPoint.position} for {name}");
@@ -195,6 +201,26 @@ namespace Storyline
         public void StartStoryline()
         {
             Debug.Log($"StartStoryline called for {name}");
+
+            // Ensure GameObject is active
+            if (!gameObject.activeInHierarchy)
+            {
+                Debug.LogWarning($"GameObject {name} is inactive. Activating it.");
+                gameObject.SetActive(true);
+            }
+
+            // Ensure NavMeshAgent is initialized
+            if (navAgent == null)
+            {
+                navAgent = GetComponent<NavMeshAgent>();
+                if (navAgent == null)
+                {
+                    navAgent = gameObject.AddComponent<NavMeshAgent>();
+                }
+                navAgent.speed = moveSpeed;
+                navAgent.autoBraking = true;
+            }
+
             Debug.Log($"Start Point: {(startPoint != null ? startPoint.name : "NULL")}");
             Debug.Log($"Destination Point: {(destinationPoint != null ? destinationPoint.name : "NULL")}");
             Debug.Log($"NavMeshAgent: {(navAgent != null ? "EXISTS" : "NULL")}");
