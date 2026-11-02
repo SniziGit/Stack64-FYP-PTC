@@ -19,6 +19,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] GameObject endTrigger;
     [SerializeField] GameObject failVFX;
+    [SerializeField] GameObject winVFX;
 
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
@@ -185,6 +186,23 @@ public class UncleWalkingMiniGame : MiniGameBase
             playerSprite.transform.rotation = Quaternion.Euler(90, currentRotationY, 0);
             player.transform.position = new Vector3(player.transform.position.x, -0.128f, player.transform.position.z);
             playerSprite.transform.position = new Vector3(playerSprite.transform.position.x, -0.456f, playerSprite.transform.position.z);
+
+            // Instantiate and play fail VFX
+            if (failVFX != null)
+            {
+                GameObject vfxInstance = Instantiate(failVFX, player.transform.position, Quaternion.identity);
+                vfxInstance.SetActive(true);
+
+                // Play particle system if present
+                ParticleSystem ps = vfxInstance.GetComponent<ParticleSystem>();
+                if (ps != null)
+                {
+                    ps.Play();
+                }
+
+                StartCoroutine(PlayAndDestroyVFX(vfxInstance));
+            }
+
             player.GetComponent<MonoBehaviour>().StartCoroutine(FallAndReset());
         }
         else
@@ -233,12 +251,29 @@ public class UncleWalkingMiniGame : MiniGameBase
         }
     }
 
+    private IEnumerator PlayAndDestroyVFX(GameObject vfxInstance)
+    {
+        // Wait for VFX to play (adjust duration as needed)
+        yield return new WaitForSeconds(1f);
+        vfxInstance.SetActive(false);
+        Destroy(vfxInstance, 0.5f);
+    }
+
     private IEnumerator EndTriggerSequence()
     {
         yield return new WaitForSeconds(1.5f);
         player.transform.position = new Vector3(3.66f, 0.13f, -0.13f);
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         currentRotationY = 0f;
+
+        // Instantiate and play win VFX
+        if (winVFX != null)
+        {
+            GameObject vfxInstance = Instantiate(winVFX, new Vector3(3.66f, 0.13f, -0.13f), Quaternion.identity);
+            vfxInstance.SetActive(true);
+
+            StartCoroutine(PlayAndDestroyVFX(vfxInstance));
+        }
 
         // Re-enable SpriteAnimator rotation when reaching end trigger
         if (playerSpriteAnimator != null)
