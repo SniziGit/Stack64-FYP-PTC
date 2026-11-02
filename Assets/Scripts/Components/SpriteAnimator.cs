@@ -146,7 +146,11 @@ public class SpriteAnimator : MonoBehaviour
     private void ResetToBaseState()
     {
         targetSprite.transform.localScale = Vector3.Lerp(targetSprite.transform.localScale, baseScale, Time.deltaTime * resetLerpSpeed);
-        targetSprite.transform.localRotation = Quaternion.Lerp(targetSprite.transform.localRotation, baseRotation, Time.deltaTime * resetLerpSpeed);
+        // Only reset rotation if DisableRotation is false
+        if (!DisableRotation)
+        {
+            targetSprite.transform.localRotation = Quaternion.Lerp(targetSprite.transform.localRotation, baseRotation, Time.deltaTime * resetLerpSpeed);
+        }
         targetSprite.transform.localPosition = Vector3.Lerp(targetSprite.transform.localPosition, baseLocalPos, Time.deltaTime * resetLerpSpeed);
 
         // Reset bounce cycle for consistent animation start

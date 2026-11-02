@@ -172,6 +172,13 @@ public class UncleWalkingMiniGame : MiniGameBase
             {
                 agent.enabled = false;
             }
+
+            // Disable SpriteAnimator during fail state to prevent rotation interference
+            if (playerSpriteAnimator != null)
+            {
+                playerSpriteAnimator.enabled = false;
+            }
+
             playerSprite.transform.rotation = Quaternion.Euler(90, currentRotationY, 0);
             player.GetComponent<MonoBehaviour>().StartCoroutine(FallAndReset());
         }
@@ -203,6 +210,15 @@ public class UncleWalkingMiniGame : MiniGameBase
         currentRotationY = 0f;
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         playerSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
+
+        // Re-enable SpriteAnimator after reset
+        if (playerSpriteAnimator != null)
+        {
+            playerSpriteAnimator.enabled = true;
+            playerSpriteAnimator.DisableRotation = true;
+            playerSpriteAnimator.IsAnimating = true;
+        }
+
         UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
         if (agent != null)
         {
