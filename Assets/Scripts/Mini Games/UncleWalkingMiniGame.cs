@@ -10,7 +10,7 @@ public class UncleWalkingMiniGame : MiniGameBase
 {
     [Header("Camera Indices")]
     [Tooltip("Index of minigame camera in CinemachineCameraManager")]
-    [SerializeField] private int minigameCameraIndex = 2;
+    [SerializeField] private int minigameCameraIndex = 1;
     [SerializeField] private GameObject playerSprite;
 
     [Header("Mini Game Specific References")]
