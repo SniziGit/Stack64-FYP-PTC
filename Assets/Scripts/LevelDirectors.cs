@@ -158,15 +158,20 @@ public class LevelDirectors : MonoBehaviour
             float duration = 2f;
             float elapsedTime = 0f;
             Vector3 startPosition = character.transform.position;
+            float originalY = startPosition.y;
 
             while (elapsedTime < duration)
             {
                 elapsedTime += Time.deltaTime;
-                character.transform.position = Vector3.Lerp(startPosition, targetPosition, elapsedTime / duration);
+                Vector3 currentPos = Vector3.Lerp(startPosition, targetPosition, elapsedTime / duration);
+                currentPos.y = originalY; // Preserve original height
+                character.transform.position = currentPos;
                 yield return null;
             }
 
-            character.transform.position = targetPosition;
+            Vector3 finalPos = targetPosition;
+            finalPos.y = originalY; // Preserve original height
+            character.transform.position = finalPos;
         }
     }
 }

@@ -26,6 +26,10 @@ public class CatchChildrenMiniGame : MiniGameBase
         public Coroutine sitCoroutine;
     }
 
+    [Header("Animation Settings")]
+    [SerializeField] private float hopDownDuration = 0.4f;
+    [SerializeField] private float hopDownHeight = 0.5f;
+
     private List<ChildData> childData = new List<ChildData>();
 
     [Header("Camera Settings")]
@@ -56,6 +60,8 @@ public class CatchChildrenMiniGame : MiniGameBase
                 startPos = children[i].transform.position,
                 startRot = children[i].transform.rotation
             });
+
+            Debug.Log($"Child {i} startPos initialized: {childData[i].startPos}");
 
             if (sitIndicators != null && i < sitIndicators.Count)
                 SetupGrabbableChild(children[i], sitIndicators[i]);
@@ -128,6 +134,7 @@ public class CatchChildrenMiniGame : MiniGameBase
 
         if (gameWon)
         {
+            // Children stay seated on benches - just hide benches and indicator
             benches.ForEach(b => b.SetActive(false));
             interactionIndicator.SetActive(false);
         }
