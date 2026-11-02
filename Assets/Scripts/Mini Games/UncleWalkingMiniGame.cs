@@ -18,6 +18,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] private Image tapRightIcon;
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] GameObject endTrigger;
+    [SerializeField] GameObject failVFX;
 
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
