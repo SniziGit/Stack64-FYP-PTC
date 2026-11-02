@@ -11,6 +11,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     [Header("Camera Indices")]
     [Tooltip("Index of minigame camera in CinemachineCameraManager")]
     [SerializeField] private int minigameCameraIndex = 2;
+    [SerializeField] private GameObject playerSprite;
 
     [Header("Mini Game Specific References")]
     [SerializeField] private Image tapLeftIcon;
@@ -41,11 +42,10 @@ public class UncleWalkingMiniGame : MiniGameBase
             player.SetActive(true);
             playerScript = player.GetComponent<Player>();
             if (playerScript != null) playerScript.canMove = false;
-            var characterSprite = player.transform.Find("Character Sprite"); 
 
             player.transform.position = new Vector3(-14.31f, -0.483f, -0.26f);
             currentRotationY = 0f;
-            characterSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
+            player.transform.rotation = Quaternion.Euler(0, 0, 0);
             tapLeftIcon.gameObject.SetActive(true);
             tapRightIcon.gameObject.SetActive(true);
 
@@ -146,7 +146,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     private void MovePlayer(float distance, float rotationY)
     {
         currentRotationY += rotationY;
-        player.transform.rotation = Quaternion.Euler(0, currentRotationY, 0);
+        playerSprite.transform.rotation = Quaternion.Euler(0, currentRotationY, 0);
 
         if (currentRotationY > 50f || currentRotationY < -50f)
         {
@@ -155,7 +155,7 @@ public class UncleWalkingMiniGame : MiniGameBase
             {
                 agent.enabled = false;
             }
-            player.transform.rotation = Quaternion.Euler(90, currentRotationY, 0);
+            playerSprite.transform.rotation = Quaternion.Euler(90, currentRotationY, 0);
             player.GetComponent<MonoBehaviour>().StartCoroutine(FallAndReset());
         }
         else
