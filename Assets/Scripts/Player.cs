@@ -78,11 +78,6 @@ public class Player : MonoBehaviour
 
     private void Update()
     {
-        // Debug: Check canMove state
-        if (!canMove)
-        {
-            Debug.Log("Player cannot move - canMove is false");
-        }
 
         // Check if agent has reached destination and stop if so
         if (hasValidDestination && agent.enabled && agent.isOnNavMesh)

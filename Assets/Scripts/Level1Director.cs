@@ -47,6 +47,79 @@ public class Level1Director : LevelDirectors
     private void OnAnimationComplete()
     {
         SwitchToCamera(3);
+        StartCoroutine(BoardActorsToBus());
+    }
+
+    private IEnumerator BoardActorsToBus()
+    {
+        // Get ordered actors
+        GameObject[] orderedActors = GetOrderedActors();
+
+        if (orderedActors == null || orderedActors.Length == 0)
+        {
+            Debug.LogWarning("Level1Director: No actors to board bus");
+            yield break;
+        }
+
+        if (busBoardingPoint == null)
+        {
+            Debug.LogWarning("Level1Director: Bus boarding point not assigned");
+            yield break;
+        }
+
+        // For each actor, navigate through actor positions in reverse order, then to bus
+        for (int i = 0; i < orderedActors.Length; i++)
+        {
+            GameObject actor = orderedActors[i];
+            if (actor == null) continue;
+
+            // Find which actor position this actor is currently at
+            int currentPositionIndex = FindActorPositionIndex(actor);
+
+            if (currentPositionIndex >= 0)
+            {
+                // Navigate through positions in reverse order (pos 4 -> 3 -> 2 -> 1 -> bus)
+                for (int pos = currentPositionIndex - 1; pos >= 0; pos--)
+                {
+                    if (actorPositions != null && pos < actorPositions.Length && actorPositions[pos] != null)
+                    {
+                        yield return StartCoroutine(MoveCharacterToPosition(actor, actorPositions[pos].position));
+                    }
+                }
+
+                // Finally navigate to bus boarding point
+                yield return StartCoroutine(MoveCharacterToPosition(actor, busBoardingPoint.position));
+            }
+            else
+            {
+                // Actor not at a known position, go directly to bus
+                yield return StartCoroutine(MoveCharacterToPosition(actor, busBoardingPoint.position));
+            }
+        }
+
+        Debug.Log("Level1Director: All actors boarded the bus");
+        SceneSwitching sceneSwitching = FindAnyObjectByType<SceneSwitching>();
+        sceneSwitching?.SwitchScene("InternBusStop");
+    }
+
+    private int FindActorPositionIndex(GameObject actor)
+    {
+        if (actorPositions == null || actor == null)
+            return -1;
+
+        for (int i = 0; i < actorPositions.Length; i++)
+        {
+            if (actorPositions[i] != null)
+            {
+                float distance = Vector3.Distance(actor.transform.position, actorPositions[i].position);
+                if (distance < 1f) // Tolerance for position matching
+                {
+                    return i;
+                }
+            }
+        }
+
+        return -1;
     }
 
     public override void SetupCutscene()

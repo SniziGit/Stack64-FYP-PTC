@@ -121,7 +121,7 @@ public class LevelManager : MonoBehaviour
         ConcludeLevel();
     }
 
-    private void ConcludeLevel()
+    public void ConcludeLevel()
     {
         if (isLevelConcluded)
             return;

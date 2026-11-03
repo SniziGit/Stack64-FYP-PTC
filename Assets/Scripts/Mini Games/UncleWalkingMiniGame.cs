@@ -30,6 +30,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     private Vector3 cameraOffset;
     private float currentRotationY = 0f;
     private Collider triggerCollider;
+    private int lastDirection = 0; // 0 = none, 1 = left, -1 = right
 
     private void OnTriggerEnter(Collider other)
     {
@@ -59,6 +60,7 @@ public class UncleWalkingMiniGame : MiniGameBase
 
             player.transform.position = new Vector3(-14.31f, -0.483f, -2.35f);
             currentRotationY = 0f;
+            lastDirection = 0;
             player.transform.rotation = Quaternion.Euler(0, 0, 0);
             tapLeftIcon.gameObject.SetActive(true);
             tapRightIcon.gameObject.SetActive(true);
@@ -153,7 +155,15 @@ public class UncleWalkingMiniGame : MiniGameBase
     {
         if (player != null)
         {
-            MovePlayer(moveSpeed, 40f);
+            if (lastDirection == 1)
+            {
+                TriggerFailState();
+            }
+            else
+            {
+                MovePlayer(moveSpeed, 40f);
+                lastDirection = 1;
+            }
         }
     }
 
@@ -161,51 +171,26 @@ public class UncleWalkingMiniGame : MiniGameBase
     {
         if (player != null)
         {
-            MovePlayer(moveSpeed, -40f);
+            if (lastDirection == -1)
+            {
+                TriggerFailState();
+            }
+            else
+            {
+                MovePlayer(moveSpeed, -40f);
+                lastDirection = -1;
+            }
         }
     }
 
     private void MovePlayer(float distance, float rotationY)
     {
-        currentRotationY += rotationY;
+        currentRotationY = rotationY;
         playerSprite.transform.rotation = Quaternion.Euler(0, currentRotationY, 0);
 
         if (currentRotationY > 50f || currentRotationY < -50f)
         {
-            UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
-            if (agent != null)
-            {
-                agent.enabled = false;
-            }
-
-            // Disable SpriteAnimator during fail state to prevent rotation interference
-            if (playerSpriteAnimator != null)
-            {
-                playerSpriteAnimator.enabled = false;
-            }
-
-            // Rotate playerSprite and move Y positions to simulate falling
-            playerSprite.transform.rotation = Quaternion.Euler(90, currentRotationY, 0);
-            player.transform.position = new Vector3(player.transform.position.x, -0.128f, player.transform.position.z);
-            playerSprite.transform.position = new Vector3(playerSprite.transform.position.x, -0.456f, playerSprite.transform.position.z);
-
-            // Instantiate and play fail VFX
-            if (failVFX != null)
-            {
-                GameObject vfxInstance = Instantiate(failVFX, player.transform.position, Quaternion.identity);
-                vfxInstance.SetActive(true);
-
-                // Play particle system if present
-                ParticleSystem ps = vfxInstance.GetComponent<ParticleSystem>();
-                if (ps != null)
-                {
-                    ps.Play();
-                }
-
-                StartCoroutine(PlayAndDestroyVFX(vfxInstance));
-            }
-
-            player.GetComponent<MonoBehaviour>().StartCoroutine(FallAndReset());
+            TriggerFailState();
         }
         else
         {
@@ -228,11 +213,50 @@ public class UncleWalkingMiniGame : MiniGameBase
         }
     }
 
+    private void TriggerFailState()
+    {
+        UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        if (agent != null)
+        {
+            agent.enabled = false;
+        }
+
+        // Disable SpriteAnimator during fail state to prevent rotation interference
+        if (playerSpriteAnimator != null)
+        {
+            playerSpriteAnimator.enabled = false;
+        }
+
+        // Rotate playerSprite and move Y positions to simulate falling
+        playerSprite.transform.rotation = Quaternion.Euler(90, currentRotationY, 0);
+        player.transform.position = new Vector3(player.transform.position.x, -0.128f, player.transform.position.z);
+        playerSprite.transform.position = new Vector3(playerSprite.transform.position.x, -0.456f, playerSprite.transform.position.z);
+
+        // Instantiate and play fail VFX
+        if (failVFX != null)
+        {
+            GameObject vfxInstance = Instantiate(failVFX, player.transform.position, Quaternion.identity);
+            vfxInstance.SetActive(true);
+
+            // Play particle system if present
+            ParticleSystem ps = vfxInstance.GetComponent<ParticleSystem>();
+            if (ps != null)
+            {
+                ps.Play();
+            }
+
+            StartCoroutine(PlayAndDestroyVFX(vfxInstance));
+        }
+
+        player.GetComponent<MonoBehaviour>().StartCoroutine(FallAndReset());
+    }
+
     private IEnumerator FallAndReset()
     {
         yield return new WaitForSeconds(1f);
         player.transform.position = new Vector3(-14.31f, -0.483f, -2.35f);
         currentRotationY = 0f;
+        lastDirection = 0;
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         playerSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
 
@@ -267,6 +291,7 @@ public class UncleWalkingMiniGame : MiniGameBase
         player.transform.position = new Vector3(12.73918f, -0.197f, -3.443f);
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         currentRotationY = 0f;
+        lastDirection = 0;
 
         // Instantiate win VFX
         if (winVFX != null)
@@ -294,19 +319,15 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (agent != null) agent.enabled = true;
         if (rb != null) rb.isKinematic = false;
 
-        // Play the ending cutscene through Level1Director
-        if (level1Director != null)
+        // Call LevelManager to conclude the level (same as when timer runs out)
+        if (LevelManager.Instance != null)
         {
-            level1Director.PlayEndingCutscene();
-
-            yield return new WaitForSeconds(2f); // Wait for a moment before ending the minigame
-
+            LevelManager.Instance.ConcludeLevel();
         }
         else
         {
-            Debug.LogWarning("UncleWalkingMiniGame: Level1Director reference not set");
+            Debug.LogWarning("UncleWalkingMiniGame: LevelManager reference not set");
         }
-
 
         EndMinigame();
     }
