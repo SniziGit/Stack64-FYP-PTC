@@ -20,6 +20,8 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] GameObject endTrigger;
     [SerializeField] GameObject failVFX;
     [SerializeField] GameObject winVFX;
+    [SerializeField] private Level1Director level1Director;
+
 
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
@@ -151,7 +153,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     {
         if (player != null)
         {
-            MovePlayer(moveSpeed, 20f);
+            MovePlayer(moveSpeed, 40f);
         }
     }
 
@@ -159,7 +161,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     {
         if (player != null)
         {
-            MovePlayer(moveSpeed, -20f);
+            MovePlayer(moveSpeed, -40f);
         }
     }
 
@@ -291,6 +293,20 @@ public class UncleWalkingMiniGame : MiniGameBase
 
         if (agent != null) agent.enabled = true;
         if (rb != null) rb.isKinematic = false;
+
+        // Play the ending cutscene through Level1Director
+        if (level1Director != null)
+        {
+            level1Director.PlayEndingCutscene();
+
+            yield return new WaitForSeconds(2f); // Wait for a moment before ending the minigame
+
+        }
+        else
+        {
+            Debug.LogWarning("UncleWalkingMiniGame: Level1Director reference not set");
+        }
+
 
         EndMinigame();
     }
