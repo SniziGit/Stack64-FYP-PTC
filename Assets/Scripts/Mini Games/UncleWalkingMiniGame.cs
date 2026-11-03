@@ -55,7 +55,7 @@ public class UncleWalkingMiniGame : MiniGameBase
                 playerSpriteAnimator.ForceReset();
             }
 
-            player.transform.position = new Vector3(-14.31f, -0.483f, -0.26f);
+            player.transform.position = new Vector3(-14.31f, -0.483f, -2.35f);
             currentRotationY = 0f;
             player.transform.rotation = Quaternion.Euler(0, 0, 0);
             tapLeftIcon.gameObject.SetActive(true);
@@ -229,7 +229,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     private IEnumerator FallAndReset()
     {
         yield return new WaitForSeconds(1f);
-        player.transform.position = new Vector3(-14.31f, -0.483f, -0.26f);
+        player.transform.position = new Vector3(-14.31f, -0.483f, -2.35f);
         currentRotationY = 0f;
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         playerSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
@@ -262,14 +262,14 @@ public class UncleWalkingMiniGame : MiniGameBase
     private IEnumerator EndTriggerSequence()
     {
         yield return new WaitForSeconds(1.5f);
-        player.transform.position = new Vector3(3.66f, 0.13f, -0.13f);
+        player.transform.position = new Vector3(12.73918f, -0.197f, -3.443f);
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         currentRotationY = 0f;
 
-        // Instantiate and play win VFX
+        // Instantiate win VFX
         if (winVFX != null)
         {
-            GameObject vfxInstance = Instantiate(winVFX, new Vector3(3.66f, 0.13f, -0.13f), Quaternion.identity);
+            GameObject vfxInstance = Instantiate(winVFX, new Vector3(12.73918f, -0.197f, -3.443f), Quaternion.identity);
             vfxInstance.SetActive(true);
 
             StartCoroutine(PlayAndDestroyVFX(vfxInstance));
