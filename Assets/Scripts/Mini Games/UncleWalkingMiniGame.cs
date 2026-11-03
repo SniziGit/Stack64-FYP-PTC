@@ -262,7 +262,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     private IEnumerator EndTriggerSequence()
     {
         yield return new WaitForSeconds(1.5f);
-        player.transform.position = new Vector3(3.66f, 0.13f, -0.13f);
+        player.transform.position = new Vector3(12.73918f, -0.584f, -3.443f);
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         currentRotationY = 0f;
 
