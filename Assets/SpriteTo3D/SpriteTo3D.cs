@@ -6,7 +6,7 @@ using System.Collections.Generic;
 public class SpriteTo3D : MonoBehaviour
 {
     public Sprite sprite;
-    public Sprite grandpaWalkSprite;
+    public Sprite walkSprite;
     public float thickness = 0.1f;
     public Material frontMaterial;
     public Material backMaterial;
@@ -40,9 +40,9 @@ public class SpriteTo3D : MonoBehaviour
             ? new Material[] { walkFrontMaterial, walkBackMaterial, walkSideMaterial }
             : new Material[] { frontMaterial, backMaterial, sideMaterial };
 
-        if (walking && grandpaWalkSprite != null)
+        if (walking && walkSprite != null)
         {
-            sprite = grandpaWalkSprite;
+            sprite = walkSprite;
             GenerateMesh();
         }
         else if (idleSprite != null)
