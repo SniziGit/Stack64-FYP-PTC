@@ -10,6 +10,27 @@ public class SpriteTo3D : MonoBehaviour
     public Material frontMaterial;
     public Material backMaterial;
     public Material sideMaterial;
+    [Space]
+    public Material walkFrontMaterial;
+    public Material walkBackMaterial;
+    public Material walkSideMaterial;
+
+    /// <summary>
+    /// Swaps between idle and walk materials on the MeshRenderer.
+    /// Falls back to idle materials if walk materials are not assigned.
+    /// </summary>
+    public void SetWalkMaterials(bool walking)
+    {
+        MeshRenderer renderer = GetComponent<MeshRenderer>();
+        if (renderer == null) return;
+
+        bool hasWalkMaterials = walking && walkFrontMaterial != null
+            && walkBackMaterial != null && walkSideMaterial != null;
+
+        renderer.sharedMaterials = hasWalkMaterials
+            ? new Material[] { walkFrontMaterial, walkBackMaterial, walkSideMaterial }
+            : new Material[] { frontMaterial, backMaterial, sideMaterial };
+    }
 
     void OnEnable() => GenerateMesh();
     void OnValidate() => GenerateMesh();

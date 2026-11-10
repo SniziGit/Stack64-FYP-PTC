@@ -13,7 +13,9 @@ public class Player : MonoBehaviour
     private NavMeshAgent agent;
     private PlayerInputActions inputActions;
     private SpriteAnimator spriteAnimator;
+    private SpriteTo3D spriteTo3D;
     private bool hasValidDestination;
+    private bool isWalking;
 
     [Header("Movement Settings")]
     [SerializeField] private LayerMask pointMask;
@@ -57,6 +59,7 @@ public class Player : MonoBehaviour
         if (spriteAnimator != null && characterSprite != null)
         {
             spriteAnimator.SetTargetSprite(characterSprite);
+            spriteTo3D = characterSprite.GetComponent<SpriteTo3D>();
         }
 
         // Initialize input actions
@@ -89,10 +92,18 @@ public class Player : MonoBehaviour
             }
         }
 
-        // Update sprite animation based on movement state
+        // Update sprite animation and materials based on movement state
         if (spriteAnimator != null)
         {
             spriteAnimator.IsAnimating = agent.enabled && agent.velocity.magnitude > 0.1f;
+        }
+
+        bool moving = agent.enabled && agent.velocity.magnitude > 0.1f;
+        if (moving != isWalking)
+        {
+            isWalking = moving;
+            if (spriteTo3D != null)
+                spriteTo3D.SetWalkMaterials(moving);
         }
     }
 
