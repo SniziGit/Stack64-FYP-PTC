@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 03c56b43b0fc75342aa07eb42a91db7a
+guid: 42422e5c2523833498268bf889650307
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -2615751556857874238
-    second: 136fe6e2-0106-4199-bfd3-2bd8c80f6175_0
+      213: -1769689495274484738
+    second: InternSpritesheet_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -46,7 +46,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -97,19 +97,6 @@ TextureImporter:
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
-    buildTarget: Android
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
     buildTarget: WebGL
     maxTextureSize: 2048
     resizeAlgorithm: 0
@@ -126,14 +113,14 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: 136fe6e2-0106-4199-bfd3-2bd8c80f6175_0
+      name: InternSpritesheet_4
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 2500
-        height: 2500
-      alignment: 0
+        x: 1472
+        y: 214
+        width: 375
+        height: 565
+      alignment: 7
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -141,8 +128,96 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 2c8bfc061dbf2bbd0800000000000000
-      internalID: -2615751556857874238
+      spriteID: efb8c6fb7ccc077e0800000000000000
+      internalID: -1769689495274484738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: InternSpritesheet_1
+      rect:
+        serializedVersion: 2
+        x: 1477
+        y: 1294
+        width: 364
+        height: 568
+      alignment: 7
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2ef16cd90ca16b4418bd3c5a9a5e4e66
+      internalID: 1442437502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: InternSpritesheet_2
+      rect:
+        serializedVersion: 2
+        x: 2568
+        y: 1294
+        width: 347
+        height: 579
+      alignment: 7
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d9e2d7efa64363a4486b10d0445fb1cd
+      internalID: 2088127891
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: InternSpritesheet_0
+      rect:
+        serializedVersion: 2
+        x: 393
+        y: 1295
+        width: 377
+        height: 567
+      alignment: 7
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 48706474ba7daf34593be2a229d2e488
+      internalID: -190993572
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: InternSpritesheet_3
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 217
+        width: 423
+        height: 566
+      alignment: 7
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5d38872fbd4c95e4aa11383b799bf87e
+      internalID: -706143457
       vertices: []
       indices: 
       edges: []
@@ -151,7 +226,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: ec377eeb88c1fa842aeb1a0c1c5a66b5
     internalID: 0
     vertices: []
     indices: 
@@ -159,9 +234,15 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries: []
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":3.0,"y":2.0},"gridSpriteSize":{"x":491.0,"y":500.0},"gridSpriteOffset":{"x":25.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.0},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":7,"pivotUnitMode":1,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      136fe6e2-0106-4199-bfd3-2bd8c80f6175_0: -2615751556857874238
+      InternSpritesheet_0: -190993572
+      InternSpritesheet_1: 1442437502
+      InternSpritesheet_2: 2088127891
+      InternSpritesheet_3: -706143457
+      InternSpritesheet_4: -1769689495274484738
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
