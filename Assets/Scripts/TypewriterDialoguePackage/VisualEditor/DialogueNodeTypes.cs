@@ -22,6 +22,9 @@ namespace TypewriterDialoguePackage.VisualEditor
         [Min(0f)]
         public float autoAdvanceDelay = 1.5f;
         public bool enableTypewriterEffect = true;
+        public bool displayInWorldSpace = false;
+        [Tooltip("Transform of the speaker for world space positioning")]
+        public Transform speakerTransform;
 
         public TextNode() : base()
         {
@@ -46,6 +49,8 @@ namespace TypewriterDialoguePackage.VisualEditor
             context.SetTemporaryData("typingSpeed", typingSpeed);
             context.SetTemporaryData("clickToProceed", clickToProceed);
             context.SetTemporaryData("enableTypewriterEffect", enableTypewriterEffect);
+            context.SetTemporaryData("displayInWorldSpace", displayInWorldSpace);
+            context.SetTemporaryData("speakerTransform", speakerTransform);
         }
 
         public override List<string> GetNextNodes(DialogueContext context)
@@ -75,6 +80,10 @@ namespace TypewriterDialoguePackage.VisualEditor
 
         };
 
+        public bool displayInWorldSpace = false;
+        [Tooltip("Transform of the speaker for world space positioning")]
+        public Transform speakerTransform;
+
         public ChoiceNode() : base()
         {
             Name = "Choice";
@@ -93,6 +102,8 @@ namespace TypewriterDialoguePackage.VisualEditor
         public override void Execute(DialogueContext context)
         {
             context.SetTemporaryData("choices", choices);
+            context.SetTemporaryData("displayInWorldSpace", displayInWorldSpace);
+            context.SetTemporaryData("speakerTransform", speakerTransform);
             context.SetWaitingForInput(true);
         }
 

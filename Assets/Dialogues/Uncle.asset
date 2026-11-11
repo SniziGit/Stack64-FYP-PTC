@@ -41,37 +41,41 @@ MonoBehaviour:
       data:
         nodeGuid: 82dde57b-399f-44e0-9dd5-a205829081e3
         nodeName: Text
-        nodePosition: {x: 905, y: 457}
+        nodePosition: {x: 905.3333, y: 457.33334}
         connectedNodeGuids:
         - 0271cfbd-0526-4cb7-8b93-ea4c100ac5be
         dialogueText: Hey! Need any help?
         speakerName: Xin Min
-        speakerSprite: {fileID: 21300000, guid: bb25f04a707564642b09d2f4c1f52414, type: 3}
+        speakerSprite: {fileID: 21300000, guid: 45a402575c423aa4eaa1535f09075a85, type: 3}
         typingSpeed: 60
         clickToProceed: 1
         autoAdvanceDelay: 1.5
         enableTypewriterEffect: 1
+        displayInWorldSpace: 1
+        speakerTransform: {fileID: 0}
     - rid: 8375727301917933637
       type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
       data:
         nodeGuid: 0271cfbd-0526-4cb7-8b93-ea4c100ac5be
         nodeName: Text
-        nodePosition: {x: 1243, y: 457}
+        nodePosition: {x: 1243.3334, y: 457.33334}
         connectedNodeGuids:
         - ccda6967-7d28-47bd-b1f2-c4c84215b181
         dialogueText: Yes, I do... these kids...
         speakerName: Geezer
-        speakerSprite: {fileID: 21300000, guid: 2d156f3a5c8d1084ca2f6ebab22fa3b7, type: 3}
+        speakerSprite: {fileID: 21300000, guid: 40261fe17876fe047b70cfc547b4652c, type: 3}
         typingSpeed: 60
         clickToProceed: 1
         autoAdvanceDelay: 1.5
         enableTypewriterEffect: 1
+        displayInWorldSpace: 1
+        speakerTransform: {fileID: 0}
     - rid: 8375727301917933638
       type: {class: ChoiceNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
       data:
         nodeGuid: ccda6967-7d28-47bd-b1f2-c4c84215b181
         nodeName: Choice
-        nodePosition: {x: 1811, y: 629}
+        nodePosition: {x: 1811.3334, y: 629.3333}
         connectedNodeGuids: []
         choices:
         - choiceText: Help him to a seat.
@@ -84,12 +88,14 @@ MonoBehaviour:
           conditionValue: 
           requireCondition: 0
           connectedNodeGuid: ccf95e64-6adf-4863-a890-dcf3bc1579ef
+        displayInWorldSpace: 1
+        speakerTransform: {fileID: 0}
     - rid: 8375727301917933639
       type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
       data:
         nodeGuid: e8e5810d-1fc7-433a-94d1-d03592359cec
         nodeName: Event
-        nodePosition: {x: 2151, y: 572}
+        nodePosition: {x: 2080, y: 420}
         connectedNodeGuids:
         - 35d08e84-0508-4ad9-9af2-5061ce46b8f2
         eventName: StartFollowing
@@ -101,7 +107,7 @@ MonoBehaviour:
       data:
         nodeGuid: 35d08e84-0508-4ad9-9af2-5061ce46b8f2
         nodeName: End
-        nodePosition: {x: 2614, y: 585}
+        nodePosition: {x: 2614, y: 585.3333}
         connectedNodeGuids: []
         endReason: Sit down.
     - rid: 8375727301917933641
@@ -109,6 +115,6 @@ MonoBehaviour:
       data:
         nodeGuid: ccf95e64-6adf-4863-a890-dcf3bc1579ef
         nodeName: End
-        nodePosition: {x: 2151, y: 735}
+        nodePosition: {x: 2151.3333, y: 735.3333}
         connectedNodeGuids: []
         endReason: 'XM Ignores '

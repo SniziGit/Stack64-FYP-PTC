@@ -69,6 +69,10 @@ namespace TypewriterDialoguePackage.VisualEditor
         [SerializeField] private GameObject choicePanel;
         [SerializeField] private GameObject choiceButtonPrefab;
 
+        [Header("World Space UI")]
+        [SerializeField] private GameObject worldSpaceTextPrefab;
+        [SerializeField] private GameObject worldSpaceChoiceButtonPrefab;
+
         [Header("Component References")]
         [SerializeField] private TextEffectManager textEffectManager;
         [SerializeField] private PopupManager popupManager;
@@ -83,6 +87,10 @@ namespace TypewriterDialoguePackage.VisualEditor
         private DialogueNode currentNode;
         private bool isRunning = false;
         private bool isWaitingForInput = false;
+
+        // World space UI tracking
+        private GameObject currentWorldSpaceText;
+        private List<GameObject> currentWorldSpaceChoices = new List<GameObject>();
 
         public bool IsRunning => isRunning;
         public bool IsWaitingForInput => isWaitingForInput;
@@ -327,6 +335,10 @@ namespace TypewriterDialoguePackage.VisualEditor
                 dialoguePanel.SetActive(false);
             }
 
+            // Clear world space UI
+            ClearWorldSpaceText();
+            ClearWorldSpaceChoices();
+
             OnDialogueEnd?.Invoke();
         }
 
@@ -489,6 +501,10 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// </summary>
         private void HandleStartNode(StartNode node)
         {
+            // Clear any previous world space UI
+            ClearWorldSpaceText();
+            ClearWorldSpaceChoices();
+
             // Show dialogue panel when start node is executed
             if (dialoguePanel != null)
             {
@@ -507,7 +523,26 @@ namespace TypewriterDialoguePackage.VisualEditor
             Sprite speakerSprite = context.GetTemporaryData<Sprite>("speakerSprite");
             bool enableTypewriter = context.GetTemporaryData<bool>("enableTypewriterEffect");
             bool clickToProceed = context.GetTemporaryData<bool>("clickToProceed");
+            bool displayInWorldSpace = context.GetTemporaryData<bool>("displayInWorldSpace");
+            Transform speakerTransform = context.GetTemporaryData<Transform>("speakerTransform");
 
+            ClearWorldSpaceText();
+
+            if (displayInWorldSpace)
+            {
+                HandleWorldSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed, speakerTransform);
+            }
+            else
+            {
+                HandleScreenSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed);
+            }
+        }
+
+        /// <summary>
+        /// Handle text display in screen space (dialogue panel).
+        /// </summary>
+        private void HandleScreenSpaceText(TextNode node, string text, string speaker, Sprite speakerSprite, bool enableTypewriter, bool clickToProceed)
+        {
             // Update UI
             if (speakerNameText != null)
             {
@@ -558,6 +593,85 @@ namespace TypewriterDialoguePackage.VisualEditor
         }
 
         /// <summary>
+        /// Handle text display in world space (over speaker transform).
+        /// </summary>
+        private void HandleWorldSpaceText(TextNode node, string text, string speaker, Sprite speakerSprite, bool enableTypewriter, bool clickToProceed, Transform speakerTransform)
+        {
+            if (speakerTransform == null)
+            {
+                Debug.LogWarning("World space display enabled but no speaker transform assigned. Falling back to screen space.", this);
+                HandleScreenSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed);
+                return;
+            }
+
+            if (worldSpaceTextPrefab == null)
+            {
+                Debug.LogWarning("World space text prefab not assigned. Falling back to screen space.", this);
+                HandleScreenSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed);
+                return;
+            }
+
+            // Create world space text object
+            currentWorldSpaceText = Instantiate(worldSpaceTextPrefab, speakerTransform.position + Vector3.up * 2f, Quaternion.identity);
+            currentWorldSpaceText.transform.SetParent(speakerTransform);
+
+            TextMeshProUGUI worldText = currentWorldSpaceText.GetComponent<TextMeshProUGUI>();
+            if (worldText == null)
+            {
+                worldText = currentWorldSpaceText.GetComponentInChildren<TextMeshProUGUI>();
+            }
+
+            if (worldText != null)
+            {
+                if (enableTypewriter)
+                {
+                    TypewriterEffect typewriter = worldText.GetComponent<TypewriterEffect>();
+                    if (typewriter == null)
+                    {
+                        typewriter = worldText.gameObject.AddComponent<TypewriterEffect>();
+                    }
+
+                    typewriter.charactersPerSecond = node.typingSpeed;
+                    typewriter.SetText(text);
+                    StartCoroutine(WaitForTypewriterThenProceed(typewriter, clickToProceed, node.autoAdvanceDelay));
+                }
+                else
+                {
+                    worldText.text = text;
+                    OnTextDisplay?.Invoke(speaker, text, speakerSprite);
+
+                    if (clickToProceed)
+                    {
+                        StartCoroutine(WaitForInputThenProceed());
+                    }
+                    else
+                    {
+                        StartCoroutine(WaitForTimeThenProceed(Mathf.Max(0f, node.autoAdvanceDelay)));
+                    }
+                }
+            }
+            else
+            {
+                Debug.LogError("World space text prefab must have a TextMeshProUGUI component.", this);
+                Destroy(currentWorldSpaceText);
+                currentWorldSpaceText = null;
+                MoveToNextNode();
+            }
+        }
+
+        /// <summary>
+        /// Clear the current world space text object.
+        /// </summary>
+        private void ClearWorldSpaceText()
+        {
+            if (currentWorldSpaceText != null)
+            {
+                Destroy(currentWorldSpaceText);
+                currentWorldSpaceText = null;
+            }
+        }
+
+        /// <summary>
         /// Handle choice node execution.
         /// </summary>
         private void HandleChoiceNode(ChoiceNode node)
@@ -579,19 +693,31 @@ namespace TypewriterDialoguePackage.VisualEditor
 
             OnChoicesPresented?.Invoke(choiceTexts);
 
-            // Display choices in UI
-            if (choicePanel != null && choiceButtonPrefab != null)
+            bool displayInWorldSpace = context.GetTemporaryData<bool>("displayInWorldSpace");
+            Transform speakerTransform = context.GetTemporaryData<Transform>("speakerTransform");
+
+            ClearWorldSpaceChoices();
+
+            if (displayInWorldSpace)
             {
-                DisplayChoicesUI(node, choices);
+                DisplayWorldSpaceChoices(node, choices, speakerTransform);
             }
             else
             {
-                List<string> missingReferences = new List<string>();
-                if (choicePanel == null) missingReferences.Add("Choice Panel");
-                if (choiceButtonPrefab == null) missingReferences.Add("Choice Button Prefab");
-                Debug.LogWarning($"Choice UI is missing: {string.Join(", ", missingReferences)}. Assign these fields on DialogueGraphRunner.", this);
-                // Default to first choice
-                SelectChoice(node, 0);
+                // Display choices in UI
+                if (choicePanel != null && choiceButtonPrefab != null)
+                {
+                    DisplayChoicesUI(node, choices);
+                }
+                else
+                {
+                    List<string> missingReferences = new List<string>();
+                    if (choicePanel == null) missingReferences.Add("Choice Panel");
+                    if (choiceButtonPrefab == null) missingReferences.Add("Choice Button Prefab");
+                    Debug.LogWarning($"Choice UI is missing: {string.Join(", ", missingReferences)}. Assign these fields on DialogueGraphRunner.", this);
+                    // Default to first choice
+                    SelectChoice(node, 0);
+                }
             }
         }
 
@@ -630,6 +756,82 @@ namespace TypewriterDialoguePackage.VisualEditor
         }
 
         /// <summary>
+        /// Display choices in world space to the right of the speaker.
+        /// </summary>
+        private void DisplayWorldSpaceChoices(ChoiceNode node, List<ChoiceNode.ChoiceOption> choices, Transform speakerTransform)
+        {
+            if (speakerTransform == null)
+            {
+                Debug.LogWarning("World space display enabled but no speaker transform assigned. Falling back to screen space.", this);
+                if (choicePanel != null && choiceButtonPrefab != null)
+                {
+                    DisplayChoicesUI(node, choices);
+                }
+                else
+                {
+                    SelectChoice(node, 0);
+                }
+                return;
+            }
+
+            if (worldSpaceChoiceButtonPrefab == null)
+            {
+                Debug.LogWarning("World space choice button prefab not assigned. Falling back to screen space.", this);
+                if (choicePanel != null && choiceButtonPrefab != null)
+                {
+                    DisplayChoicesUI(node, choices);
+                }
+                else
+                {
+                    SelectChoice(node, 0);
+                }
+                return;
+            }
+
+            Vector3 startPosition = speakerTransform.position + Vector3.right * 2f + Vector3.up * 1f;
+            float verticalSpacing = 0.5f;
+
+            for (int i = 0; i < choices.Count; i++)
+            {
+                GameObject buttonObj = Instantiate(worldSpaceChoiceButtonPrefab, startPosition - Vector3.up * (i * verticalSpacing), Quaternion.identity);
+                buttonObj.transform.SetParent(speakerTransform);
+
+                Button button = buttonObj.GetComponent<Button>();
+                TextMeshProUGUI buttonText = buttonObj.GetComponentInChildren<TextMeshProUGUI>();
+
+                if (buttonText != null)
+                {
+                    buttonText.text = choices[i].choiceText;
+                }
+
+                if (button != null)
+                {
+                    int choiceIndex = i;
+                    button.onClick.AddListener(() => SelectChoice(node, choiceIndex));
+                }
+
+                currentWorldSpaceChoices.Add(buttonObj);
+            }
+
+            isWaitingForInput = true;
+        }
+
+        /// <summary>
+        /// Clear current world space choice buttons.
+        /// </summary>
+        private void ClearWorldSpaceChoices()
+        {
+            foreach (GameObject choiceObj in currentWorldSpaceChoices)
+            {
+                if (choiceObj != null)
+                {
+                    Destroy(choiceObj);
+                }
+            }
+            currentWorldSpaceChoices.Clear();
+        }
+
+        /// <summary>
         /// Handle player choice selection.
         /// </summary>
         public void SelectChoice(ChoiceNode node, int choiceIndex)
@@ -638,6 +840,8 @@ namespace TypewriterDialoguePackage.VisualEditor
             {
                 choicePanel.SetActive(false);
             }
+
+            ClearWorldSpaceChoices();
 
             isWaitingForInput = false;
 
@@ -754,6 +958,10 @@ namespace TypewriterDialoguePackage.VisualEditor
         {
             string endReason = context.GetTemporaryData<string>("endReason");
             Debug.Log($"Dialogue ended: {endReason}");
+
+            // Clear world space UI
+            ClearWorldSpaceText();
+            ClearWorldSpaceChoices();
 
             // Hide dialogue panel explicitly before ending
             if (dialoguePanel != null)
