@@ -57,7 +57,8 @@ namespace TypewriterDialoguePackage.VisualEditor
         }
 
         [Header("Dialogue Graph")]
-        [SerializeField] private DialogueGraph dialogueGraph;
+        [SerializeField] private DialogueGraph[] dialogueGraphs = new DialogueGraph[0];
+        [SerializeField] private int activeGraphIndex = 0;
         [SerializeField] private bool playOnStart = true;
 
         [Header("UI References")]
@@ -67,6 +68,10 @@ namespace TypewriterDialoguePackage.VisualEditor
         [SerializeField] private Image speakerSpriteImage;
         [SerializeField] private GameObject choicePanel;
         [SerializeField] private GameObject choiceButtonPrefab;
+
+        [Header("World Space UI")]
+        [SerializeField] private GameObject worldSpaceTextPrefab;
+        [SerializeField] private GameObject worldSpaceChoiceButtonPrefab;
 
         [Header("Component References")]
         [SerializeField] private TextEffectManager textEffectManager;
@@ -83,8 +88,14 @@ namespace TypewriterDialoguePackage.VisualEditor
         private bool isRunning = false;
         private bool isWaitingForInput = false;
 
+        // World space UI tracking
+        private GameObject currentWorldSpaceText;
+        private List<GameObject> currentWorldSpaceChoices = new List<GameObject>();
+
         public bool IsRunning => isRunning;
         public bool IsWaitingForInput => isWaitingForInput;
+        public DialogueGraph[] DialogueGraphs => dialogueGraphs;
+        public int ActiveGraphIndex => activeGraphIndex;
 
         /// <summary>
         /// Event called when dialogue starts.
@@ -113,7 +124,7 @@ namespace TypewriterDialoguePackage.VisualEditor
 
         public bool SynchronizeGraphBindings()
         {
-            if (dialogueGraph == null)
+            if (dialogueGraphs == null || dialogueGraphs.Length == 0)
             {
                 return false;
             }
@@ -122,12 +133,38 @@ namespace TypewriterDialoguePackage.VisualEditor
             if (functionBindings == null) functionBindings = new List<FunctionBinding>();
             if (buttonBindings == null) buttonBindings = new List<ButtonBinding>();
 
-            List<string> variableNames = new List<string>();
-            foreach (DialogueVariableDefinition variable in dialogueGraph.Variables)
+            // Collect all variable names from all graphs
+            HashSet<string> variableNames = new HashSet<string>();
+            HashSet<string> functionNames = new HashSet<string>();
+            HashSet<string> buttonInputNames = new HashSet<string>();
+
+            foreach (DialogueGraph graph in dialogueGraphs)
             {
-                if (variable != null)
+                if (graph != null)
                 {
-                    variableNames.Add(variable.variableName);
+                    foreach (DialogueVariableDefinition variable in graph.Variables)
+                    {
+                        if (variable != null && !string.IsNullOrWhiteSpace(variable.variableName))
+                        {
+                            variableNames.Add(variable.variableName);
+                        }
+                    }
+
+                    foreach (string functionName in graph.FunctionNames)
+                    {
+                        if (!string.IsNullOrWhiteSpace(functionName))
+                        {
+                            functionNames.Add(functionName);
+                        }
+                    }
+
+                    foreach (string buttonInputName in graph.ButtonInputNames)
+                    {
+                        if (!string.IsNullOrWhiteSpace(buttonInputName))
+                        {
+                            buttonInputNames.Add(buttonInputName);
+                        }
+                    }
                 }
             }
 
@@ -138,12 +175,12 @@ namespace TypewriterDialoguePackage.VisualEditor
                 variableName => new VariableOverride { variableName = variableName });
             changed |= SynchronizeBindings(
                 functionBindings,
-                dialogueGraph.FunctionNames,
+                functionNames,
                 binding => binding.functionName,
                 functionName => new FunctionBinding { functionName = functionName });
             changed |= SynchronizeBindings(
                 buttonBindings,
-                dialogueGraph.ButtonInputNames,
+                buttonInputNames,
                 binding => binding.inputName,
                 inputName => new ButtonBinding { inputName = inputName });
 
@@ -197,7 +234,7 @@ namespace TypewriterDialoguePackage.VisualEditor
 
         private void Start()
         {
-            if (playOnStart && dialogueGraph != null)
+            if (playOnStart && dialogueGraphs != null && dialogueGraphs.Length > 0 && activeGraphIndex >= 0 && activeGraphIndex < dialogueGraphs.Length)
             {
                 StartDialogue();
             }
@@ -208,9 +245,31 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// </summary>
         public void StartDialogue()
         {
-            if (dialogueGraph == null)
+            StartDialogue(activeGraphIndex);
+        }
+
+        /// <summary>
+        /// Start executing a specific dialogue graph by index.
+        /// </summary>
+        public void StartDialogue(int graphIndex)
+        {
+            if (dialogueGraphs == null || dialogueGraphs.Length == 0)
             {
-                Debug.LogError("No dialogue graph assigned!");
+                Debug.LogError("No dialogue graphs assigned!");
+                return;
+            }
+
+            if (graphIndex < 0 || graphIndex >= dialogueGraphs.Length)
+            {
+                Debug.LogError($"Invalid graph index: {graphIndex}. Must be between 0 and {dialogueGraphs.Length - 1}.");
+                return;
+            }
+
+            activeGraphIndex = graphIndex;
+
+            if (dialogueGraphs[activeGraphIndex] == null)
+            {
+                Debug.LogError($"Dialogue graph at index {activeGraphIndex} is null!");
                 return;
             }
 
@@ -225,7 +284,7 @@ namespace TypewriterDialoguePackage.VisualEditor
             isRunning = true;
             isWaitingForInput = false;
 
-            DialogueNode startNode = dialogueGraph.GetStartNode();
+            DialogueNode startNode = dialogueGraphs[activeGraphIndex].GetStartNode();
             if (startNode == null)
             {
                 Debug.LogError("No start node found in dialogue graph!");
@@ -276,6 +335,10 @@ namespace TypewriterDialoguePackage.VisualEditor
                 dialoguePanel.SetActive(false);
             }
 
+            // Clear world space UI
+            ClearWorldSpaceText();
+            ClearWorldSpaceChoices();
+
             OnDialogueEnd?.Invoke();
         }
 
@@ -284,15 +347,71 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// </summary>
         public void SetDialogueGraph(DialogueGraph graph)
         {
-            dialogueGraph = graph;
+            if (dialogueGraphs == null)
+            {
+                dialogueGraphs = new DialogueGraph[1];
+            }
+
+            if (dialogueGraphs.Length == 0)
+            {
+                dialogueGraphs = new DialogueGraph[1];
+            }
+
+            dialogueGraphs[0] = graph;
+            activeGraphIndex = 0;
             SynchronizeGraphBindings();
+        }
+
+        /// <summary>
+        /// Add a dialogue graph to the array.
+        /// </summary>
+        public void AddDialogueGraph(DialogueGraph graph)
+        {
+            if (graph == null)
+            {
+                Debug.LogWarning("Cannot add null dialogue graph.");
+                return;
+            }
+
+            if (dialogueGraphs == null)
+            {
+                dialogueGraphs = new DialogueGraph[0];
+            }
+
+            Array.Resize(ref dialogueGraphs, dialogueGraphs.Length + 1);
+            dialogueGraphs[dialogueGraphs.Length - 1] = graph;
+            SynchronizeGraphBindings();
+        }
+
+        /// <summary>
+        /// Get the currently active dialogue graph.
+        /// </summary>
+        public DialogueGraph GetActiveGraph()
+        {
+            if (dialogueGraphs == null || dialogueGraphs.Length == 0)
+            {
+                return null;
+            }
+
+            if (activeGraphIndex < 0 || activeGraphIndex >= dialogueGraphs.Length)
+            {
+                return null;
+            }
+
+            return dialogueGraphs[activeGraphIndex];
         }
 
         private void InitializeGraphVariables()
         {
             SynchronizeGraphBindings();
 
-            foreach (DialogueVariableDefinition definition in dialogueGraph.Variables)
+            DialogueGraph activeGraph = GetActiveGraph();
+            if (activeGraph == null)
+            {
+                return;
+            }
+
+            foreach (DialogueVariableDefinition definition in activeGraph.Variables)
             {
                 if (definition == null || string.IsNullOrWhiteSpace(definition.variableName))
                 {
@@ -382,6 +501,10 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// </summary>
         private void HandleStartNode(StartNode node)
         {
+            // Clear any previous world space UI
+            ClearWorldSpaceText();
+            ClearWorldSpaceChoices();
+
             // Show dialogue panel when start node is executed
             if (dialoguePanel != null)
             {
@@ -400,7 +523,26 @@ namespace TypewriterDialoguePackage.VisualEditor
             Sprite speakerSprite = context.GetTemporaryData<Sprite>("speakerSprite");
             bool enableTypewriter = context.GetTemporaryData<bool>("enableTypewriterEffect");
             bool clickToProceed = context.GetTemporaryData<bool>("clickToProceed");
+            bool displayInWorldSpace = context.GetTemporaryData<bool>("displayInWorldSpace");
+            Transform speakerTransform = context.GetTemporaryData<Transform>("speakerTransform");
 
+            ClearWorldSpaceText();
+
+            if (displayInWorldSpace)
+            {
+                HandleWorldSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed, speakerTransform);
+            }
+            else
+            {
+                HandleScreenSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed);
+            }
+        }
+
+        /// <summary>
+        /// Handle text display in screen space (dialogue panel).
+        /// </summary>
+        private void HandleScreenSpaceText(TextNode node, string text, string speaker, Sprite speakerSprite, bool enableTypewriter, bool clickToProceed)
+        {
             // Update UI
             if (speakerNameText != null)
             {
@@ -451,6 +593,85 @@ namespace TypewriterDialoguePackage.VisualEditor
         }
 
         /// <summary>
+        /// Handle text display in world space (over speaker transform).
+        /// </summary>
+        private void HandleWorldSpaceText(TextNode node, string text, string speaker, Sprite speakerSprite, bool enableTypewriter, bool clickToProceed, Transform speakerTransform)
+        {
+            if (speakerTransform == null)
+            {
+                Debug.LogWarning("World space display enabled but no speaker transform assigned. Falling back to screen space.", this);
+                HandleScreenSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed);
+                return;
+            }
+
+            if (worldSpaceTextPrefab == null)
+            {
+                Debug.LogWarning("World space text prefab not assigned. Falling back to screen space.", this);
+                HandleScreenSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed);
+                return;
+            }
+
+            // Create world space text object
+            currentWorldSpaceText = Instantiate(worldSpaceTextPrefab, speakerTransform.position + Vector3.up * 2f, Quaternion.identity);
+            currentWorldSpaceText.transform.SetParent(speakerTransform);
+
+            TextMeshProUGUI worldText = currentWorldSpaceText.GetComponent<TextMeshProUGUI>();
+            if (worldText == null)
+            {
+                worldText = currentWorldSpaceText.GetComponentInChildren<TextMeshProUGUI>();
+            }
+
+            if (worldText != null)
+            {
+                if (enableTypewriter)
+                {
+                    TypewriterEffect typewriter = worldText.GetComponent<TypewriterEffect>();
+                    if (typewriter == null)
+                    {
+                        typewriter = worldText.gameObject.AddComponent<TypewriterEffect>();
+                    }
+
+                    typewriter.charactersPerSecond = node.typingSpeed;
+                    typewriter.SetText(text);
+                    StartCoroutine(WaitForTypewriterThenProceed(typewriter, clickToProceed, node.autoAdvanceDelay));
+                }
+                else
+                {
+                    worldText.text = text;
+                    OnTextDisplay?.Invoke(speaker, text, speakerSprite);
+
+                    if (clickToProceed)
+                    {
+                        StartCoroutine(WaitForInputThenProceed());
+                    }
+                    else
+                    {
+                        StartCoroutine(WaitForTimeThenProceed(Mathf.Max(0f, node.autoAdvanceDelay)));
+                    }
+                }
+            }
+            else
+            {
+                Debug.LogError("World space text prefab must have a TextMeshProUGUI component.", this);
+                Destroy(currentWorldSpaceText);
+                currentWorldSpaceText = null;
+                MoveToNextNode();
+            }
+        }
+
+        /// <summary>
+        /// Clear the current world space text object.
+        /// </summary>
+        private void ClearWorldSpaceText()
+        {
+            if (currentWorldSpaceText != null)
+            {
+                Destroy(currentWorldSpaceText);
+                currentWorldSpaceText = null;
+            }
+        }
+
+        /// <summary>
         /// Handle choice node execution.
         /// </summary>
         private void HandleChoiceNode(ChoiceNode node)
@@ -472,19 +693,31 @@ namespace TypewriterDialoguePackage.VisualEditor
 
             OnChoicesPresented?.Invoke(choiceTexts);
 
-            // Display choices in UI
-            if (choicePanel != null && choiceButtonPrefab != null)
+            bool displayInWorldSpace = context.GetTemporaryData<bool>("displayInWorldSpace");
+            Transform speakerTransform = context.GetTemporaryData<Transform>("speakerTransform");
+
+            ClearWorldSpaceChoices();
+
+            if (displayInWorldSpace)
             {
-                DisplayChoicesUI(node, choices);
+                DisplayWorldSpaceChoices(node, choices, speakerTransform);
             }
             else
             {
-                List<string> missingReferences = new List<string>();
-                if (choicePanel == null) missingReferences.Add("Choice Panel");
-                if (choiceButtonPrefab == null) missingReferences.Add("Choice Button Prefab");
-                Debug.LogWarning($"Choice UI is missing: {string.Join(", ", missingReferences)}. Assign these fields on DialogueGraphRunner.", this);
-                // Default to first choice
-                SelectChoice(node, 0);
+                // Display choices in UI
+                if (choicePanel != null && choiceButtonPrefab != null)
+                {
+                    DisplayChoicesUI(node, choices);
+                }
+                else
+                {
+                    List<string> missingReferences = new List<string>();
+                    if (choicePanel == null) missingReferences.Add("Choice Panel");
+                    if (choiceButtonPrefab == null) missingReferences.Add("Choice Button Prefab");
+                    Debug.LogWarning($"Choice UI is missing: {string.Join(", ", missingReferences)}. Assign these fields on DialogueGraphRunner.", this);
+                    // Default to first choice
+                    SelectChoice(node, 0);
+                }
             }
         }
 
@@ -523,6 +756,82 @@ namespace TypewriterDialoguePackage.VisualEditor
         }
 
         /// <summary>
+        /// Display choices in world space to the right of the speaker.
+        /// </summary>
+        private void DisplayWorldSpaceChoices(ChoiceNode node, List<ChoiceNode.ChoiceOption> choices, Transform speakerTransform)
+        {
+            if (speakerTransform == null)
+            {
+                Debug.LogWarning("World space display enabled but no speaker transform assigned. Falling back to screen space.", this);
+                if (choicePanel != null && choiceButtonPrefab != null)
+                {
+                    DisplayChoicesUI(node, choices);
+                }
+                else
+                {
+                    SelectChoice(node, 0);
+                }
+                return;
+            }
+
+            if (worldSpaceChoiceButtonPrefab == null)
+            {
+                Debug.LogWarning("World space choice button prefab not assigned. Falling back to screen space.", this);
+                if (choicePanel != null && choiceButtonPrefab != null)
+                {
+                    DisplayChoicesUI(node, choices);
+                }
+                else
+                {
+                    SelectChoice(node, 0);
+                }
+                return;
+            }
+
+            Vector3 startPosition = speakerTransform.position + Vector3.right * 2f + Vector3.up * 1f;
+            float verticalSpacing = 0.5f;
+
+            for (int i = 0; i < choices.Count; i++)
+            {
+                GameObject buttonObj = Instantiate(worldSpaceChoiceButtonPrefab, startPosition - Vector3.up * (i * verticalSpacing), Quaternion.identity);
+                buttonObj.transform.SetParent(speakerTransform);
+
+                Button button = buttonObj.GetComponent<Button>();
+                TextMeshProUGUI buttonText = buttonObj.GetComponentInChildren<TextMeshProUGUI>();
+
+                if (buttonText != null)
+                {
+                    buttonText.text = choices[i].choiceText;
+                }
+
+                if (button != null)
+                {
+                    int choiceIndex = i;
+                    button.onClick.AddListener(() => SelectChoice(node, choiceIndex));
+                }
+
+                currentWorldSpaceChoices.Add(buttonObj);
+            }
+
+            isWaitingForInput = true;
+        }
+
+        /// <summary>
+        /// Clear current world space choice buttons.
+        /// </summary>
+        private void ClearWorldSpaceChoices()
+        {
+            foreach (GameObject choiceObj in currentWorldSpaceChoices)
+            {
+                if (choiceObj != null)
+                {
+                    Destroy(choiceObj);
+                }
+            }
+            currentWorldSpaceChoices.Clear();
+        }
+
+        /// <summary>
         /// Handle player choice selection.
         /// </summary>
         public void SelectChoice(ChoiceNode node, int choiceIndex)
@@ -532,13 +841,23 @@ namespace TypewriterDialoguePackage.VisualEditor
                 choicePanel.SetActive(false);
             }
 
+            ClearWorldSpaceChoices();
+
             isWaitingForInput = false;
 
             string nextNodeGuid = node.GetNodeForChoice(choiceIndex);
             if (!string.IsNullOrEmpty(nextNodeGuid))
             {
-                DialogueNode nextNode = dialogueGraph.GetNodeByGuid(nextNodeGuid);
-                ExecuteNode(nextNode);
+                DialogueGraph activeGraph = GetActiveGraph();
+                if (activeGraph != null)
+                {
+                    DialogueNode nextNode = activeGraph.GetNodeByGuid(nextNodeGuid);
+                    ExecuteNode(nextNode);
+                }
+                else
+                {
+                    EndDialogue();
+                }
             }
             else
             {
@@ -554,8 +873,16 @@ namespace TypewriterDialoguePackage.VisualEditor
             List<string> nextNodes = node.GetNextNodes(context);
             if (nextNodes.Count > 0)
             {
-                DialogueNode nextNode = dialogueGraph.GetNodeByGuid(nextNodes[0]);
-                ExecuteNode(nextNode);
+                DialogueGraph activeGraph = GetActiveGraph();
+                if (activeGraph != null)
+                {
+                    DialogueNode nextNode = activeGraph.GetNodeByGuid(nextNodes[0]);
+                    ExecuteNode(nextNode);
+                }
+                else
+                {
+                    EndDialogue();
+                }
             }
             else
             {
@@ -632,6 +959,10 @@ namespace TypewriterDialoguePackage.VisualEditor
             string endReason = context.GetTemporaryData<string>("endReason");
             Debug.Log($"Dialogue ended: {endReason}");
 
+            // Clear world space UI
+            ClearWorldSpaceText();
+            ClearWorldSpaceChoices();
+
             // Hide dialogue panel explicitly before ending
             if (dialoguePanel != null)
             {
@@ -654,8 +985,16 @@ namespace TypewriterDialoguePackage.VisualEditor
             List<string> nextNodeGuids = currentNode.GetNextNodes(context);
             if (nextNodeGuids.Count > 0)
             {
-                DialogueNode nextNode = dialogueGraph.GetNodeByGuid(nextNodeGuids[0]);
-                ExecuteNode(nextNode);
+                DialogueGraph activeGraph = GetActiveGraph();
+                if (activeGraph != null)
+                {
+                    DialogueNode nextNode = activeGraph.GetNodeByGuid(nextNodeGuids[0]);
+                    ExecuteNode(nextNode);
+                }
+                else
+                {
+                    EndDialogue();
+                }
             }
             else
             {

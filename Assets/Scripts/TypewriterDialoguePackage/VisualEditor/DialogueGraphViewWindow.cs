@@ -616,6 +616,31 @@ namespace TypewriterDialoguePackage.VisualEditor
                 node.enableTypewriterEffect = evt.newValue;
             });
             extensionContainer.Add(effectToggle);
+
+            var worldSpaceToggle = new Toggle("Display in World Space")
+            {
+                value = node.displayInWorldSpace
+            };
+            worldSpaceToggle.RegisterValueChangedCallback(evt =>
+            {
+                node.displayInWorldSpace = evt.newValue;
+                Refresh();
+            });
+            extensionContainer.Add(worldSpaceToggle);
+
+            if (node.displayInWorldSpace)
+            {
+                var speakerTransformField = new ObjectField("Speaker Transform")
+                {
+                    objectType = typeof(Transform),
+                    value = node.speakerTransform
+                };
+                speakerTransformField.RegisterValueChangedCallback(evt =>
+                {
+                    node.speakerTransform = (Transform)evt.newValue;
+                });
+                extensionContainer.Add(speakerTransformField);
+            }
         }
 
         private void CreateChoiceNodeContent(ChoiceNode node)
@@ -717,6 +742,31 @@ namespace TypewriterDialoguePackage.VisualEditor
             }
 
             extensionContainer.Add(buttonContainer);
+
+            var worldSpaceToggle = new Toggle("Display in World Space")
+            {
+                value = node.displayInWorldSpace
+            };
+            worldSpaceToggle.RegisterValueChangedCallback(evt =>
+            {
+                node.displayInWorldSpace = evt.newValue;
+                Refresh();
+            });
+            extensionContainer.Add(worldSpaceToggle);
+
+            if (node.displayInWorldSpace)
+            {
+                var speakerTransformField = new ObjectField("Speaker Transform")
+                {
+                    objectType = typeof(Transform),
+                    value = node.speakerTransform
+                };
+                speakerTransformField.RegisterValueChangedCallback(evt =>
+                {
+                    node.speakerTransform = (Transform)evt.newValue;
+                });
+                extensionContainer.Add(speakerTransformField);
+            }
         }
 
         private void CreateConditionNodeContent(ConditionNode node)
