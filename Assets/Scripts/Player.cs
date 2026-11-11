@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.AI;
-using UnityEngine.InputSystem;
 
 /// <summary>
 /// Player controller handling navigation and input.
@@ -11,14 +10,12 @@ using UnityEngine.InputSystem;
 public class Player : MonoBehaviour
 {
     private NavMeshAgent agent;
-    private PlayerInputActions inputActions;
     private SpriteAnimator spriteAnimator;
     private SpriteTo3D spriteTo3D;
-    private bool hasValidDestination;
     private bool isWalking;
 
     [Header("Movement Settings")]
-    [SerializeField] private LayerMask pointMask;
+    [SerializeField] private Joystick joystick;
     [SerializeField] private float arrivalThreshold = 0.1f;
 
     [Header("References")]
@@ -61,35 +58,46 @@ public class Player : MonoBehaviour
             spriteAnimator.SetTargetSprite(characterSprite);
             spriteTo3D = characterSprite.GetComponent<SpriteTo3D>();
         }
-
-        // Initialize input actions
-        inputActions = new PlayerInputActions();
-        inputActions.Player.Newaction.performed += OnClick;
-        inputActions.Enable();
-    }
-
-    private void OnDestroy()
-    {
-        // Clean up input actions
-        if (inputActions != null)
-        {
-            inputActions.Player.Newaction.performed -= OnClick;
-            inputActions.Disable();
-            inputActions.Dispose();
-        }
     }
 
     private void Update()
     {
-
-        // Check if agent has reached destination and stop if so
-        if (hasValidDestination && agent.enabled && agent.isOnNavMesh)
+        if (!canMove || !agent.enabled || !agent.isOnNavMesh)
         {
-            if (!agent.pathPending && agent.remainingDistance <= arrivalThreshold)
-            {
-                agent.ResetPath();
-                hasValidDestination = false;
-            }
+            agent.ResetPath();
+            return;
+        }
+
+        // Get joystick input
+        Vector2 joystickInput = Vector2.zero;
+        if (joystick != null)
+        {
+            joystickInput = joystick.Direction;
+        }
+
+        // Move based on joystick input
+        if (joystickInput.magnitude > 0.1f)
+        {
+            // Get camera forward direction (flattened to XZ plane)
+            Vector3 cameraForward = Camera.main.transform.forward;
+            cameraForward.y = 0f;
+            cameraForward.Normalize();
+
+            // Get camera right direction (flattened to XZ plane)
+            Vector3 cameraRight = Camera.main.transform.right;
+            cameraRight.y = 0f;
+            cameraRight.Normalize();
+
+            // Transform joystick input to world space based on camera orientation
+            Vector3 moveDirection = (cameraForward * joystickInput.y + cameraRight * joystickInput.x).normalized;
+            Vector3 targetPosition = transform.position + moveDirection * 10f;
+
+            // Use NavMesh to move towards direction
+            agent.SetDestination(targetPosition);
+        }
+        else
+        {
+            agent.ResetPath();
         }
 
         // Update sprite animation and materials based on movement state
@@ -104,28 +112,6 @@ public class Player : MonoBehaviour
             isWalking = moving;
             if (spriteTo3D != null)
                 spriteTo3D.SetWalkMaterials(moving);
-        }
-    }
-
-    /// <summary>
-    /// Handles click input for movement
-    /// Raycasts to ground and sets NavMesh destination
-    /// </summary>
-    private void OnClick(InputAction.CallbackContext context)
-    {
-        if (!canMove)
-            return;
-
-        if (!gameObject.activeInHierarchy || !agent.enabled || !agent.isOnNavMesh)
-            return;
-
-        Ray ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
-        RaycastHit hit;
-
-        if (Physics.Raycast(ray, out hit, 100f, pointMask))
-        {
-            agent.destination = hit.point;
-            hasValidDestination = true;
         }
     }
 
