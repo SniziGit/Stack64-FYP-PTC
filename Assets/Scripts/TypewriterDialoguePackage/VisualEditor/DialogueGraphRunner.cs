@@ -57,7 +57,8 @@ namespace TypewriterDialoguePackage.VisualEditor
         }
 
         [Header("Dialogue Graph")]
-        [SerializeField] private DialogueGraph dialogueGraph;
+        [SerializeField] private DialogueGraph[] dialogueGraphs = new DialogueGraph[0];
+        [SerializeField] private int activeGraphIndex = 0;
         [SerializeField] private bool playOnStart = true;
 
         [Header("UI References")]
@@ -85,6 +86,8 @@ namespace TypewriterDialoguePackage.VisualEditor
 
         public bool IsRunning => isRunning;
         public bool IsWaitingForInput => isWaitingForInput;
+        public DialogueGraph[] DialogueGraphs => dialogueGraphs;
+        public int ActiveGraphIndex => activeGraphIndex;
 
         /// <summary>
         /// Event called when dialogue starts.
@@ -113,7 +116,7 @@ namespace TypewriterDialoguePackage.VisualEditor
 
         public bool SynchronizeGraphBindings()
         {
-            if (dialogueGraph == null)
+            if (dialogueGraphs == null || dialogueGraphs.Length == 0)
             {
                 return false;
             }
@@ -122,12 +125,38 @@ namespace TypewriterDialoguePackage.VisualEditor
             if (functionBindings == null) functionBindings = new List<FunctionBinding>();
             if (buttonBindings == null) buttonBindings = new List<ButtonBinding>();
 
-            List<string> variableNames = new List<string>();
-            foreach (DialogueVariableDefinition variable in dialogueGraph.Variables)
+            // Collect all variable names from all graphs
+            HashSet<string> variableNames = new HashSet<string>();
+            HashSet<string> functionNames = new HashSet<string>();
+            HashSet<string> buttonInputNames = new HashSet<string>();
+
+            foreach (DialogueGraph graph in dialogueGraphs)
             {
-                if (variable != null)
+                if (graph != null)
                 {
-                    variableNames.Add(variable.variableName);
+                    foreach (DialogueVariableDefinition variable in graph.Variables)
+                    {
+                        if (variable != null && !string.IsNullOrWhiteSpace(variable.variableName))
+                        {
+                            variableNames.Add(variable.variableName);
+                        }
+                    }
+
+                    foreach (string functionName in graph.FunctionNames)
+                    {
+                        if (!string.IsNullOrWhiteSpace(functionName))
+                        {
+                            functionNames.Add(functionName);
+                        }
+                    }
+
+                    foreach (string buttonInputName in graph.ButtonInputNames)
+                    {
+                        if (!string.IsNullOrWhiteSpace(buttonInputName))
+                        {
+                            buttonInputNames.Add(buttonInputName);
+                        }
+                    }
                 }
             }
 
@@ -138,12 +167,12 @@ namespace TypewriterDialoguePackage.VisualEditor
                 variableName => new VariableOverride { variableName = variableName });
             changed |= SynchronizeBindings(
                 functionBindings,
-                dialogueGraph.FunctionNames,
+                functionNames,
                 binding => binding.functionName,
                 functionName => new FunctionBinding { functionName = functionName });
             changed |= SynchronizeBindings(
                 buttonBindings,
-                dialogueGraph.ButtonInputNames,
+                buttonInputNames,
                 binding => binding.inputName,
                 inputName => new ButtonBinding { inputName = inputName });
 
@@ -197,7 +226,7 @@ namespace TypewriterDialoguePackage.VisualEditor
 
         private void Start()
         {
-            if (playOnStart && dialogueGraph != null)
+            if (playOnStart && dialogueGraphs != null && dialogueGraphs.Length > 0 && activeGraphIndex >= 0 && activeGraphIndex < dialogueGraphs.Length)
             {
                 StartDialogue();
             }
@@ -208,9 +237,31 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// </summary>
         public void StartDialogue()
         {
-            if (dialogueGraph == null)
+            StartDialogue(activeGraphIndex);
+        }
+
+        /// <summary>
+        /// Start executing a specific dialogue graph by index.
+        /// </summary>
+        public void StartDialogue(int graphIndex)
+        {
+            if (dialogueGraphs == null || dialogueGraphs.Length == 0)
             {
-                Debug.LogError("No dialogue graph assigned!");
+                Debug.LogError("No dialogue graphs assigned!");
+                return;
+            }
+
+            if (graphIndex < 0 || graphIndex >= dialogueGraphs.Length)
+            {
+                Debug.LogError($"Invalid graph index: {graphIndex}. Must be between 0 and {dialogueGraphs.Length - 1}.");
+                return;
+            }
+
+            activeGraphIndex = graphIndex;
+
+            if (dialogueGraphs[activeGraphIndex] == null)
+            {
+                Debug.LogError($"Dialogue graph at index {activeGraphIndex} is null!");
                 return;
             }
 
@@ -225,7 +276,7 @@ namespace TypewriterDialoguePackage.VisualEditor
             isRunning = true;
             isWaitingForInput = false;
 
-            DialogueNode startNode = dialogueGraph.GetStartNode();
+            DialogueNode startNode = dialogueGraphs[activeGraphIndex].GetStartNode();
             if (startNode == null)
             {
                 Debug.LogError("No start node found in dialogue graph!");
@@ -284,15 +335,71 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// </summary>
         public void SetDialogueGraph(DialogueGraph graph)
         {
-            dialogueGraph = graph;
+            if (dialogueGraphs == null)
+            {
+                dialogueGraphs = new DialogueGraph[1];
+            }
+
+            if (dialogueGraphs.Length == 0)
+            {
+                dialogueGraphs = new DialogueGraph[1];
+            }
+
+            dialogueGraphs[0] = graph;
+            activeGraphIndex = 0;
             SynchronizeGraphBindings();
+        }
+
+        /// <summary>
+        /// Add a dialogue graph to the array.
+        /// </summary>
+        public void AddDialogueGraph(DialogueGraph graph)
+        {
+            if (graph == null)
+            {
+                Debug.LogWarning("Cannot add null dialogue graph.");
+                return;
+            }
+
+            if (dialogueGraphs == null)
+            {
+                dialogueGraphs = new DialogueGraph[0];
+            }
+
+            Array.Resize(ref dialogueGraphs, dialogueGraphs.Length + 1);
+            dialogueGraphs[dialogueGraphs.Length - 1] = graph;
+            SynchronizeGraphBindings();
+        }
+
+        /// <summary>
+        /// Get the currently active dialogue graph.
+        /// </summary>
+        public DialogueGraph GetActiveGraph()
+        {
+            if (dialogueGraphs == null || dialogueGraphs.Length == 0)
+            {
+                return null;
+            }
+
+            if (activeGraphIndex < 0 || activeGraphIndex >= dialogueGraphs.Length)
+            {
+                return null;
+            }
+
+            return dialogueGraphs[activeGraphIndex];
         }
 
         private void InitializeGraphVariables()
         {
             SynchronizeGraphBindings();
 
-            foreach (DialogueVariableDefinition definition in dialogueGraph.Variables)
+            DialogueGraph activeGraph = GetActiveGraph();
+            if (activeGraph == null)
+            {
+                return;
+            }
+
+            foreach (DialogueVariableDefinition definition in activeGraph.Variables)
             {
                 if (definition == null || string.IsNullOrWhiteSpace(definition.variableName))
                 {
@@ -537,8 +644,16 @@ namespace TypewriterDialoguePackage.VisualEditor
             string nextNodeGuid = node.GetNodeForChoice(choiceIndex);
             if (!string.IsNullOrEmpty(nextNodeGuid))
             {
-                DialogueNode nextNode = dialogueGraph.GetNodeByGuid(nextNodeGuid);
-                ExecuteNode(nextNode);
+                DialogueGraph activeGraph = GetActiveGraph();
+                if (activeGraph != null)
+                {
+                    DialogueNode nextNode = activeGraph.GetNodeByGuid(nextNodeGuid);
+                    ExecuteNode(nextNode);
+                }
+                else
+                {
+                    EndDialogue();
+                }
             }
             else
             {
@@ -554,8 +669,16 @@ namespace TypewriterDialoguePackage.VisualEditor
             List<string> nextNodes = node.GetNextNodes(context);
             if (nextNodes.Count > 0)
             {
-                DialogueNode nextNode = dialogueGraph.GetNodeByGuid(nextNodes[0]);
-                ExecuteNode(nextNode);
+                DialogueGraph activeGraph = GetActiveGraph();
+                if (activeGraph != null)
+                {
+                    DialogueNode nextNode = activeGraph.GetNodeByGuid(nextNodes[0]);
+                    ExecuteNode(nextNode);
+                }
+                else
+                {
+                    EndDialogue();
+                }
             }
             else
             {
@@ -654,8 +777,16 @@ namespace TypewriterDialoguePackage.VisualEditor
             List<string> nextNodeGuids = currentNode.GetNextNodes(context);
             if (nextNodeGuids.Count > 0)
             {
-                DialogueNode nextNode = dialogueGraph.GetNodeByGuid(nextNodeGuids[0]);
-                ExecuteNode(nextNode);
+                DialogueGraph activeGraph = GetActiveGraph();
+                if (activeGraph != null)
+                {
+                    DialogueNode nextNode = activeGraph.GetNodeByGuid(nextNodeGuids[0]);
+                    ExecuteNode(nextNode);
+                }
+                else
+                {
+                    EndDialogue();
+                }
             }
             else
             {
