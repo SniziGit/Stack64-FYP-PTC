@@ -90,7 +90,7 @@ public class Player : MonoBehaviour
 
             // Transform joystick input to world space based on camera orientation
             Vector3 moveDirection = (cameraForward * joystickInput.y + cameraRight * joystickInput.x).normalized;
-            Vector3 targetPosition = transform.position + moveDirection * 10f;
+            Vector3 targetPosition = transform.position + moveDirection * 1f;
 
             // Use NavMesh to move towards direction
             agent.SetDestination(targetPosition);
