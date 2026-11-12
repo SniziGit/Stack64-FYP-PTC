@@ -23,6 +23,13 @@ public class SpriteAnimator : MonoBehaviour
     [Tooltip("Speed at which animation returns to base state when idle")]
     [SerializeField] private float resetLerpSpeed = 6f;
 
+    [Header("Facing")]
+    [Tooltip("Flip the sprite horizontally based on movement direction")]
+    [SerializeField] private bool autoFlip = true;
+
+    [Tooltip("Minimum horizontal movement per frame required to update facing")]
+    [SerializeField] private float flipThreshold = 0.0001f;
+
     [Header("References")]
     [Tooltip("The sprite to animate. If null, uses the GameObject itself")]
     [SerializeField] private GameObject targetSprite;
@@ -33,6 +40,8 @@ public class SpriteAnimator : MonoBehaviour
     private Vector3 baseLocalPos;
     private float bounceTimer;
     private bool hasInitializedBaseValues;
+    private Vector3 lastPosition;
+    private float facingSign = 1f;
 
     /// <summary>
     /// External flag to control animation state
@@ -53,6 +62,7 @@ public class SpriteAnimator : MonoBehaviour
             targetSprite = gameObject;
 
         InitializeBaseValues();
+        lastPosition = transform.position;
     }
 
     /// <summary>
@@ -88,7 +98,26 @@ public class SpriteAnimator : MonoBehaviour
 
     private void Update()
     {
+        UpdateFacing();
         Animate();
+    }
+
+    /// <summary>
+    /// Flips the sprite horizontally based on the GameObject's movement direction.
+    /// Negative X movement faces left, positive X movement faces right.
+    /// </summary>
+    private void UpdateFacing()
+    {
+        if (!autoFlip)
+            return;
+
+        Vector3 delta = transform.position - lastPosition;
+        lastPosition = transform.position;
+
+        if (delta.x < -flipThreshold)
+            facingSign = -1f;
+        else if (delta.x > flipThreshold)
+            facingSign = 1f;
     }
 
     /// <summary>
@@ -127,7 +156,7 @@ public class SpriteAnimator : MonoBehaviour
         // Apply squash/stretch at ground contact (inverse of bounce)
         float squash = (1 - bounceCurve) * squashAmount;
         targetSprite.transform.localScale = new Vector3(
-            baseScale.x + squash,
+            (baseScale.x + squash) * facingSign,
             baseScale.y - squash,
             baseScale.z
         );
@@ -145,7 +174,8 @@ public class SpriteAnimator : MonoBehaviour
     /// </summary>
     private void ResetToBaseState()
     {
-        targetSprite.transform.localScale = Vector3.Lerp(targetSprite.transform.localScale, baseScale, Time.deltaTime * resetLerpSpeed);
+        Vector3 targetScale = new Vector3(baseScale.x * facingSign, baseScale.y, baseScale.z);
+        targetSprite.transform.localScale = Vector3.Lerp(targetSprite.transform.localScale, targetScale, Time.deltaTime * resetLerpSpeed);
         // Only reset rotation if DisableRotation is false
         if (!DisableRotation)
         {
@@ -162,7 +192,7 @@ public class SpriteAnimator : MonoBehaviour
     /// </summary>
     public void ForceReset()
     {
-        targetSprite.transform.localScale = baseScale;
+        targetSprite.transform.localScale = new Vector3(baseScale.x * facingSign, baseScale.y, baseScale.z);
         targetSprite.transform.localRotation = baseRotation;
         targetSprite.transform.localPosition = baseLocalPos;
         bounceTimer = 0f;
