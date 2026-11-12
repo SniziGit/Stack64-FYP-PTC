@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7912dec65a967084c9e0122724906e50, type: 3}
   m_Name: Intern Walk
   m_EditorClassIdentifier: Assembly-CSharp::CharacterVisualState
-  sprite: {fileID: -706143457, guid: 42422e5c2523833498268bf889650307, type: 3}
+  sprite: {fileID: 21300000, guid: decfecd0598231a448ef24b4349b04f2, type: 3}
   frontMaterial: {fileID: 2100000, guid: 535f18f8d9231364d9a020b2b10c976b, type: 2}
   backMaterial: {fileID: 2100000, guid: 535f18f8d9231364d9a020b2b10c976b, type: 2}
   sideMaterial: {fileID: 2100000, guid: 0a807139bab6c08498df68014b34f7b4, type: 2}

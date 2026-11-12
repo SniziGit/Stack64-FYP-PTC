@@ -40,15 +40,25 @@ public class SpriteTo3D : MonoBehaviour
         if (profile != null)
         {
             CharacterVisualState state = profile.GetState(walking);
-            if (state != null)
+            Debug.Log($"[SpriteTo3D] SetWalkMaterials({walking}) profile={profile.name} state={(state != null ? state.name : "null")} valid={(state != null && state.IsValid)}");
+
+            // Fall back to idle if the preferred state is missing fields
+            if (state != null && !state.IsValid)
+                state = profile.idle;
+
+            if (state != null && state.IsValid)
             {
                 renderer.sharedMaterials = new[] {
                     state.frontMaterial, state.backMaterial, state.sideMaterial
                 };
-                if (state.sprite != null)
+                sprite = state.sprite;
+                try
                 {
-                    sprite = state.sprite;
                     GenerateMesh();
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError($"[SpriteTo3D] GenerateMesh failed for '{state.name}': {e.Message}");
                 }
                 return;
             }
