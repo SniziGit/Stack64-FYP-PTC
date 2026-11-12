@@ -26,6 +26,8 @@ public class UncleWalkingMiniGame : MiniGameBase
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
     private SpriteAnimator playerSpriteAnimator;
+    private SpriteTo3D playerSpriteTo3D;
+    private bool wasWalking;
     private GameObject minigameCameraObj;
     private Vector3 cameraOffset;
     private float currentRotationY = 0f;
@@ -47,14 +49,20 @@ public class UncleWalkingMiniGame : MiniGameBase
         {
             player.SetActive(true);
             playerScript = player.GetComponent<Player>();
-            if (playerScript != null) playerScript.canMove = false;
+            if (playerScript != null)
+            {
+                playerScript.canMove = false;
+                playerScript.externalControl = true;
+            }
 
-            // Disable SpriteAnimator rotation to allow Y-axis rotation during minigame while keeping bounce animation
+            // Disable SpriteAnimator rotation to allow Y-axis rotation during minigame
             playerSpriteAnimator = player.GetComponent<SpriteAnimator>();
+            playerSpriteTo3D = player.GetComponentInChildren<SpriteTo3D>();
+            wasWalking = false;
             if (playerSpriteAnimator != null)
             {
                 playerSpriteAnimator.DisableRotation = true;
-                playerSpriteAnimator.IsAnimating = true;
+                playerSpriteAnimator.IsAnimating = false;
                 playerSpriteAnimator.ForceReset();
             }
 
@@ -88,7 +96,11 @@ public class UncleWalkingMiniGame : MiniGameBase
     protected override void OnMinigameEnd()
     {
         shouldKeepPlayerActive = false;
-        if (playerScript != null) playerScript.canMove = true;
+        if (playerScript != null)
+        {
+            playerScript.canMove = true;
+            playerScript.externalControl = false;
+        }
 
         // Re-enable SpriteAnimator rotation after minigame ends
         if (playerSpriteAnimator != null)
@@ -113,6 +125,23 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (minigameCameraObj != null && player != null)
         {
             minigameCameraObj.transform.position = player.transform.position + cameraOffset;
+        }
+
+        // Drive bounce animation and idle/walk sprite swaps while the
+        // minigame controls the agent (Player.Update is bypassed)
+        UnityEngine.AI.NavMeshAgent agent = player != null
+            ? player.GetComponent<UnityEngine.AI.NavMeshAgent>()
+            : null;
+        bool moving = agent != null && agent.enabled && agent.velocity.magnitude > 0.1f;
+
+        if (playerSpriteAnimator != null)
+            playerSpriteAnimator.IsAnimating = moving;
+
+        if (moving != wasWalking)
+        {
+            wasWalking = moving;
+            if (playerSpriteTo3D != null)
+                playerSpriteTo3D.SetWalkMaterials(moving);
         }
     }
 
@@ -265,7 +294,7 @@ public class UncleWalkingMiniGame : MiniGameBase
         {
             playerSpriteAnimator.enabled = true;
             playerSpriteAnimator.DisableRotation = true;
-            playerSpriteAnimator.IsAnimating = true;
+            playerSpriteAnimator.IsAnimating = false;
             playerSpriteAnimator.ForceReset();
         }
 

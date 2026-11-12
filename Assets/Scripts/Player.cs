@@ -28,6 +28,13 @@ public class Player : MonoBehaviour
     public bool canMove = true;
 
     /// <summary>
+    /// When true, Player.Update skips joystick input, path resets,
+    /// and animation/material updates entirely.
+    /// Used by minigames that drive the NavMeshAgent themselves.
+    /// </summary>
+    public bool externalControl;
+
+    /// <summary>
     /// Singleton instance for easy access
     /// </summary>
     public Player Instance { get; private set; }
@@ -62,6 +69,9 @@ public class Player : MonoBehaviour
 
     private void Update()
     {
+        if (externalControl)
+            return;
+
         if (!canMove || !agent.enabled || !agent.isOnNavMesh)
         {
             agent.ResetPath();
