@@ -27,6 +27,10 @@ public class SitInteraction : MonoBehaviour
     [SerializeField] private Sprite sittingSprite;
     [SerializeField] private Sprite standingSprite;
 
+    [Header("ScriptableObject (optional — overrides sprites above when set)")]
+    [SerializeField] private CharacterVisualState sittingState;
+    [SerializeField] private CharacterVisualState standingState;
+
     // Seat information
     private bool[] occupiedSeats;
     private GameObject[] currentOccupants;
@@ -336,12 +340,16 @@ public class SitInteraction : MonoBehaviour
         // Ensure exact landing position
         character.transform.position = targetPosition;
 
-        // Change to sitting sprite
+        // Change to sitting sprite (ScriptableObject takes priority)
+        Sprite sitSprite = sittingState != null && sittingState.sprite != null
+            ? sittingState.sprite
+            : sittingSprite;
+
         if (occupantSpriteRenderers[seatIndex] != null &&
-            sittingSprite != null)
+            sitSprite != null)
         {
             occupantSpriteRenderers[seatIndex].sprite =
-                sittingSprite;
+                sitSprite;
         }
 
         sitAnimationCoroutines[seatIndex] = null;
@@ -434,12 +442,16 @@ public class SitInteraction : MonoBehaviour
         character.transform.position = targetPosition;
         character.transform.rotation = targetRotation;
 
-        // Change back to standing sprite
+        // Change back to standing sprite (ScriptableObject takes priority)
+        Sprite standSprite = standingState != null && standingState.sprite != null
+            ? standingState.sprite
+            : standingSprite;
+
         if (occupantSpriteRenderers[seatIndex] != null &&
-            standingSprite != null)
+            standSprite != null)
         {
             occupantSpriteRenderers[seatIndex].sprite =
-                standingSprite;
+                standSprite;
         }
 
         // Restore physics and movement AFTER landing

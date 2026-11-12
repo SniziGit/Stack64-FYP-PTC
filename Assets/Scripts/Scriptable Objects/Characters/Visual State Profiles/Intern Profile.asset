@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa5313cbef8d50d4fbc050152eafde64, type: 3}
+  m_Name: Intern Profile
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterVisualProfile
+  idle: {fileID: 11400000, guid: 49659a306b844fa4b894b91eef7cd470, type: 2}
+  walk: {fileID: 11400000, guid: 45bf0364f5e1b49479b609207256bcdc, type: 2}
+  sitting: {fileID: 11400000, guid: 2cfe14fbdfcf5aa49a4b2d9f53189086, type: 2}

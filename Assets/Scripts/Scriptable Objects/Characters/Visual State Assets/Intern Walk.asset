@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7912dec65a967084c9e0122724906e50, type: 3}
+  m_Name: Intern Walk
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterVisualState
+  sprite: {fileID: -706143457, guid: 42422e5c2523833498268bf889650307, type: 3}
+  frontMaterial: {fileID: 2100000, guid: 535f18f8d9231364d9a020b2b10c976b, type: 2}
+  backMaterial: {fileID: 2100000, guid: 535f18f8d9231364d9a020b2b10c976b, type: 2}
+  sideMaterial: {fileID: 2100000, guid: 0a807139bab6c08498df68014b34f7b4, type: 2}

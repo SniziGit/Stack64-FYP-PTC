@@ -16,6 +16,9 @@ public class SpriteTo3D : MonoBehaviour
     public Material walkBackMaterial;
     public Material walkSideMaterial;
 
+    [Header("Character Profile ScriptObj - overrides fields above when set)")]
+    [SerializeField] private CharacterVisualProfile profile;
+
     private Sprite idleSprite;
 
     private void Awake()
@@ -32,6 +35,24 @@ public class SpriteTo3D : MonoBehaviour
     {
         MeshRenderer renderer = GetComponent<MeshRenderer>();
         if (renderer == null) return;
+
+        // ScriptableObject path: profile takes priority when assigned
+        if (profile != null)
+        {
+            CharacterVisualState state = profile.GetState(walking);
+            if (state != null)
+            {
+                renderer.sharedMaterials = new[] {
+                    state.frontMaterial, state.backMaterial, state.sideMaterial
+                };
+                if (state.sprite != null)
+                {
+                    sprite = state.sprite;
+                    GenerateMesh();
+                }
+                return;
+            }
+        }
 
         bool hasWalkMaterials = walking && walkFrontMaterial != null
             && walkBackMaterial != null && walkSideMaterial != null;
