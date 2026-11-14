@@ -41,7 +41,7 @@ MonoBehaviour:
       data:
         nodeGuid: 82dde57b-399f-44e0-9dd5-a205829081e3
         nodeName: Text
-        nodePosition: {x: 905.3333, y: 457.33334}
+        nodePosition: {x: 905, y: 457}
         connectedNodeGuids:
         - 0271cfbd-0526-4cb7-8b93-ea4c100ac5be
         dialogueText: Hey! Need any help?
@@ -58,11 +58,11 @@ MonoBehaviour:
       data:
         nodeGuid: 0271cfbd-0526-4cb7-8b93-ea4c100ac5be
         nodeName: Text
-        nodePosition: {x: 1243.3334, y: 457.33334}
+        nodePosition: {x: 1243, y: 457}
         connectedNodeGuids:
         - ccda6967-7d28-47bd-b1f2-c4c84215b181
         dialogueText: Yes, I do... these kids...
-        speakerName: Geezer
+        speakerName: Ah Hock
         speakerSprite: {fileID: 21300000, guid: 40261fe17876fe047b70cfc547b4652c, type: 3}
         typingSpeed: 60
         clickToProceed: 1
@@ -75,7 +75,7 @@ MonoBehaviour:
       data:
         nodeGuid: ccda6967-7d28-47bd-b1f2-c4c84215b181
         nodeName: Choice
-        nodePosition: {x: 1811.3334, y: 629.3333}
+        nodePosition: {x: 1811, y: 629}
         connectedNodeGuids: []
         choices:
         - choiceText: Help him to a seat.
@@ -107,7 +107,7 @@ MonoBehaviour:
       data:
         nodeGuid: 35d08e84-0508-4ad9-9af2-5061ce46b8f2
         nodeName: End
-        nodePosition: {x: 2614, y: 585.3333}
+        nodePosition: {x: 2614, y: 585}
         connectedNodeGuids: []
         endReason: Sit down.
     - rid: 8375727301917933641
@@ -115,6 +115,6 @@ MonoBehaviour:
       data:
         nodeGuid: ccf95e64-6adf-4863-a890-dcf3bc1579ef
         nodeName: End
-        nodePosition: {x: 2151.3333, y: 735.3333}
+        nodePosition: {x: 2151, y: 735}
         connectedNodeGuids: []
         endReason: 'XM Ignores '

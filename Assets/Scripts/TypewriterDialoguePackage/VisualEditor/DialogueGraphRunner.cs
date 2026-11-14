@@ -72,6 +72,7 @@ namespace TypewriterDialoguePackage.VisualEditor
         [Header("World Space UI")]
         [SerializeField] private GameObject worldSpaceTextPrefab;
         [SerializeField] private GameObject worldSpaceChoiceButtonPrefab;
+        [SerializeField] private GameObject worldSpaceChoicePanelPrefab;
 
         [Header("Component References")]
         [SerializeField] private TextEffectManager textEffectManager;
@@ -90,7 +91,15 @@ namespace TypewriterDialoguePackage.VisualEditor
 
         // World space UI tracking
         private GameObject currentWorldSpaceText;
+        private GameObject currentWorldSpaceChoicePanel;
         private List<GameObject> currentWorldSpaceChoices = new List<GameObject>();
+
+        private static int activeDialogueCount;
+
+        /// <summary>
+        /// True while any DialogueGraphRunner is actively running a dialogue.
+        /// </summary>
+        public static bool AnyDialogueRunning => activeDialogueCount > 0;
 
         public bool IsRunning => isRunning;
         public bool IsWaitingForInput => isWaitingForInput;
@@ -282,6 +291,7 @@ namespace TypewriterDialoguePackage.VisualEditor
             context = new DialogueContext();
             InitializeGraphVariables();
             isRunning = true;
+            activeDialogueCount++;
             isWaitingForInput = false;
 
             DialogueNode startNode = dialogueGraphs[activeGraphIndex].GetStartNode();
@@ -301,6 +311,8 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// </summary>
         public void StopDialogue()
         {
+            if (isRunning)
+                activeDialogueCount--;
             isRunning = false;
             isWaitingForInput = false;
             currentNode = null;
@@ -530,6 +542,10 @@ namespace TypewriterDialoguePackage.VisualEditor
 
             if (displayInWorldSpace)
             {
+                if (dialoguePanel != null)
+                {
+                    dialoguePanel.SetActive(false);
+                }
                 HandleWorldSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed, speakerTransform);
             }
             else
@@ -543,6 +559,11 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// </summary>
         private void HandleScreenSpaceText(TextNode node, string text, string speaker, Sprite speakerSprite, bool enableTypewriter, bool clickToProceed)
         {
+            if (dialoguePanel != null)
+            {
+                dialoguePanel.SetActive(true);
+            }
+
             // Update UI
             if (speakerNameText != null)
             {
@@ -700,6 +721,10 @@ namespace TypewriterDialoguePackage.VisualEditor
 
             if (displayInWorldSpace)
             {
+                if (choicePanel != null)
+                {
+                    choicePanel.SetActive(false);
+                }
                 DisplayWorldSpaceChoices(node, choices, speakerTransform);
             }
             else
@@ -791,10 +816,25 @@ namespace TypewriterDialoguePackage.VisualEditor
             Vector3 startPosition = speakerTransform.position + Vector3.right * 2f + Vector3.up * 1f;
             float verticalSpacing = 0.5f;
 
+            GameObject panel;
+            if (worldSpaceChoicePanelPrefab != null)
+            {
+                panel = Instantiate(worldSpaceChoicePanelPrefab, startPosition, Quaternion.identity);
+            }
+            else
+            {
+                panel = new GameObject("WorldSpaceChoicePanel", typeof(RectTransform));
+                panel.transform.position = startPosition;
+            }
+            panel.transform.SetParent(speakerTransform);
+            currentWorldSpaceChoicePanel = panel;
+            AssignWorldCamera(panel);
+
             for (int i = 0; i < choices.Count; i++)
             {
-                GameObject buttonObj = Instantiate(worldSpaceChoiceButtonPrefab, startPosition - Vector3.up * (i * verticalSpacing), Quaternion.identity);
-                buttonObj.transform.SetParent(speakerTransform);
+                GameObject buttonObj = Instantiate(worldSpaceChoiceButtonPrefab, panel.transform);
+                buttonObj.transform.localPosition = new Vector3(0f, -i * verticalSpacing, 0f);
+                AssignWorldCamera(buttonObj);
 
                 Button button = buttonObj.GetComponent<Button>();
                 TextMeshProUGUI buttonText = buttonObj.GetComponentInChildren<TextMeshProUGUI>();
@@ -817,10 +857,27 @@ namespace TypewriterDialoguePackage.VisualEditor
         }
 
         /// <summary>
+        /// Assign the main camera to a world space canvas so its GraphicRaycaster can receive input.
+        /// </summary>
+        private static void AssignWorldCamera(GameObject obj)
+        {
+            Canvas canvas = obj.GetComponent<Canvas>();
+            if (canvas != null && canvas.worldCamera == null)
+            {
+                canvas.worldCamera = Camera.main;
+            }
+        }
+
+        /// <summary>
         /// Clear current world space choice buttons.
         /// </summary>
         private void ClearWorldSpaceChoices()
         {
+            if (currentWorldSpaceChoicePanel != null)
+            {
+                Destroy(currentWorldSpaceChoicePanel);
+                currentWorldSpaceChoicePanel = null;
+            }
             foreach (GameObject choiceObj in currentWorldSpaceChoices)
             {
                 if (choiceObj != null)
@@ -1086,6 +1143,8 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// </summary>
         private void EndDialogue()
         {
+            if (isRunning)
+                activeDialogueCount--;
             isRunning = false;
             isWaitingForInput = false;
             currentNode = null;

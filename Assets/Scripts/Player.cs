@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using TypewriterDialoguePackage.VisualEditor;
 
 /// <summary>
 /// Player controller handling navigation and input.
@@ -69,13 +70,14 @@ public class Player : MonoBehaviour
 
     private void Update()
     {
-        if (externalControl)
-            return;
-
-        if (!canMove || !agent.enabled || !agent.isOnNavMesh)
+        if (DialogueGraphRunner.AnyDialogueRunning || !canMove || !agent.enabled || !agent.isOnNavMesh || externalControl)
         {
             agent.ResetPath();
-            return;
+            DisableMovement();
+        }
+        else
+        {
+            EnableMovement();
         }
 
         // Get joystick input
@@ -131,6 +133,8 @@ public class Player : MonoBehaviour
     public void EnableMovement()
     {
         canMove = true;
+        externalControl = false;
+        joystick.enabled = true;
         Debug.Log("Player movement force-enabled");
     }
 
@@ -140,6 +144,8 @@ public class Player : MonoBehaviour
     public void DisableMovement()
     {
         canMove = false;
+        externalControl = true;
+        joystick.enabled = false;
         Debug.Log("Player movement force-disabled");
     }
 }
