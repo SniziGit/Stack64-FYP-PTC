@@ -209,6 +209,7 @@ MonoBehaviour:
   walkFrontMaterial: {fileID: 2100000, guid: 535f18f8d9231364d9a020b2b10c976b, type: 2}
   walkBackMaterial: {fileID: 2100000, guid: 535f18f8d9231364d9a020b2b10c976b, type: 2}
   walkSideMaterial: {fileID: 2100000, guid: 0a807139bab6c08498df68014b34f7b4, type: 2}
+  profile: {fileID: 0}
 --- !u!1 &2754538962604173976
 GameObject:
   m_ObjectHideFlags: 0
@@ -332,12 +333,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e0b8aad498b85f64898b53749111b1c9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Player
-  pointMask:
-    serializedVersion: 2
-    m_Bits: 8
+  joystick: {fileID: 0}
   arrivalThreshold: 0.5
   characterSprite: {fileID: 811091215161016576}
   canMove: 1
+  externalControl: 0
 --- !u!33 &7989163745574575707
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -384,6 +384,8 @@ MonoBehaviour:
   squashAmount: 0.05
   teeterAmount: 10
   resetLerpSpeed: 10
+  autoFlip: 1
+  flipThreshold: 0.0001
   targetSprite: {fileID: 811091215161016576}
 --- !u!114 &6581029558100751629
 MonoBehaviour:

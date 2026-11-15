@@ -1,11 +1,12 @@
 using UnityEngine;
 
-/// <summary>
-/// NPC character with optional player following behavior.
-/// Uses SpriteAnimator component for bounce animation (extracted from this class).
-/// Movement can be controlled externally or via simple follow logic.
-/// </summary>
-[RequireComponent(typeof(SpriteAnimator))]
+
+    /// <summary>
+    /// NPC character with optional player following behavior.
+    /// Uses SpriteAnimator component for bounce animation (extracted from this class).
+    /// Movement can be controlled externally or via simple follow logic.
+    /// </summary>
+    [RequireComponent(typeof(SpriteAnimator))]
 public class NPC : MonoBehaviour
 {
     [Header("References")]
