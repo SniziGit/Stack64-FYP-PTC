@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 /// <summary>
 /// Provides reusable bounce, squash, and teeter animation for character sprites.
@@ -34,6 +35,9 @@ public class SpriteAnimator : MonoBehaviour
     [Tooltip("The sprite to animate. If null, uses the GameObject itself")]
     [SerializeField] private GameObject targetSprite;
 
+    [Tooltip("Optional SpriteTo3D on the target sprite whose walk/idle materials are swapped with movement state")]
+    [SerializeField] private SpriteTo3D spriteTo3D;
+
     // Cached initial transform values
     private Vector3 baseScale;
     private Quaternion baseRotation;
@@ -50,6 +54,12 @@ public class SpriteAnimator : MonoBehaviour
     public bool IsAnimating { get; set; }
 
     /// <summary>
+    /// Whether the character is currently in the moving state.
+    /// Updated by SetMoving/SetMovingFromAgent.
+    /// </summary>
+    public bool IsWalking { get; private set; }
+
+    /// <summary>
     /// If true, disables rotation (teeter) but keeps bounce and squash/stretch
     /// Use this when you need manual control over rotation
     /// </summary>
@@ -61,6 +71,7 @@ public class SpriteAnimator : MonoBehaviour
         if (targetSprite == null)
             targetSprite = gameObject;
 
+        ResolveSpriteTo3D();
         InitializeBaseValues();
         lastPosition = transform.position;
     }
@@ -78,7 +89,53 @@ public class SpriteAnimator : MonoBehaviour
         }
 
         targetSprite = newTarget;
+        ResolveSpriteTo3D();
         InitializeBaseValues();
+    }
+
+    private bool spriteTo3DAutoResolved;
+
+    /// <summary>
+    /// Resolves the SpriteTo3D used for walk/idle material swaps.
+    /// Keeps an explicitly assigned reference; otherwise auto-finds one
+    /// on the target sprite or its children.
+    /// </summary>
+    private void ResolveSpriteTo3D()
+    {
+        if (spriteTo3D != null && !spriteTo3DAutoResolved)
+            return;
+
+        spriteTo3D = targetSprite != null
+            ? targetSprite.GetComponent<SpriteTo3D>()
+                ?? targetSprite.GetComponentInChildren<SpriteTo3D>()
+            : null;
+        spriteTo3DAutoResolved = spriteTo3D != null;
+    }
+
+    /// <summary>
+    /// Sets the character's movement state.
+    /// Drives the bounce animation (IsAnimating) and swaps walk/idle
+    /// materials on the target's SpriteTo3D when the state changes.
+    /// </summary>
+    public void SetMoving(bool moving)
+    {
+        IsAnimating = moving;
+
+        if (moving == IsWalking)
+            return;
+
+        IsWalking = moving;
+
+        if (spriteTo3D != null)
+            spriteTo3D.SetWalkMaterials(moving);
+    }
+
+    /// <summary>
+    /// Convenience overload that derives movement state from a NavMeshAgent's velocity.
+    /// </summary>
+    public void SetMovingFromAgent(NavMeshAgent agent)
+    {
+        SetMoving(agent != null && agent.enabled && agent.velocity.magnitude > 0.1f);
     }
 
     /// <summary>

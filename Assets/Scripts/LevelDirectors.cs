@@ -26,32 +26,32 @@ public class LevelDirectors : MonoBehaviour
     }
     public virtual void HideCameraClipObjects()
     {
-        foreach (var obj in objectsToHideCameraClip)
-        {
-            if (obj != null)
-            {
-                obj.SetActive(false);
-            }
-        }
+        SetObjectsActive(objectsToHideCameraClip, false);
     }
 
     public virtual void HideCutsceneObjects()
     {
-        foreach (var obj in objectsToHideCameraClip)
-        {
-            if (obj != null)
-            {
-                obj.SetActive(false);
-            }
-        }
+        SetObjectsActive(cutsceneProps, false);
     }
+
     public virtual void ShowCutsceneObjects()
     {
-        foreach (var obj in objectsToHideCameraClip)
+        SetObjectsActive(cutsceneProps, true);
+    }
+
+    /// <summary>
+    /// Sets every non-null object in the array active or inactive
+    /// </summary>
+    protected void SetObjectsActive(GameObject[] objects, bool active)
+    {
+        if (objects == null)
+            return;
+
+        foreach (var obj in objects)
         {
             if (obj != null)
             {
-                obj.SetActive(true);
+                obj.SetActive(active);
             }
         }
     }

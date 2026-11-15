@@ -2,9 +2,9 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class FadeOutLoading : MonoBehaviour
+public class FadeOutLoading : Singleton<FadeOutLoading>
 {
-    public static FadeOutLoading Instance { get; private set; }
+    protected override bool PersistAcrossScenes => true;
 
     [Header("References")]
     [SerializeField] private CanvasGroup canvasGroup;
@@ -22,19 +22,17 @@ public class FadeOutLoading : MonoBehaviour
     private bool isTransitioning;
 
 
-    private void Awake()
+    protected override void Awake()
     {
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
+        base.Awake();
 
-        Instance = this;
+        // Destroyed as a duplicate instance
+        if (Instance != this)
+            return;
 
         // IMPORTANT:
         // This GameObject must contain the fade Canvas
-        DontDestroyOnLoad(gameObject);
+        // (persistence across scenes is handled by Singleton<PersistAcrossScenes>)
 
         if (canvasGroup == null)
             canvasGroup = GetComponentInChildren<CanvasGroup>(true);

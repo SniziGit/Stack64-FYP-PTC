@@ -250,3 +250,83 @@ Assets/Scripts/
 ├── SeatManager.cs
 └── GameManager.cs
 ```
+
+---
+
+# Refactoring Round 2 — Shared Infrastructure
+
+## New Components (`Assets/Scripts/Components/`)
+
+### Singleton<T>
+Generic singleton base. `Instance` + duplicate destruction + optional persistence.
+- **Scene-scoped** (default): `LevelManager`, `StorylineManager`, `BoolTracker`, `CinemachineCameraManager`
+- **Persistent** (`PersistAcrossScenes => true`): `GameManager`, `GameStateTracker`, `FadeOutLoading`
+- Override `Awake`/`OnDestroy` and call `base` first when adding logic.
+- `Instance` is cleared on destroy, so `X.Instance != null` is reliable across scene loads.
+
+### MovementLock
+`Lock()` snapshots and freezes Rigidbody, NavMeshAgent, NPCFollow, and Player.canMove;
+`Unlock()` restores them (warps the agent back to the character). Idempotent — safe to
+call `Lock()` twice. Use `MovementLock.GetOrAdd(go)` to get-or-add the component.
+Replaces the per-seat snapshot arrays that used to live in `SitInteraction`.
+
+### CoroutineUtils
+Static coroutine helpers: `WaitForAnimator`, `SpawnVFX` (instantiate + play + timed destroy),
+`PlayAndDestroyVFX`, `FadeCanvasGroup`. Call via `StartCoroutine(CoroutineUtils.X(...))`.
+
+### PlayerProximityTrigger
+Abstract base for "player entered/left trigger" logic — handles 3D + 2D trigger callbacks,
+player tag detection, and Player caching. Override `OnPlayerEnterRange`/`OnPlayerExitRange`.
+`DialogueNPCTrigger` now inherits from it.
+
+## New Helpers
+
+### LevelCleanup (root Scripts)
+Static shutdown routines: `StopAllMinigames` (calls `EndMinigame()` directly, no SendMessage),
+`StopAllFollowers`, `StopAllPatrols`, `StandUpAll`, `DisableBenches`, `DisableAllStorylines`.
+`LevelManager.ConcludeLevelCoroutine` now delegates to these instead of owning the Find-loops.
+
+## Unified Systems
+
+### NPCFollow — the single follow component
+NavMesh-only follow: moves toward the target beyond `followDistance`, stops inside
+`stopDistance`, holds state between (hysteresis). Requires a `NavMeshAgent`
+(auto-added via `RequireComponent`). Auto-drives `SpriteAnimator` walk state.
+Key setters: `SetMoveSpeed`, `SetFollowRange` (no `stoppingDistance` side effect),
+`SetStopDistance` (writes `agent.stoppingDistance` — avoid when agent config is
+managed elsewhere).
+
+- `NPC` is a facade over `NPCFollow` — only configures it when the NPC adds the
+  component itself; pre-existing scene `NPCFollow`s keep their inspector settings.
+- `NPCStorylineController` `FollowingPlayer` state delegates movement to `NPCFollow`
+  (get-or-added at runtime, configured from the controller's own settings).
+
+### SpriteAnimator walk state
+`SetMoving(bool)` drives bounce animation AND `SpriteTo3D` walk/idle material swaps
+(auto-resolves SpriteTo3D from the target sprite). `SetMovingFromAgent(agent)` derives
+state from agent velocity. `Player`, `NPC`, and `UncleWalkingMiniGame` all use these —
+do not set `IsAnimating`/`SetWalkMaterials` manually for movement.
+
+### GameStateTracker flags + BoolTracker facade
+`GameStateTracker` owns a named flag store (`SetFlag`/`GetFlag`/`ClearFlags`), cleared by
+`LevelManager.Start` each level. `BoolTracker`'s four `BusStation_*` properties now
+delegate to it (with a local fallback when no GameStateTracker exists) — all existing
+call sites work unchanged.
+
+### SitInteraction
+Hop-on/hop-off coroutines unified into `HopArcRoutine`. ~180 lines of physics
+save/restore replaced by `MovementLock`.
+
+### LevelDirectors bug fix
+`HideCutsceneObjects`/`ShowCutsceneObjects` now use `cutsceneProps` (previously duplicated
+`objectsToHideCameraClip` — `cutsceneProps` was serialized but never used).
+Shared `SetObjectsActive` helper added.
+
+## Gotchas
+- `NPCFollow.SetStopDistance` writes `agent.stoppingDistance`; use `SetFollowRange` when
+  the agent's stopping distance is managed elsewhere.
+- `MiniGameBase` manages the player via `SetActive(false)` — `MovementLock` is for
+  characters that stay active (seats, cutscenes).
+- Level flags are cleared in `LevelManager.Start` — safe to read during gameplay,
+  not reliable inside other `Start` methods.
+- New `.cs` files require Unity to regenerate `.csproj` (happens on editor focus).

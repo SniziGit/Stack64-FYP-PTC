@@ -1,9 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// NPC character with optional player following behavior.
-/// Uses SpriteAnimator component for bounce animation (extracted from this class).
-/// Movement can be controlled externally or via simple follow logic.
+/// NPC character facade that delegates follow movement to the unified
+/// NPCFollow component (direct transform mode, preserving legacy behavior).
+/// Uses SpriteAnimator component for bounce animation.
 /// </summary>
 [RequireComponent(typeof(SpriteAnimator))]
 public class NPC : MonoBehaviour
@@ -19,16 +19,30 @@ public class NPC : MonoBehaviour
     [SerializeField] private float followStopDistance = 0.1f;
 
     private SpriteAnimator spriteAnimator;
-    private Transform followTarget;
+    private NPCFollow follow;
+    private bool wantsToFollow;
 
     /// <summary>
     /// Whether NPC is currently following the player
     /// </summary>
-    public bool followingPlayer { get; set; }
+    public bool followingPlayer => follow != null && follow.IsFollowing;
 
     private void Awake()
     {
         spriteAnimator = GetComponent<SpriteAnimator>();
+
+        // Only configure NPCFollow when this NPC added it.
+        // A pre-existing (scene-serialized or shared) NPCFollow keeps its
+        // own inspector settings — e.g. objects also driven by
+        // NPCStorylineController must not have their follow config stomped.
+        // NPCFollow requires a NavMeshAgent (auto-added via RequireComponent).
+        follow = GetComponent<NPCFollow>();
+        if (follow == null)
+        {
+            follow = gameObject.AddComponent<NPCFollow>();
+            follow.SetMoveSpeed(followSpeed);
+            follow.SetFollowRange(followStopDistance, followStopDistance);
+        }
 
         // Auto-assign character sprite if not set
         if (characterSprite == null)
@@ -43,36 +57,19 @@ public class NPC : MonoBehaviour
 
     private void Update()
     {
-        // Handle player following
-        if (followingPlayer)
+        // Acquire the player target lazily, matching legacy behavior
+        if (wantsToFollow && (follow.Target == null || !follow.IsFollowing))
         {
-            Player player = FindFirstObjectByType<Player>();
-            if (player != null)
-            {
-                MoveTowards(player.transform);
-            }
+            TryStartFollowing();
         }
     }
 
-    /// <summary>
-    /// Moves NPC towards a target transform
-    /// Uses direct transform movement (not NavMesh)
-    /// </summary>
-    private void MoveTowards(Transform target)
+    private void TryStartFollowing()
     {
-        if (target == null)
-            return;
-
-        float distance = Vector3.Distance(transform.position, target.position);
-
-        if (distance > followStopDistance)
+        Player player = FindFirstObjectByType<Player>();
+        if (player != null)
         {
-            transform.position = Vector3.MoveTowards(transform.position, target.position, followSpeed * Time.deltaTime);
-            spriteAnimator.IsAnimating = true;
-        }
-        else
-        {
-            spriteAnimator.IsAnimating = false;
+            follow.StartFollowing(player.transform);
         }
     }
 
@@ -81,7 +78,8 @@ public class NPC : MonoBehaviour
     /// </summary>
     public void StartFollowingPlayer()
     {
-        followingPlayer = true;
+        wantsToFollow = true;
+        TryStartFollowing();
     }
 
     /// <summary>
@@ -89,8 +87,15 @@ public class NPC : MonoBehaviour
     /// </summary>
     public void StopFollowingPlayer()
     {
-        followingPlayer = false;
-        spriteAnimator.IsAnimating = false;
+        wantsToFollow = false;
+        if (follow != null)
+        {
+            follow.StopFollowing();
+        }
+        if (spriteAnimator != null)
+        {
+            spriteAnimator.SetMoving(false);
+        }
     }
 
     /// <summary>

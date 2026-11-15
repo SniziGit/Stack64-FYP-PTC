@@ -9,10 +9,8 @@ using System.Collections;
 /// LevelManager is a singleton class that manages level-specific settings including timer duration, UI references, storyline configuration, and NPC registration.
 /// <para>Level-specific fields are configured here and read by GameManager during runtime.</para>
 /// </summary>
-public class LevelManager : MonoBehaviour
+public class LevelManager : Singleton<LevelManager>
 {
-    public static LevelManager Instance { get; private set; }
-
     [Header("Timer Settings")]
     [Tooltip("Total time in minutes")]
     [SerializeField] private float totalMinutes = 10f;
@@ -52,18 +50,12 @@ public class LevelManager : MonoBehaviour
     public NPCStorylineController[] NPCControllers => npcControllers;
     public bool IsLevelConcluded => isLevelConcluded;
 
-    private void Awake()
-    {
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-        Instance = this;
-    }
-
     private void Start()
     {
+        // Reset per-level flags for this level
+        GameStateTracker.Instance?.ClearFlags();
+        BoolTracker.Instance?.ResetLocalFlags();
+
         // Subscribe to GameManager events
         if (GameManager.Instance != null)
         {
@@ -72,8 +64,10 @@ public class LevelManager : MonoBehaviour
         }
     }
 
-    private void OnDestroy()
+    protected override void OnDestroy()
     {
+        base.OnDestroy();
+
         // Unsubscribe from GameManager events
         if (GameManager.Instance != null)
         {
@@ -135,7 +129,7 @@ public class LevelManager : MonoBehaviour
     private IEnumerator ConcludeLevelCoroutine()
     {
         // 1. Stop all active minigames
-        StopAllActiveMinigames();
+        LevelCleanup.StopAllMinigames();
 
         // 2. Disable player input
         Player player = FindAnyObjectByType<Player>();
@@ -144,64 +138,20 @@ public class LevelManager : MonoBehaviour
             player.DisableMovement();
         }
 
-        // 3. Stop NPCs from following player
-        NPCFollow[] allFollowers = FindObjectsByType<NPCFollow>(FindObjectsSortMode.None);
-        foreach (var follower in allFollowers)
-        {
-            follower.StopFollowing();
-        }
-
-        // 4. Stop all NPCs from following (NPC.cs)
-        NPC[] allNPCs = FindObjectsByType<NPC>(FindObjectsSortMode.None);
-        foreach (var npc in allNPCs)
-        {
-            npc.StopFollowingPlayer();
-        }
+        // 3-4. Stop all NPCs from following (NPCFollow + NPC)
+        LevelCleanup.StopAllFollowers();
 
         // 5. Stop all patrolling NPCs
-        StopAllPatrollingNPCs();
+        LevelCleanup.StopAllPatrols();
 
         // 6. Make all characters get off seats
-        if (benches != null && benches.Length > 0)
-        {
-            foreach (var bench in benches)
-            {
-                if (bench != null)
-                {
-                    // Stand up all seated characters
-                    for (int i = 0; i < bench.TotalSeats; i++)
-                    {
-                        bench.StandUp(i);
-                    }
-                }
-            }
-        }
+        LevelCleanup.StandUpAll(benches);
 
-        // 7. Stop active dialogues
-        if (StorylineManager.Instance != null)
-        {
-            // Disable all NPC storyline controllers
-            var controllers = StorylineManager.Instance.GetAllNPCControllers();
-            foreach (var controller in controllers)
-            {
-                if (controller != null)
-                {
-                    controller.enabled = false;
-                }
-            }
-        }
+        // 7. Stop active dialogues / NPC storylines
+        LevelCleanup.DisableAllStorylines();
 
         // 8. Disable SeatTrigger interactions (disable bench scripts)
-        if (benches != null && benches.Length > 0)
-        {
-            foreach (var bench in benches)
-            {
-                if (bench != null)
-                {
-                    bench.enabled = false;
-                }
-            }
-        }
+        LevelCleanup.DisableBenches(benches);
 
         // 9. Show UI message
         if (endLevelMessage != null)
@@ -232,39 +182,6 @@ public class LevelManager : MonoBehaviour
         {
             yield return new WaitForSeconds(3f);
             endLevelMessage.SetActive(false);
-        }
-    }
-
-    private void StopAllActiveMinigames()
-    {
-        // Find all active minigames and force them to end
-        MiniGameBase[] allMinigames = FindObjectsByType<MiniGameBase>(FindObjectsSortMode.None);
-        foreach (var minigame in allMinigames)
-        {
-            if (minigame != null)
-            {
-                // Force end the minigame (this will restore game state)
-                minigame.SendMessage("EndMinigame", SendMessageOptions.DontRequireReceiver);
-                Debug.Log($"Stopped minigame: {minigame.name}");
-            }
-        }
-    }
-
-    private void StopAllPatrollingNPCs()
-    {
-        // Find all WaypointPatrol components and stop them
-        WaypointPatrol[] allPatrols = FindObjectsByType<WaypointPatrol>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        foreach (var patrol in allPatrols)
-        {
-            if (patrol != null)
-            {
-                // Check if the patrol is actually patrolling before stopping
-                if (patrol.IsPatrolling)
-                {
-                    patrol.StopPatrol();
-                    Debug.Log($"Stopped patrol for: {patrol.name}");
-                }
-            }
         }
     }
 

@@ -12,8 +12,6 @@ public class Player : MonoBehaviour
 {
     private NavMeshAgent agent;
     private SpriteAnimator spriteAnimator;
-    private SpriteTo3D spriteTo3D;
-    private bool isWalking;
 
     [Header("Movement Settings")]
     [SerializeField] private Joystick joystick;
@@ -60,70 +58,90 @@ public class Player : MonoBehaviour
         // Configure NavMeshAgent
         agent.updateRotation = false;
 
-        // Configure SpriteAnimator target
+        // Configure SpriteAnimator target (it also resolves SpriteTo3D for walk materials)
         if (spriteAnimator != null && characterSprite != null)
         {
             spriteAnimator.SetTargetSprite(characterSprite);
-            spriteTo3D = characterSprite.GetComponent<SpriteTo3D>();
         }
     }
 
     private void Update()
     {
-        if (DialogueGraphRunner.AnyDialogueRunning || !canMove || !agent.enabled || !agent.isOnNavMesh || externalControl)
+        // Movement is blocked by dialogue, permissions (canMove), minigame
+        // control (externalControl), or an unavailable agent.
+        // NOTE: do NOT call DisableMovement()/EnableMovement() here — those
+        // force-set the flags and would latch the blocked state permanently.
+        bool inputBlocked = DialogueGraphRunner.AnyDialogueRunning
+            || !canMove
+            || !agent.enabled
+            || !agent.isOnNavMesh
+            || externalControl;
+
+        if (externalControl)
+        {
+            // An external system (minigame, cutscene director) owns the
+            // NavMeshAgent — do NOT ResetPath or it will fight their
+            // SetDestination calls every frame.
+            SetJoystickVisible(false);
+        }
+        else if (inputBlocked)
         {
             agent.ResetPath();
-            DisableMovement();
+            SetJoystickVisible(false);
         }
         else
         {
-            EnableMovement();
+            SetJoystickVisible(true);
         }
 
-        // Get joystick input
-        Vector2 joystickInput = Vector2.zero;
-        if (joystick != null)
+        // Get joystick input and move — skipped entirely while blocked or
+        // under external control, otherwise the else-branch ResetPath below
+        // would wipe paths set by minigames/cutscenes every frame.
+        if (!inputBlocked)
         {
-            joystickInput = joystick.Direction;
+            Vector2 joystickInput = joystick.Direction;
+
+            // Move based on joystick input
+            if (joystickInput.magnitude > 0.1f)
+            {
+                // Get camera forward direction (flattened to XZ plane)
+                Vector3 cameraForward = Camera.main.transform.forward;
+                cameraForward.y = 0f;
+                cameraForward.Normalize();
+
+                // Get camera right direction (flattened to XZ plane)
+                Vector3 cameraRight = Camera.main.transform.right;
+                cameraRight.y = 0f;
+                cameraRight.Normalize();
+
+                // Transform joystick input to world space based on camera orientation
+                Vector3 moveDirection = (cameraForward * joystickInput.y + cameraRight * joystickInput.x).normalized;
+                Vector3 targetPosition = transform.position + moveDirection * 1f;
+
+                // Use NavMesh to move towards direction
+                agent.SetDestination(targetPosition);
+            }
+            else
+            {
+                agent.ResetPath();
+            }
         }
 
-        // Move based on joystick input
-        if (joystickInput.magnitude > 0.1f)
-        {
-            // Get camera forward direction (flattened to XZ plane)
-            Vector3 cameraForward = Camera.main.transform.forward;
-            cameraForward.y = 0f;
-            cameraForward.Normalize();
-
-            // Get camera right direction (flattened to XZ plane)
-            Vector3 cameraRight = Camera.main.transform.right;
-            cameraRight.y = 0f;
-            cameraRight.Normalize();
-
-            // Transform joystick input to world space based on camera orientation
-            Vector3 moveDirection = (cameraForward * joystickInput.y + cameraRight * joystickInput.x).normalized;
-            Vector3 targetPosition = transform.position + moveDirection * 1f;
-
-            // Use NavMesh to move towards direction
-            agent.SetDestination(targetPosition);
-        }
-        else
-        {
-            agent.ResetPath();
-        }
-
-        // Update sprite animation and materials based on movement state
+        // Update sprite animation and walk/idle materials based on movement state
         if (spriteAnimator != null)
         {
-            spriteAnimator.IsAnimating = agent.enabled && agent.velocity.magnitude > 0.1f;
+            spriteAnimator.SetMovingFromAgent(agent);
         }
+    }
 
-        bool moving = agent.enabled && agent.velocity.magnitude > 0.1f;
-        if (moving != isWalking)
+    /// <summary>
+    /// Shows or hides the joystick without touching movement flags
+    /// </summary>
+    private void SetJoystickVisible(bool visible)
+    {
+        if (joystick != null && joystick.gameObject.activeSelf != visible)
         {
-            isWalking = moving;
-            if (spriteTo3D != null)
-                spriteTo3D.SetWalkMaterials(moving);
+            joystick.gameObject.SetActive(visible);
         }
     }
 
@@ -134,7 +152,7 @@ public class Player : MonoBehaviour
     {
         canMove = true;
         externalControl = false;
-        joystick.enabled = true;
+        joystick.gameObject.SetActive(true);
         Debug.Log("Player movement force-enabled");
     }
 
@@ -145,7 +163,9 @@ public class Player : MonoBehaviour
     {
         canMove = false;
         externalControl = true;
-        joystick.enabled = false;
+        if (agent != null)
+            agent.ResetPath();
+        joystick.gameObject.SetActive(false);
         Debug.Log("Player movement force-disabled");
     }
 }

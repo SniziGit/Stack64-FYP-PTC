@@ -7,9 +7,9 @@ namespace Storyline
     /// Tracks overall game state including minigame results, endings, and unlocked POVs
     /// Singleton for easy access across scenes
     /// </summary>
-    public class GameStateTracker : MonoBehaviour
+    public class GameStateTracker : Singleton<GameStateTracker>
     {
-        public static GameStateTracker Instance { get; private set; }
+        protected override bool PersistAcrossScenes => true;
 
         [Header("Ending Configuration")]
         [SerializeField] private string goodEndingScene;
@@ -21,27 +21,25 @@ namespace Storyline
 
         // Runtime data
         private Dictionary<string, MinigameResult> minigameResults;
+        private Dictionary<string, bool> levelFlags;
         private List<POVType> unlockedPOVs;
         private EndingType finalEnding;
 
-        private void Awake()
+        protected override void Awake()
         {
-            // Singleton pattern
-            if (Instance == null)
-            {
-                Instance = this;
-                DontDestroyOnLoad(gameObject);
-                Initialize();
-            }
-            else
-            {
-                Destroy(gameObject);
-            }
+            base.Awake();
+
+            // Destroyed as a duplicate instance
+            if (Instance != this)
+                return;
+
+            Initialize();
         }
 
         private void Initialize()
         {
             minigameResults = new Dictionary<string, MinigameResult>();
+            levelFlags = new Dictionary<string, bool>();
             unlockedPOVs = new List<POVType>();
             finalEnding = EndingType.Neutral;
 
@@ -258,6 +256,40 @@ namespace Storyline
 
         #endregion
 
+        #region Level Flags
+
+        /// <summary>
+        /// Set a named per-level flag (e.g. "BusStation_stoppedBoys").
+        /// Flags are cleared by LevelManager at each level start.
+        /// </summary>
+        public void SetFlag(string name, bool value)
+        {
+            if (!string.IsNullOrEmpty(name))
+            {
+                levelFlags[name] = value;
+            }
+        }
+
+        /// <summary>
+        /// Get a named per-level flag. Returns false if never set.
+        /// </summary>
+        public bool GetFlag(string name)
+        {
+            return !string.IsNullOrEmpty(name)
+                && levelFlags.TryGetValue(name, out bool value)
+                && value;
+        }
+
+        /// <summary>
+        /// Clear all per-level flags. Called by LevelManager on level start.
+        /// </summary>
+        public void ClearFlags()
+        {
+            levelFlags?.Clear();
+        }
+
+        #endregion
+
         #region Save/Load
 
         /// <summary>
@@ -266,6 +298,7 @@ namespace Storyline
         public void ResetGameState()
         {
             minigameResults.Clear();
+            levelFlags?.Clear();
             unlockedPOVs.Clear();
             finalEnding = EndingType.Neutral;
             UnlockPOV(POVType.Player);

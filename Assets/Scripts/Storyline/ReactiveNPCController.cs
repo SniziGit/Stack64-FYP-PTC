@@ -97,31 +97,16 @@ namespace Storyline
             dialogueText.text = text;
 
             // Fade in
-            yield return StartCoroutine(FadeCanvas(0f, 1f));
+            yield return CoroutineUtils.FadeCanvasGroup(dialogueCanvasGroup, 0f, 1f, 1f / dialogueFadeSpeed);
 
             // Display for duration
             yield return new WaitForSeconds(dialogueDisplayTime);
 
             // Fade out
-            yield return StartCoroutine(FadeCanvas(1f, 0f));
+            yield return CoroutineUtils.FadeCanvasGroup(dialogueCanvasGroup, 1f, 0f, 1f / dialogueFadeSpeed);
 
             dialogueCanvas.SetActive(false);
             canShowDialogue = true;
-        }
-
-        private IEnumerator FadeCanvas(float from, float to)
-        {
-            if (dialogueCanvasGroup == null)
-                yield break;
-
-            float elapsedTime = 0f;
-            while (elapsedTime < 1f / dialogueFadeSpeed)
-            {
-                elapsedTime += Time.deltaTime;
-                dialogueCanvasGroup.alpha = Mathf.Lerp(from, to, elapsedTime * dialogueFadeSpeed);
-                yield return null;
-            }
-            dialogueCanvasGroup.alpha = to;
         }
 
         private void UpdateDialoguePosition()

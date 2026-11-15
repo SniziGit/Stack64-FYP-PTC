@@ -627,24 +627,20 @@ namespace TypewriterDialoguePackage.VisualEditor
                 Refresh();
             });
             extensionContainer.Add(worldSpaceToggle);
-
-            if (node.displayInWorldSpace)
-            {
-                var speakerTransformField = new ObjectField("Speaker Transform")
-                {
-                    objectType = typeof(Transform),
-                    value = node.speakerTransform
-                };
-                speakerTransformField.RegisterValueChangedCallback(evt =>
-                {
-                    node.speakerTransform = (Transform)evt.newValue;
-                });
-                extensionContainer.Add(speakerTransformField);
-            }
         }
 
         private void CreateChoiceNodeContent(ChoiceNode node)
         {
+            var speakerField = new TextField("Speaker Name")
+            {
+                value = node.speakerName
+            };
+            speakerField.RegisterValueChangedCallback(evt =>
+            {
+                node.speakerName = evt.newValue;
+            });
+            extensionContainer.Add(speakerField);
+
             var choicesContainer = new VisualElement();
             choicesContainer.style.flexDirection = FlexDirection.Column;
 
@@ -753,20 +749,6 @@ namespace TypewriterDialoguePackage.VisualEditor
                 Refresh();
             });
             extensionContainer.Add(worldSpaceToggle);
-
-            if (node.displayInWorldSpace)
-            {
-                var speakerTransformField = new ObjectField("Speaker Transform")
-                {
-                    objectType = typeof(Transform),
-                    value = node.speakerTransform
-                };
-                speakerTransformField.RegisterValueChangedCallback(evt =>
-                {
-                    node.speakerTransform = (Transform)evt.newValue;
-                });
-                extensionContainer.Add(speakerTransformField);
-            }
         }
 
         private void CreateConditionNodeContent(ConditionNode node)

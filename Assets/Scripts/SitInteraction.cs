@@ -1,6 +1,5 @@
 
 using UnityEngine;
-using UnityEngine.AI;
 using System.Collections;
 using UnityEngine.InputSystem;
 
@@ -43,23 +42,6 @@ public class SitInteraction : MonoBehaviour
     // Animation coroutines
     private Coroutine[] sitAnimationCoroutines;
     private Coroutine[] standAnimationCoroutines;
-
-    // Rigidbody information
-    private Rigidbody[] occupantRigidbodies;
-    private bool[] originalIsKinematic;
-    private bool[] originalUseGravity;
-    private Vector3[] originalVelocity;
-    private Vector3[] originalAngularVelocity;
-
-    // NavMeshAgent information
-    private NavMeshAgent[] occupantNavAgents;
-    private bool[] originalAgentUpdatePosition;
-    private bool[] originalAgentUpdateRotation;
-    private bool[] originalAgentIsStopped;
-
-    // Movement information
-    private bool[] originalPlayerCanMove;
-    private bool[] originalNpcEnabled;
 
     public int TotalSeats =>
         seatPositions != null ? seatPositions.Length : 0;
@@ -121,20 +103,6 @@ public class SitInteraction : MonoBehaviour
 
         sitAnimationCoroutines = new Coroutine[seatCount];
         standAnimationCoroutines = new Coroutine[seatCount];
-
-        occupantRigidbodies = new Rigidbody[seatCount];
-        originalIsKinematic = new bool[seatCount];
-        originalUseGravity = new bool[seatCount];
-        originalVelocity = new Vector3[seatCount];
-        originalAngularVelocity = new Vector3[seatCount];
-
-        occupantNavAgents = new NavMeshAgent[seatCount];
-        originalAgentUpdatePosition = new bool[seatCount];
-        originalAgentUpdateRotation = new bool[seatCount];
-        originalAgentIsStopped = new bool[seatCount];
-
-        originalPlayerCanMove = new bool[seatCount];
-        originalNpcEnabled = new bool[seatCount];
     }
 
     private void Update()
@@ -281,7 +249,7 @@ public class SitInteraction : MonoBehaviour
         }
 
         // Disable movement and physics
-        DisableCharacterMovement(character, seatIndex);
+        MovementLock.GetOrAdd(character).Lock();
 
         // Start sitting animation
         sitAnimationCoroutines[seatIndex] =
@@ -298,28 +266,61 @@ public class SitInteraction : MonoBehaviour
         GameObject character,
         int seatIndex)
     {
-        Vector3 startPosition = character.transform.position;
+        Debug.Log("Sitting animation started!");
 
         Transform seat = seatPositions[seatIndex];
-
         Vector3 targetPosition =
             seat.position + Vector3.up * seatHeightOffset;
 
+        yield return HopArcRoutine(
+            character,
+            targetPosition,
+            null,
+            sitAnimationDuration,
+            () =>
+            {
+                // Change to sitting sprite (ScriptableObject takes priority)
+                Sprite sitSprite = sittingState != null && sittingState.sprite != null
+                    ? sittingState.sprite
+                    : sittingSprite;
+
+                if (occupantSpriteRenderers[seatIndex] != null &&
+                    sitSprite != null)
+                {
+                    occupantSpriteRenderers[seatIndex].sprite =
+                        sitSprite;
+                }
+
+                sitAnimationCoroutines[seatIndex] = null;
+
+                Debug.Log("Character successfully sat on bench!");
+            }
+        );
+    }
+
+    /// <summary>
+    /// Shared hop animation: smoothly lerps to a target position with a
+    /// parabolic arc, optionally slerping rotation, then invokes onComplete.
+    /// </summary>
+    private IEnumerator HopArcRoutine(
+        GameObject character,
+        Vector3 targetPosition,
+        Quaternion? targetRotation,
+        float duration,
+        System.Action onComplete)
+    {
+        Vector3 startPosition = character.transform.position;
+        Quaternion startRotation = character.transform.rotation;
         float elapsedTime = 0f;
 
-        Debug.Log("Sitting animation started!");
-
-        while (elapsedTime < sitAnimationDuration)
+        while (elapsedTime < duration)
         {
             elapsedTime += Time.deltaTime;
 
-            float t = Mathf.Clamp01(
-                elapsedTime / sitAnimationDuration
-            );
-
+            float t = Mathf.Clamp01(elapsedTime / duration);
             float smoothT = Mathf.SmoothStep(0f, 1f, t);
 
-            // Move towards seat
+            // Move towards target
             Vector3 currentPosition = Vector3.Lerp(
                 startPosition,
                 targetPosition,
@@ -334,27 +335,27 @@ public class SitInteraction : MonoBehaviour
 
             character.transform.position = currentPosition;
 
+            // Restore facing direction if a target rotation was given
+            if (targetRotation.HasValue)
+            {
+                character.transform.rotation = Quaternion.Slerp(
+                    startRotation,
+                    targetRotation.Value,
+                    smoothT
+                );
+            }
+
             yield return null;
         }
 
-        // Ensure exact landing position
+        // Ensure exact landing position and rotation
         character.transform.position = targetPosition;
-
-        // Change to sitting sprite (ScriptableObject takes priority)
-        Sprite sitSprite = sittingState != null && sittingState.sprite != null
-            ? sittingState.sprite
-            : sittingSprite;
-
-        if (occupantSpriteRenderers[seatIndex] != null &&
-            sitSprite != null)
+        if (targetRotation.HasValue)
         {
-            occupantSpriteRenderers[seatIndex].sprite =
-                sitSprite;
+            character.transform.rotation = targetRotation.Value;
         }
 
-        sitAnimationCoroutines[seatIndex] = null;
-
-        Debug.Log("Character successfully sat on bench!");
+        onComplete?.Invoke();
     }
 
     // ==================================================
@@ -393,216 +394,37 @@ public class SitInteraction : MonoBehaviour
         GameObject character,
         int seatIndex)
     {
-        Vector3 startPosition = character.transform.position;
-
-        // Return to original position
-        Vector3 targetPosition = originalPositions[seatIndex];
-
-        Quaternion startRotation = character.transform.rotation;
-        Quaternion targetRotation = originalRotations[seatIndex];
-
-        float elapsedTime = 0f;
-
-        while (elapsedTime < standAnimationDuration)
-        {
-            elapsedTime += Time.deltaTime;
-
-            float t = Mathf.Clamp01(
-                elapsedTime / standAnimationDuration
-            );
-
-            float smoothT = Mathf.SmoothStep(0f, 1f, t);
-
-            // Move back to original position
-            Vector3 currentPosition = Vector3.Lerp(
-                startPosition,
-                targetPosition,
-                smoothT
-            );
-
-            // Add hop arc
-            float hopOffset =
-                Mathf.Sin(t * Mathf.PI) * hopHeight;
-
-            currentPosition.y += hopOffset;
-
-            character.transform.position = currentPosition;
-
-            // Restore original facing direction
-            character.transform.rotation = Quaternion.Slerp(
-                startRotation,
-                targetRotation,
-                smoothT
-            );
-
-            yield return null;
-        }
-
-        // Ensure exact final position and rotation
-        character.transform.position = targetPosition;
-        character.transform.rotation = targetRotation;
-
-        // Change back to standing sprite (ScriptableObject takes priority)
-        Sprite standSprite = standingState != null && standingState.sprite != null
-            ? standingState.sprite
-            : standingSprite;
-
-        if (occupantSpriteRenderers[seatIndex] != null &&
-            standSprite != null)
-        {
-            occupantSpriteRenderers[seatIndex].sprite =
-                standSprite;
-        }
-
-        // Restore physics and movement AFTER landing
-        EnableCharacterMovement(character, seatIndex);
-
-        // Clear seat information
-        currentOccupants[seatIndex] = null;
-        occupantSpriteRenderers[seatIndex] = null;
-        occupantRigidbodies[seatIndex] = null;
-        occupantNavAgents[seatIndex] = null;
-
-        occupiedSeats[seatIndex] = false;
-
-        standAnimationCoroutines[seatIndex] = null;
-    }
-
-    // ==================================================
-    // DISABLE MOVEMENT AND PHYSICS
-    // ==================================================
-
-    private void DisableCharacterMovement(
-        GameObject character,
-        int seatIndex)
-    {
-        // Disable player movement
-        Player player = character.GetComponent<Player>();
-
-        if (player != null)
-        {
-            originalPlayerCanMove[seatIndex] = player.canMove;
-            player.canMove = false;
-        }
-
-        // Disable NPC movement
-        NPCFollow npcFollow = character.GetComponent<NPCFollow>();
-
-        if (npcFollow != null)
-        {
-            originalNpcEnabled[seatIndex] = npcFollow.enabled;
-            npcFollow.enabled = false;
-        }
-
-        // Disable Rigidbody physics
-        Rigidbody rb = character.GetComponent<Rigidbody>();
-
-        if (rb != null)
-        {
-            occupantRigidbodies[seatIndex] = rb;
-
-            originalIsKinematic[seatIndex] = rb.isKinematic;
-            originalUseGravity[seatIndex] = rb.useGravity;
-
-            originalVelocity[seatIndex] = rb.linearVelocity;
-            originalAngularVelocity[seatIndex] = rb.angularVelocity;
-
-            rb.useGravity = false;
-            rb.isKinematic = true;
-
-            rb.linearVelocity = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
-        }
-
-        // Disable NavMeshAgent movement
-        NavMeshAgent navAgent =
-            character.GetComponent<NavMeshAgent>();
-
-        if (navAgent != null)
-        {
-            occupantNavAgents[seatIndex] = navAgent;
-
-            originalAgentUpdatePosition[seatIndex] =
-                navAgent.updatePosition;
-
-            originalAgentUpdateRotation[seatIndex] =
-                navAgent.updateRotation;
-
-            originalAgentIsStopped[seatIndex] =
-                navAgent.isStopped;
-
-            navAgent.isStopped = true;
-            navAgent.ResetPath();
-
-            navAgent.updatePosition = false;
-            navAgent.updateRotation = false;
-        }
-    }
-
-    // ==================================================
-    // RESTORE MOVEMENT AND PHYSICS
-    // ==================================================
-
-    private void EnableCharacterMovement(
-        GameObject character,
-        int seatIndex)
-    {
-        // Restore player movement
-        Player player = character.GetComponent<Player>();
-
-        if (player != null)
-        {
-            player.canMove = originalPlayerCanMove[seatIndex];
-        }
-
-        // Restore NPC movement
-        NPCFollow npcFollow = character.GetComponent<NPCFollow>();
-
-        if (npcFollow != null)
-        {
-            npcFollow.enabled = originalNpcEnabled[seatIndex];
-        }
-
-        // Restore NavMeshAgent
-        NavMeshAgent navAgent = occupantNavAgents[seatIndex];
-
-        if (navAgent != null &&
-            navAgent.enabled &&
-            navAgent.isOnNavMesh)
-        {
-            // Synchronize agent with character position
-            navAgent.Warp(character.transform.position);
-
-            navAgent.updatePosition =
-                originalAgentUpdatePosition[seatIndex];
-
-            navAgent.updateRotation =
-                originalAgentUpdateRotation[seatIndex];
-
-            navAgent.isStopped =
-                originalAgentIsStopped[seatIndex];
-        }
-
-        // Restore Rigidbody
-        Rigidbody rb = occupantRigidbodies[seatIndex];
-
-        if (rb != null)
-        {
-            rb.useGravity = originalUseGravity[seatIndex];
-            rb.isKinematic = originalIsKinematic[seatIndex];
-
-            // Restore previous velocity if physics is active
-            if (!rb.isKinematic)
+        yield return HopArcRoutine(
+            character,
+            originalPositions[seatIndex],
+            originalRotations[seatIndex],
+            standAnimationDuration,
+            () =>
             {
-                rb.linearVelocity = originalVelocity[seatIndex];
-                rb.angularVelocity = originalAngularVelocity[seatIndex];
+                // Change back to standing sprite (ScriptableObject takes priority)
+                Sprite standSprite = standingState != null && standingState.sprite != null
+                    ? standingState.sprite
+                    : standingSprite;
+
+                if (occupantSpriteRenderers[seatIndex] != null &&
+                    standSprite != null)
+                {
+                    occupantSpriteRenderers[seatIndex].sprite =
+                        standSprite;
+                }
+
+                // Restore physics and movement AFTER landing
+                character.GetComponent<MovementLock>()?.Unlock();
+
+                // Clear seat information
+                currentOccupants[seatIndex] = null;
+                occupantSpriteRenderers[seatIndex] = null;
+
+                occupiedSeats[seatIndex] = false;
+
+                standAnimationCoroutines[seatIndex] = null;
             }
-            else
-            {
-                rb.linearVelocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
-            }
-        }
+        );
     }
+
 }
-        

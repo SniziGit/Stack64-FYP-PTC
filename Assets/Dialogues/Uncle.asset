@@ -25,6 +25,9 @@ MonoBehaviour:
   functionNames:
   - StartFollowing
   buttonInputNames: []
+  speakerNames:
+  - Xin Min
+  - Ah Hock
   references:
     version: 2
     RefIds:
@@ -52,7 +55,6 @@ MonoBehaviour:
         autoAdvanceDelay: 1.5
         enableTypewriterEffect: 1
         displayInWorldSpace: 1
-        speakerTransform: {fileID: 0}
     - rid: 8375727301917933637
       type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
       data:
@@ -69,13 +71,12 @@ MonoBehaviour:
         autoAdvanceDelay: 1.5
         enableTypewriterEffect: 1
         displayInWorldSpace: 1
-        speakerTransform: {fileID: 0}
     - rid: 8375727301917933638
       type: {class: ChoiceNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
       data:
         nodeGuid: ccda6967-7d28-47bd-b1f2-c4c84215b181
         nodeName: Choice
-        nodePosition: {x: 1811, y: 629}
+        nodePosition: {x: 1710, y: 607}
         connectedNodeGuids: []
         choices:
         - choiceText: Help him to a seat.
@@ -88,8 +89,8 @@ MonoBehaviour:
           conditionValue: 
           requireCondition: 0
           connectedNodeGuid: ccf95e64-6adf-4863-a890-dcf3bc1579ef
+        speakerName: Xin Min
         displayInWorldSpace: 1
-        speakerTransform: {fileID: 0}
     - rid: 8375727301917933639
       type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
       data:

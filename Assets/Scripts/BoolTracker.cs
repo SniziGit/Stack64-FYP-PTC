@@ -1,22 +1,70 @@
 using UnityEngine;
+using Storyline;
+using System.Collections.Generic;
 
-public class BoolTracker : MonoBehaviour
+/// <summary>
+/// Per-level boolean flags (e.g. BusStation_stoppedBoys).
+/// Facade over GameStateTracker's flag store so existing call sites
+/// (BoolTracker.Instance.BusStation_* and serialized references) keep working.
+/// Falls back to a local store only when GameStateTracker doesn't exist
+/// (e.g. test scenes without GameManager).
+/// LevelManager clears these flags at each level start.
+/// </summary>
+public class BoolTracker : Singleton<BoolTracker>
 {
-    public static BoolTracker Instance { get; private set; }
+    // Fallback store for scenes without GameStateTracker
+    private readonly Dictionary<string, bool> localFlags = new Dictionary<string, bool>();
 
-    private void Awake()
+    public bool BusStation_helpedElderly
     {
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-
-        Instance = this;
+        get => GetFlag(nameof(BusStation_helpedElderly));
+        set => SetFlag(nameof(BusStation_helpedElderly), value);
     }
 
-    public bool BusStation_helpedElderly = false;
-    public bool BusStation_stoppedBoys = false;
-    public bool BusStation_elderlySatOnLeftSeats = false;
-    public bool BusStation_elderlySatOnRightSeats = false;
+    public bool BusStation_stoppedBoys
+    {
+        get => GetFlag(nameof(BusStation_stoppedBoys));
+        set => SetFlag(nameof(BusStation_stoppedBoys), value);
+    }
+
+    public bool BusStation_elderlySatOnLeftSeats
+    {
+        get => GetFlag(nameof(BusStation_elderlySatOnLeftSeats));
+        set => SetFlag(nameof(BusStation_elderlySatOnLeftSeats), value);
+    }
+
+    public bool BusStation_elderlySatOnRightSeats
+    {
+        get => GetFlag(nameof(BusStation_elderlySatOnRightSeats));
+        set => SetFlag(nameof(BusStation_elderlySatOnRightSeats), value);
+    }
+
+    private bool GetFlag(string name)
+    {
+        if (GameStateTracker.Instance != null)
+            return GameStateTracker.Instance.GetFlag(name);
+
+        return localFlags.TryGetValue(name, out bool value) && value;
+    }
+
+    private void SetFlag(string name, bool value)
+    {
+        if (GameStateTracker.Instance != null)
+        {
+            GameStateTracker.Instance.SetFlag(name, value);
+        }
+        else
+        {
+            localFlags[name] = value;
+        }
+    }
+
+    /// <summary>
+    /// Clears the local fallback flags. Shared flags are cleared via
+    /// GameStateTracker.ClearFlags() (called by LevelManager).
+    /// </summary>
+    public void ResetLocalFlags()
+    {
+        localFlags.Clear();
+    }
 }

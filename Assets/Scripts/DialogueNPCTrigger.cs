@@ -1,13 +1,12 @@
 using UnityEngine;
 using TypewriterDialoguePackage.VisualEditor;
 
-public class DialogueNPCTrigger : MonoBehaviour
+public class DialogueNPCTrigger : PlayerProximityTrigger
 {
     [Header("References")]
     [SerializeField] private DialogueGraphRunner dialogueRunner;
     [SerializeField] private DialogueGraph dialogueGraph;
     [SerializeField] private GameObject interactionPopup;
-    [SerializeField] private Player player;
 
     [SerializeField]
     private Vector3 interactionPopupOffset = new Vector3(0f, 2f, 0f);
@@ -15,9 +14,9 @@ public class DialogueNPCTrigger : MonoBehaviour
     [Header("Settings")]
     [SerializeField] private KeyCode interactionKey = KeyCode.Space;
 
-    private bool playerInRange;
     private bool isDialogueActive;
     private bool waitForKeyRelease;
+    private bool canMoveBeforeDialogue;
 
     private void Start()
     {
@@ -61,63 +60,34 @@ public class DialogueNPCTrigger : MonoBehaviour
         if (interactionPopup == null || !playerInRange)
             return;
 
-        // Follow the NPC's position with the configured offset
+        if (isDialogueActive || DialogueGraphRunner.AnyDialogueRunning)
+        {
+            interactionPopup.SetActive(false);
+            return;
+        }
+
+        ShowInteractionPopup();
+    }
+
+    private void ShowInteractionPopup()
+    {
+        if (interactionPopup == null || isDialogueActive || DialogueGraphRunner.AnyDialogueRunning)
+            return;
+
         interactionPopup.transform.position =
             transform.position + interactionPopupOffset;
+        interactionPopup.SetActive(true);
     }
 
-    private void OnTriggerEnter(Collider other)
+    protected override void OnPlayerEnterRange()
     {
-        if (other.CompareTag("Player"))
-        {
-            playerInRange = true;
-            if (player == null)
-                player = other.GetComponent<Player>();
-            if (interactionPopup != null)
-            {
-                interactionPopup.transform.position =
-                    transform.position + interactionPopupOffset;
-
-                interactionPopup.SetActive(true);
-            }
-        }
+        ShowInteractionPopup();
     }
 
-    private void OnTriggerExit(Collider other)
+    protected override void OnPlayerExitRange()
     {
-        if (other.CompareTag("Player"))
-        {
-            playerInRange = false;
-            if (interactionPopup != null)
-                interactionPopup.SetActive(false);
-        }
-    }
-
-    private void OnTriggerEnter2D(Collider2D collision)
-    {
-        if (collision.CompareTag("Player"))
-        {
-            playerInRange = true;
-            if (player == null)
-                player = collision.GetComponent<Player>();
-            if (interactionPopup != null)
-            {
-                interactionPopup.transform.position =
-                    transform.position + interactionPopupOffset;
-
-                interactionPopup.SetActive(true);
-            }
-        }
-    }
-
-    private void OnTriggerExit2D(Collider2D collision)
-    {
-        if (collision.CompareTag("Player"))
-        {
-            playerInRange = false;
-            if (interactionPopup != null)
-                interactionPopup.SetActive(false);
-        }
+        if (interactionPopup != null)
+            interactionPopup.SetActive(false);
     }
 
     private void OnDestroy()
@@ -132,7 +102,10 @@ public class DialogueNPCTrigger : MonoBehaviour
     private void OnDialogStart()
     {
         if (player != null)
+        {
+            canMoveBeforeDialogue = player.canMove;
             player.canMove = false;
+        }
         if (interactionPopup != null)
             interactionPopup.SetActive(false);
     }
@@ -140,8 +113,12 @@ public class DialogueNPCTrigger : MonoBehaviour
     private void OnDialogEnd()
     {
         isDialogueActive = false;
+        // Restore the movement permission the player had before the dialogue
+        // (a seated/locked player keeps canMove = false)
         if (player != null)
-            player.canMove = true;
+            player.canMove = canMoveBeforeDialogue;
+        if (playerInRange)
+            ShowInteractionPopup();
     }
 
 
