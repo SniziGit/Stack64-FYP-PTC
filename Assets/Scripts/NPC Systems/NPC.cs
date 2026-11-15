@@ -1,5 +1,6 @@
 using UnityEngine;
 
+
 /// <summary>
 /// NPC character facade that delegates follow movement to the unified
 /// NPCFollow component (direct transform mode, preserving legacy behavior).
