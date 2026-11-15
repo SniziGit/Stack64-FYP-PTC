@@ -6,26 +6,9 @@ using Storyline;
 /// GameManager is a singleton class that manages the overall game state, including the timer and storyline system initialization. Level-specific settings (NPCs, timer duration, storyline settings) are managed by LevelManager.
 /// <para>GameManager is a public get and a private set, values from it is read-only; accessible from other scripts and can only be modified by the GameManager itself.</para>
 /// </summary> 
-public class GameManager : MonoBehaviour
+public class GameManager : Singleton<GameManager>
 {
-    public static GameManager Instance { get; private set; }
-
-    private void Awake()
-    {
-        // 1. Check if an instance already exists
-        if (Instance != null && Instance != this)
-        {
-            // Destroy duplicate if one is already present
-            Destroy(gameObject);
-            return;
-        }
-
-        // 2. Set this as the single instance
-        Instance = this;
-
-        // 3. Optional: Persist across scene changes
-        DontDestroyOnLoad(gameObject);
-    }
+    protected override bool PersistAcrossScenes => true;
 
     [Header("Events")]
     [Tooltip("Triggered when timer reaches different time thresholds")]

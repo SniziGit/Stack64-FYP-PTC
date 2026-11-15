@@ -2,10 +2,14 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Makes an NPC follow a target using NavMeshAgent.
-/// Provides configurable follow/stop distances and speed control.
-/// Useful for companion NPCs or escort missions.
+/// Unified follow-target movement for NPCs using NavMeshAgent.
+/// Moves toward the target when beyond followDistance, stops inside
+/// stopDistance, and holds state in between (hysteresis).
+///
+/// Also drives the SpriteAnimator walk state automatically when present.
+/// Useful for companion NPCs, escort missions, and storyline followers.
 /// </summary>
+[RequireComponent(typeof(NavMeshAgent))]
 public class NPCFollow : MonoBehaviour
 {
     [Header("Follow Settings")]
@@ -15,7 +19,7 @@ public class NPCFollow : MonoBehaviour
     [Tooltip("Distance at which NPC starts following")]
     [SerializeField] private float followDistance = 2f;
 
-    [Tooltip("Distance at which NPC stops moving (closer than followDistance)")]
+    [Tooltip("Distance at which NPC stops moving")]
     [SerializeField] private float stopDistance = 1.5f;
 
     [Tooltip("Movement speed")]
@@ -24,6 +28,9 @@ public class NPCFollow : MonoBehaviour
     [Header("References")]
     [Tooltip("NavMeshAgent for navigation (auto-assigned if null)")]
     [SerializeField] private NavMeshAgent agent;
+
+    [Tooltip("SpriteAnimator for walk animation (auto-assigned if null)")]
+    [SerializeField] private SpriteAnimator spriteAnimator;
 
     // Internal state
     private bool isFollowing;
@@ -40,9 +47,12 @@ public class NPCFollow : MonoBehaviour
 
     private void Awake()
     {
-        // Auto-assign NavMeshAgent if not set
+        // Auto-assign components if not set
         if (agent == null)
             agent = GetComponent<NavMeshAgent>();
+
+        if (spriteAnimator == null)
+            spriteAnimator = GetComponent<SpriteAnimator>();
     }
 
     private void Start()
@@ -57,8 +67,8 @@ public class NPCFollow : MonoBehaviour
 
     private void Update()
     {
-        // Only update if actively following with valid target and agent
-        if (!isFollowing || target == null || agent == null)
+        // Only update if actively following with a valid, usable agent
+        if (!isFollowing || target == null || agent == null || !agent.enabled || !agent.isOnNavMesh)
             return;
 
         float distance = Vector3.Distance(transform.position, target.position);
@@ -74,6 +84,9 @@ public class NPCFollow : MonoBehaviour
         {
             agent.isStopped = true;
         }
+
+        if (spriteAnimator != null)
+            spriteAnimator.SetMovingFromAgent(agent);
     }
 
     /// <summary>
@@ -102,14 +115,19 @@ public class NPCFollow : MonoBehaviour
             agent.isStopped = true;
             agent.ResetPath();
         }
+
+        if (spriteAnimator != null)
+            spriteAnimator.SetMoving(false);
     }
 
     /// <summary>
-    /// Sets the distance at which NPC starts following
+    /// Sets follow and stop distances without touching NavMeshAgent.stoppingDistance.
+    /// Use when the agent's stopping distance is managed elsewhere.
     /// </summary>
-    public void SetFollowDistance(float distance)
+    public void SetFollowRange(float follow, float stop)
     {
-        followDistance = distance;
+        followDistance = follow;
+        stopDistance = stop;
     }
 
     /// <summary>
@@ -122,6 +140,18 @@ public class NPCFollow : MonoBehaviour
         if (agent != null)
         {
             agent.stoppingDistance = distance;
+        }
+    }
+
+    /// <summary>
+    /// Sets the movement speed
+    /// </summary>
+    public void SetMoveSpeed(float speed)
+    {
+        moveSpeed = speed;
+        if (agent != null)
+        {
+            agent.speed = speed;
         }
     }
 }

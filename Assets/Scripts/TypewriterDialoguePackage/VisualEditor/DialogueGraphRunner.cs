@@ -56,6 +56,13 @@ namespace TypewriterDialoguePackage.VisualEditor
             public Button button;
         }
 
+        [Serializable]
+        public class SpeakerTransformBinding
+        {
+            public string speakerName;
+            public Transform speakerTransform;
+        }
+
         [Header("Dialogue Graph")]
         [SerializeField] private DialogueGraph[] dialogueGraphs = new DialogueGraph[0];
         [SerializeField] private int activeGraphIndex = 0;
@@ -82,6 +89,7 @@ namespace TypewriterDialoguePackage.VisualEditor
         [SerializeField] private List<VariableOverride> variableOverrides = new List<VariableOverride>();
         [SerializeField] private List<FunctionBinding> functionBindings = new List<FunctionBinding>();
         [SerializeField] private List<ButtonBinding> buttonBindings = new List<ButtonBinding>();
+        [SerializeField] private List<SpeakerTransformBinding> speakerTransformBindings = new List<SpeakerTransformBinding>();
 
         // Runtime state
         private DialogueContext context;
@@ -141,11 +149,13 @@ namespace TypewriterDialoguePackage.VisualEditor
             if (variableOverrides == null) variableOverrides = new List<VariableOverride>();
             if (functionBindings == null) functionBindings = new List<FunctionBinding>();
             if (buttonBindings == null) buttonBindings = new List<ButtonBinding>();
+            if (speakerTransformBindings == null) speakerTransformBindings = new List<SpeakerTransformBinding>();
 
             // Collect all variable names from all graphs
             HashSet<string> variableNames = new HashSet<string>();
             HashSet<string> functionNames = new HashSet<string>();
             HashSet<string> buttonInputNames = new HashSet<string>();
+            HashSet<string> speakerNames = new HashSet<string>();
 
             foreach (DialogueGraph graph in dialogueGraphs)
             {
@@ -174,6 +184,14 @@ namespace TypewriterDialoguePackage.VisualEditor
                             buttonInputNames.Add(buttonInputName);
                         }
                     }
+
+                    foreach (string speakerName in graph.SpeakerNames)
+                    {
+                        if (!string.IsNullOrWhiteSpace(speakerName))
+                        {
+                            speakerNames.Add(speakerName);
+                        }
+                    }
                 }
             }
 
@@ -192,6 +210,11 @@ namespace TypewriterDialoguePackage.VisualEditor
                 buttonInputNames,
                 binding => binding.inputName,
                 inputName => new ButtonBinding { inputName = inputName });
+            changed |= SynchronizeBindings(
+                speakerTransformBindings,
+                speakerNames,
+                binding => binding.speakerName,
+                speakerName => new SpeakerTransformBinding { speakerName = speakerName });
 
             foreach (FunctionBinding binding in functionBindings)
             {
@@ -536,7 +559,6 @@ namespace TypewriterDialoguePackage.VisualEditor
             bool enableTypewriter = context.GetTemporaryData<bool>("enableTypewriterEffect");
             bool clickToProceed = context.GetTemporaryData<bool>("clickToProceed");
             bool displayInWorldSpace = context.GetTemporaryData<bool>("displayInWorldSpace");
-            Transform speakerTransform = context.GetTemporaryData<Transform>("speakerTransform");
 
             ClearWorldSpaceText();
 
@@ -546,12 +568,26 @@ namespace TypewriterDialoguePackage.VisualEditor
                 {
                     dialoguePanel.SetActive(false);
                 }
-                HandleWorldSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed, speakerTransform);
+                HandleWorldSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed, GetSpeakerTransform(speaker));
             }
             else
             {
                 HandleScreenSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed);
             }
+        }
+
+        /// <summary>
+        /// Get the bound transform for a speaker name.
+        /// </summary>
+        private Transform GetSpeakerTransform(string speakerName)
+        {
+            if (string.IsNullOrWhiteSpace(speakerName) || speakerTransformBindings == null)
+            {
+                return null;
+            }
+
+            SpeakerTransformBinding binding = speakerTransformBindings.Find(item => item != null && item.speakerName == speakerName);
+            return binding?.speakerTransform;
         }
 
         /// <summary>
@@ -620,7 +656,7 @@ namespace TypewriterDialoguePackage.VisualEditor
         {
             if (speakerTransform == null)
             {
-                Debug.LogWarning("World space display enabled but no speaker transform assigned. Falling back to screen space.", this);
+                Debug.LogWarning($"World space display enabled but no transform is bound for speaker '{speaker}'. Falling back to screen space.", this);
                 HandleScreenSpaceText(node, text, speaker, speakerSprite, enableTypewriter, clickToProceed);
                 return;
             }
@@ -715,7 +751,7 @@ namespace TypewriterDialoguePackage.VisualEditor
             OnChoicesPresented?.Invoke(choiceTexts);
 
             bool displayInWorldSpace = context.GetTemporaryData<bool>("displayInWorldSpace");
-            Transform speakerTransform = context.GetTemporaryData<Transform>("speakerTransform");
+            string speaker = context.GetTemporaryData<string>("speakerName");
 
             ClearWorldSpaceChoices();
 
@@ -725,7 +761,7 @@ namespace TypewriterDialoguePackage.VisualEditor
                 {
                     choicePanel.SetActive(false);
                 }
-                DisplayWorldSpaceChoices(node, choices, speakerTransform);
+                DisplayWorldSpaceChoices(node, choices, speaker, GetSpeakerTransform(speaker));
             }
             else
             {
@@ -783,11 +819,11 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// <summary>
         /// Display choices in world space to the right of the speaker.
         /// </summary>
-        private void DisplayWorldSpaceChoices(ChoiceNode node, List<ChoiceNode.ChoiceOption> choices, Transform speakerTransform)
+        private void DisplayWorldSpaceChoices(ChoiceNode node, List<ChoiceNode.ChoiceOption> choices, string speakerName, Transform speakerTransform)
         {
             if (speakerTransform == null)
             {
-                Debug.LogWarning("World space display enabled but no speaker transform assigned. Falling back to screen space.", this);
+                Debug.LogWarning($"World space display enabled but no transform is bound for speaker '{speakerName}'. Falling back to screen space.", this);
                 if (choicePanel != null && choiceButtonPrefab != null)
                 {
                     DisplayChoicesUI(node, choices);

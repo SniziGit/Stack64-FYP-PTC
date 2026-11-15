@@ -26,8 +26,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
     private SpriteAnimator playerSpriteAnimator;
-    private SpriteTo3D playerSpriteTo3D;
-    private bool wasWalking;
+    private UnityEngine.AI.NavMeshAgent playerAgent;
     private GameObject minigameCameraObj;
     private Vector3 cameraOffset;
     private float currentRotationY = 0f;
@@ -57,12 +56,11 @@ public class UncleWalkingMiniGame : MiniGameBase
 
             // Disable SpriteAnimator rotation to allow Y-axis rotation during minigame
             playerSpriteAnimator = player.GetComponent<SpriteAnimator>();
-            playerSpriteTo3D = player.GetComponentInChildren<SpriteTo3D>();
-            wasWalking = false;
+            playerAgent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
             if (playerSpriteAnimator != null)
             {
                 playerSpriteAnimator.DisableRotation = true;
-                playerSpriteAnimator.IsAnimating = false;
+                playerSpriteAnimator.SetMoving(false);
                 playerSpriteAnimator.ForceReset();
             }
 
@@ -106,7 +104,7 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (playerSpriteAnimator != null)
         {
             playerSpriteAnimator.DisableRotation = false;
-            playerSpriteAnimator.IsAnimating = false;
+            playerSpriteAnimator.SetMoving(false);
         }
 
         tapLeftIcon.gameObject.SetActive(false);
@@ -129,20 +127,8 @@ public class UncleWalkingMiniGame : MiniGameBase
 
         // Drive bounce animation and idle/walk sprite swaps while the
         // minigame controls the agent (Player.Update is bypassed)
-        UnityEngine.AI.NavMeshAgent agent = player != null
-            ? player.GetComponent<UnityEngine.AI.NavMeshAgent>()
-            : null;
-        bool moving = agent != null && agent.enabled && agent.velocity.magnitude > 0.1f;
-
         if (playerSpriteAnimator != null)
-            playerSpriteAnimator.IsAnimating = moving;
-
-        if (moving != wasWalking)
-        {
-            wasWalking = moving;
-            if (playerSpriteTo3D != null)
-                playerSpriteTo3D.SetWalkMaterials(moving);
-        }
+            playerSpriteAnimator.SetMovingFromAgent(playerAgent);
     }
 
     protected override void Start()
@@ -223,7 +209,7 @@ public class UncleWalkingMiniGame : MiniGameBase
         }
         else
         {
-            UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+            var agent = playerAgent;
             if (agent != null && agent.enabled)
             {
                 Vector3 currentPos = player.transform.position;
@@ -244,7 +230,7 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     private void TriggerFailState()
     {
-        UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        var agent = playerAgent;
         if (agent != null)
         {
             agent.enabled = false;
@@ -262,20 +248,7 @@ public class UncleWalkingMiniGame : MiniGameBase
         playerSprite.transform.position = new Vector3(playerSprite.transform.position.x, -0.456f, playerSprite.transform.position.z);
 
         // Instantiate and play fail VFX
-        if (failVFX != null)
-        {
-            GameObject vfxInstance = Instantiate(failVFX, player.transform.position, Quaternion.identity);
-            vfxInstance.SetActive(true);
-
-            // Play particle system if present
-            ParticleSystem ps = vfxInstance.GetComponent<ParticleSystem>();
-            if (ps != null)
-            {
-                ps.Play();
-            }
-
-            StartCoroutine(PlayAndDestroyVFX(vfxInstance));
-        }
+        CoroutineUtils.SpawnVFX(this, failVFX, player.transform.position);
 
         player.GetComponent<MonoBehaviour>().StartCoroutine(FallAndReset());
     }
@@ -294,24 +267,16 @@ public class UncleWalkingMiniGame : MiniGameBase
         {
             playerSpriteAnimator.enabled = true;
             playerSpriteAnimator.DisableRotation = true;
-            playerSpriteAnimator.IsAnimating = false;
+            playerSpriteAnimator.SetMoving(false);
             playerSpriteAnimator.ForceReset();
         }
 
-        UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        var agent = playerAgent;
         if (agent != null)
         {
             agent.enabled = true;
             agent.ResetPath();
         }
-    }
-
-    private IEnumerator PlayAndDestroyVFX(GameObject vfxInstance)
-    {
-        // Wait for VFX to play (adjust duration as needed)
-        yield return new WaitForSeconds(1f);
-        vfxInstance.SetActive(false);
-        Destroy(vfxInstance, 0.5f);
     }
 
     private IEnumerator EndTriggerSequence()
@@ -323,22 +288,16 @@ public class UncleWalkingMiniGame : MiniGameBase
         lastDirection = 0;
 
         // Instantiate win VFX
-        if (winVFX != null)
-        {
-            GameObject vfxInstance = Instantiate(winVFX, new Vector3(12.73918f, -0.197f, -3.443f), Quaternion.identity);
-            vfxInstance.SetActive(true);
-
-            StartCoroutine(PlayAndDestroyVFX(vfxInstance));
-        }
+        CoroutineUtils.SpawnVFX(this, winVFX, new Vector3(12.73918f, -0.197f, -3.443f));
 
         // Re-enable SpriteAnimator rotation when reaching end trigger
         if (playerSpriteAnimator != null)
         {
             playerSpriteAnimator.DisableRotation = false;
-            playerSpriteAnimator.IsAnimating = false;
+            playerSpriteAnimator.SetMoving(false);
         }
 
-        UnityEngine.AI.NavMeshAgent agent = player.GetComponent<UnityEngine.AI.NavMeshAgent>();
+        var agent = playerAgent;
         Rigidbody rb = player.GetComponent<Rigidbody>();
         if (agent != null) agent.enabled = false;
         if (rb != null) rb.isKinematic = true;

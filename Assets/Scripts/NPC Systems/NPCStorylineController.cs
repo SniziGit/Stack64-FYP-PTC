@@ -36,6 +36,7 @@ namespace Storyline
         // State management
         private StoryState currentState = StoryState.Idle;
         private NavMeshAgent navAgent;
+        private NPCFollow follow;
         private Coroutine obstacleCheckCoroutine;
 
         // Properties
@@ -118,6 +119,11 @@ namespace Storyline
                 case StoryState.FollowingPlayer:
                     navAgent.isStopped = false;
                     onStartFollowing?.Invoke();
+                    EnsureFollowComponent();
+                    if (follow != null)
+                    {
+                        follow.StartFollowing(playerTransform);
+                    }
                     obstacleCheckCoroutine = StartCoroutine(CheckForObstacles());
                     break;
 
@@ -137,6 +143,10 @@ namespace Storyline
                     {
                         StopCoroutine(obstacleCheckCoroutine);
                         obstacleCheckCoroutine = null;
+                    }
+                    if (follow != null)
+                    {
+                        follow.StopFollowing();
                     }
                     break;
             }
@@ -170,18 +180,7 @@ namespace Storyline
                     break;
 
                 case StoryState.FollowingPlayer:
-                    if (playerTransform != null)
-                    {
-                        float distance = Vector3.Distance(transform.position, playerTransform.position);
-                        if (distance > followDistance)
-                        {
-                            navAgent.SetDestination(playerTransform.position);
-                        }
-                        else
-                        {
-                            navAgent.isStopped = true;
-                        }
-                    }
+                    // Movement is handled by the NPCFollow component
                     break;
 
                 case StoryState.Obstructed:
@@ -275,6 +274,25 @@ namespace Storyline
         public void SetPlayerTransform(Transform player)
         {
             playerTransform = player;
+
+            // Keep the follow component's target in sync
+            if (follow != null && follow.IsFollowing)
+            {
+                follow.StartFollowing(player);
+            }
+        }
+
+        /// <summary>
+        /// Gets or adds the NPCFollow component used for FollowingPlayer movement
+        /// </summary>
+        private void EnsureFollowComponent()
+        {
+            if (follow == null)
+            {
+                follow = GetComponent<NPCFollow>() ?? gameObject.AddComponent<NPCFollow>();
+                follow.SetMoveSpeed(moveSpeed);
+                follow.SetFollowRange(followDistance, followDistance);
+            }
         }
 
         /// <summary>

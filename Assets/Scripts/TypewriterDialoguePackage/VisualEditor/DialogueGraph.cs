@@ -43,21 +43,25 @@ namespace TypewriterDialoguePackage.VisualEditor
         [SerializeField] private List<DialogueVariableDefinition> variables = new List<DialogueVariableDefinition>();
         [SerializeField] private List<string> functionNames = new List<string>();
         [SerializeField] private List<string> buttonInputNames = new List<string>();
+        [SerializeField] private List<string> speakerNames = new List<string>();
 
         public List<DialogueNode> Nodes => nodes;
         public string StartNodeGuid => startNodeGuid;
         public List<DialogueVariableDefinition> Variables => variables;
         public List<string> FunctionNames => functionNames;
         public List<string> ButtonInputNames => buttonInputNames;
+        public List<string> SpeakerNames => speakerNames;
 
         public void SynchronizeRuntimeDeclarations()
         {
             if (nodes == null) nodes = new List<DialogueNode>();
             if (variables == null) variables = new List<DialogueVariableDefinition>();
+            if (speakerNames == null) speakerNames = new List<string>();
 
             List<string> variableNames = new List<string>();
             List<string> discoveredFunctionNames = new List<string>();
             List<string> discoveredButtonNames = new List<string>();
+            List<string> discoveredSpeakerNames = new List<string>();
             Dictionary<string, SetVariableNode.VariableType> variableTypes = new Dictionary<string, SetVariableNode.VariableType>();
 
             foreach (DialogueNode node in nodes)
@@ -78,6 +82,7 @@ namespace TypewriterDialoguePackage.VisualEditor
                 }
                 else if (node is ChoiceNode choiceNode)
                 {
+                    AddUniqueName(discoveredSpeakerNames, choiceNode.speakerName);
                     if (choiceNode.choices == null) continue;
                     foreach (ChoiceNode.ChoiceOption choice in choiceNode.choices)
                     {
@@ -86,6 +91,11 @@ namespace TypewriterDialoguePackage.VisualEditor
                             AddUniqueName(variableNames, choice.conditionVariable);
                         }
                     }
+                }
+
+                if (node is TextNode textNode)
+                {
+                    AddUniqueName(discoveredSpeakerNames, textNode.speakerName);
                 }
 
                 if (node is EventNode eventNode)
@@ -117,6 +127,7 @@ namespace TypewriterDialoguePackage.VisualEditor
             variables = synchronizedVariables;
             functionNames = discoveredFunctionNames;
             buttonInputNames = discoveredButtonNames;
+            speakerNames = discoveredSpeakerNames;
         }
 
         private static void AddUniqueName(List<string> names, string name)
@@ -284,6 +295,10 @@ namespace TypewriterDialoguePackage.VisualEditor
             if (buttonInputNames == null)
             {
                 buttonInputNames = new List<string>();
+            }
+            if (speakerNames == null)
+            {
+                speakerNames = new List<string>();
             }
             SynchronizeRuntimeDeclarations();
         }
