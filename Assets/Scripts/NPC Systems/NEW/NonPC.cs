@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Unity.Cinemachine;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Events;
@@ -21,7 +22,7 @@ namespace NPC_Systems
         [HideInInspector] public SpriteAnimator SpriteAnimator;
 
         public bool InScene = true;
-        //public bool Wander = false; //NonPCGroupMember will control
+        public bool Wander = false; //NonPCGroupMember will control
         public Group Group = null;
 
         public Vector3 Velocity = Vector3.zero;
@@ -33,8 +34,33 @@ namespace NPC_Systems
         #region Events
 
         public UnityAction<Vector3> SetDestination;
+        public UnityAction<float> SetMaxSpeed;
 
-        #endregion 
+        #endregion
+
+        #region Convenient Group Checking Methods
+
+        public bool HasGroup()
+        {
+            return Group != null;
+        }
+
+        public bool IsGroupLeader()
+        {
+            return Group.IsLeader(this);
+        }
+
+        public bool IsGroupFollower()
+        {
+            return IsGroupLeader() == false;
+        }
+
+        public bool GroupHasStragglers()
+        {
+            return Group.HasStragglers();
+        }
+
+        #endregion
 
         #region Untiy Callbacks
 

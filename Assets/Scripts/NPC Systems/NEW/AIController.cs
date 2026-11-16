@@ -17,6 +17,7 @@ namespace NPC_Systems
             if (this.npc != null)
             {
                 this.npc.SetDestination -= OnSetDestination;
+                this.npc.SetMaxSpeed -= OnSetMaxSpeed;
             }
 
             base.SetNonPC(npc);
@@ -25,7 +26,10 @@ namespace NPC_Systems
             {
                 Agent = GetComponentInParent<NavMeshAgent>();
 
+                Agent.speed = npc.WalkSpeed;
+
                 npc.SetDestination += OnSetDestination;
+                npc.SetMaxSpeed += OnSetMaxSpeed;
 
                 if (Agent == null)
                 {
@@ -39,12 +43,14 @@ namespace NPC_Systems
             Agent.SetDestination(destination);
         }
 
+        void OnSetMaxSpeed(float maxSpeed)
+        {
+            Agent.speed = maxSpeed;
+        }
+
         private void OnEnable()
         {
-            if (Agent != null)
-            {
-                Agent.enabled = true;
-            }
+  
         }
 
         private void OnDrawGizmos()
@@ -60,49 +66,18 @@ namespace NPC_Systems
 
         private void OnDisable()
         {
-            if (Agent != null)
-            {
-                Agent.enabled = false;
-            }
+            
         }
 
-        protected void Update()
+        protected virtual void Update()
         {
             if (Agent == null)
             {
                 return;
             }
 
-            UpdateSpeed();
-
             npc.Velocity = Agent.velocity;
             Agent.isStopped = !npc.CanMove;
-        }
-
-        void UpdateSpeed()
-        {
-            // Set speed to walk speed
-            Agent.speed = npc.WalkSpeed;
-
-            //SPEEDBOST, REMOVE IF DW
-            if (npc.Group != null && npc.Group.IsLeader(npc) == false)
-            {
-                float distToFormation = npc.Group.GetDistanceToFormation(npc);
-                float speedBoost = Mathf.InverseLerp(0.5f, CatchUpDistance, distToFormation);
-
-                // if leader is running, everyone runs
-                NonPC leader = npc.Group.GetLeader();
-
-                if (Mathf.Abs(leader.Velocity.magnitude - leader.RunSpeed) <= 0.5f)
-                {
-                    speedBoost = 1f;
-                }
-
-                float speed = Mathf.Lerp(npc.WalkSpeed, npc.RunSpeed, speedBoost);
-
-                Agent.speed = speed;
-            }
-
         }
     }
 }

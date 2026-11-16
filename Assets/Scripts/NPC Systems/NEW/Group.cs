@@ -16,12 +16,11 @@ namespace NPC_Systems
 
         [SerializeField] private List<NonPC> members = new List<NonPC>();
 
-
         public List<NonPC> Members => members;
         [SerializeField] public Formation Formation;
 
         [Tooltip("Leader will wait if any member has a dist to formation superior to this val")]
-        [SerializeField] float StragglerDistance = 10f;
+        [SerializeField] public float StragglerDistance = 12f;
 
         public int MemberCount
         {
