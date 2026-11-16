@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8486329562054987568
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1415915434858649946}
+  - component: {fileID: 5826369307801862048}
+  - component: {fileID: 4071045058339924853}
+  m_Layer: 6
+  m_Name: SeatBoxTrigger
+  m_TagString: Seat
+  m_Icon: {fileID: 8418204508859773708, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1415915434858649946
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8486329562054987568}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.000000119209254, y: 0.000000014901159, z: -0.4355464, w: 0.9001662}
+  m_LocalPosition: {x: 6.559967, y: -11.480001, z: 6.9000034}
+  m_LocalScale: {x: 1, y: 1.0000281, z: 0.9999813}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: -51.64}
+--- !u!65 &5826369307801862048
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8486329562054987568}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 9.981242, y: 10, z: 9.999999}
+  m_Center: {x: 5.8950877, y: 1.0124357, z: -0.00000013731707}
+--- !u!114 &4071045058339924853
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8486329562054987568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc29d5354fe77b444bedf892c440a29a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SitInteraction
+  seatPositions: []
+  seatHeightOffset: 0.3
+  standUpKey: 65
+  elderlyNPC: {fileID: 0}
+  boolTracker: {fileID: 0}
+  sitAnimationDuration: 0.4
+  standAnimationDuration: 0.4
+  hopHeight: 0.5
+  sittingSprite: {fileID: 0}
+  standingSprite: {fileID: 0}
+  sittingState: {fileID: 0}
+  standingState: {fileID: 0}

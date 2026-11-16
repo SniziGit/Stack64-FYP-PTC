@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: -740781634903466254}
   - component: {fileID: 3141592653589793238}
   m_Layer: 5
-  m_Name: Choice Panel
+  m_Name: Choice Panel Worldspace
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

@@ -127,7 +127,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 03b99371e4d92a040ab700d707f1970d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BoolTracker
-  BusStation_helpedElderly: 0
-  BusStation_stoppedBoys: 0
-  BusStation_elderlySatOnLeftSeats: 0
-  BusStation_elderlySatOnRightSeats: 0

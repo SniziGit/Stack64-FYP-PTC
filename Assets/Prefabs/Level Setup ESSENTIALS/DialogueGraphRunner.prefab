@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8928339779885018311
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1726590467512172025}
+  - component: {fileID: 2678575569208887615}
+  m_Layer: 0
+  m_Name: DialogueGraphRunner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1726590467512172025
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8928339779885018311}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 891.83075, y: 568.8994, z: 1.796213}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2678575569208887615
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8928339779885018311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ee40ceb17895604ca2d0181e08a05b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraphRunner
+  dialogueGraphs:
+  - {fileID: 11400000, guid: 9ba27bed0c2219e4d935da86ad6f7b44, type: 2}
+  - {fileID: 11400000, guid: e2c5fdc6fa871eb46b52bb5bc7ebaf00, type: 2}
+  activeGraphIndex: 0
+  playOnStart: 0
+  dialoguePanel: {fileID: 0}
+  dialogueText: {fileID: 0}
+  speakerNameText: {fileID: 0}
+  speakerSpriteImage: {fileID: 0}
+  choicePanel: {fileID: 0}
+  choiceButtonPrefab: {fileID: 6761993531462430861, guid: db837744201d4194f861a9e04a0385b3, type: 3}
+  worldSpaceTextPrefab: {fileID: 4174156439512656458, guid: fcf17d4583282424ab9c4ba240c41d84, type: 3}
+  worldSpaceChoiceButtonPrefab: {fileID: 6761993531462430861, guid: 7c6020e73b7fc584f87e2ae2dd1c5235, type: 3}
+  worldSpaceChoicePanelPrefab: {fileID: 3185260428729057180, guid: fbe1c175f44065543a8972260099ab80, type: 3}
+  textEffectManager: {fileID: 0}
+  popupManager: {fileID: 0}
+  variableOverrides: []
+  functionBindings:
+  - functionName: StartMinigame
+    function:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 0}
+          m_TargetAssemblyTypeName: CatchChildrenMiniGame, Assembly-CSharp
+          m_MethodName: StartMinigame
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+  - functionName: StartFollowing
+    function:
+      m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 0}
+          m_TargetAssemblyTypeName: NPCFollow, Assembly-CSharp
+          m_MethodName: StartFollowing
+          m_Mode: 2
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Transform, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+  buttonBindings: []
+  speakerTransformBindings:
+  - speakerName: Xin Min
+    speakerTransform: {fileID: 0}
+  - speakerName: Bobby
+    speakerTransform: {fileID: 0}
+  - speakerName: Timmy
+    speakerTransform: {fileID: 0}
+  - speakerName: Ah Hock
+    speakerTransform: {fileID: 0}
