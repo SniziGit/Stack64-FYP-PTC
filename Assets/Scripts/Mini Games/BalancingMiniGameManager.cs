@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 using TypewriterDialoguePackage.VisualEditor;
 using System.Collections;
@@ -19,6 +20,26 @@ public class BalancingMiniGameManager : MiniGameBase
     [SerializeField] GameObject winVFX;
     //[SerializeField] private Level1Director level1Director;
 
+    [Header("Balance Settings")]
+    [Tooltip("Grandpa's balance - rotation speed when tilting")]
+    [SerializeField] private float grandpasBalance = 10f;
+
+    [Tooltip("Regain Balance - speed when counter-rotating")]
+    [SerializeField] private float regainBalance = 15f;
+
+    [Tooltip("Max rotation angle")]
+    [SerializeField] private float maxRotation = 55f;
+
+    [Tooltip("Time between direction changes")]
+    [SerializeField] private float directionChangeInterval = 5f;
+
+    [Header("Fall Position")]
+    [Tooltip("Position where sprite falls to")]
+    [SerializeField] private Vector3 fallPosition = new Vector3(-0.1139999f, -0.29f, -0.74f);
+
+    [Tooltip("Duration in seconds to stay fallen before getting back up")]
+    [SerializeField] private float fallDuration = 2f;
+
 
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
@@ -30,16 +51,50 @@ public class BalancingMiniGameManager : MiniGameBase
     private Collider triggerCollider;
     private int lastDirection = 0; // 0 = none, 1 = left, -1 = right
 
+    private float currentRotationZ = 0f;
+    private int balanceDirection = 0; // 1 = rotate right (positive), -1 = rotate left (negative)
+    private bool isHoldingLeft = false;
+    private bool isHoldingRight = false;
+    private float directionChangeTimer = 0f;
+    private bool isFalling = false;
+
 
     protected override void Start()
     {
+        base.Start();
         shouldKeepPlayerActive = true;
+
+        // Setup button hold listeners
+        if (holdLeftIcon != null)
+        {
+            EventTrigger trigger = holdLeftIcon.gameObject.GetComponent<EventTrigger>() ?? holdLeftIcon.gameObject.AddComponent<EventTrigger>();
+            EventTrigger.Entry pointerDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+            pointerDown.callback.AddListener((data) => { isHoldingLeft = true; });
+            trigger.triggers.Add(pointerDown);
+
+            EventTrigger.Entry pointerUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+            pointerUp.callback.AddListener((data) => { isHoldingLeft = false; });
+            trigger.triggers.Add(pointerUp);
+        }
+
+        if (holdRightIcon != null)
+        {
+            EventTrigger trigger = holdRightIcon.gameObject.GetComponent<EventTrigger>() ?? holdRightIcon.gameObject.AddComponent<EventTrigger>();
+            EventTrigger.Entry pointerDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
+            pointerDown.callback.AddListener((data) => { isHoldingRight = true; });
+            trigger.triggers.Add(pointerDown);
+
+            EventTrigger.Entry pointerUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
+            pointerUp.callback.AddListener((data) => { isHoldingRight = false; });
+            trigger.triggers.Add(pointerUp);
+        }
+
         StartMinigame();
     }
 
     protected override void Update()
     {
-
+        base.Update();
     }
 
     protected override void OnMinigameStart()
@@ -53,36 +108,182 @@ public class BalancingMiniGameManager : MiniGameBase
                 playerScript.canMove = false;
                 playerScript.externalControl = true;
             }
-
-            holdLeftIcon.gameObject.SetActive(true);
-            holdRightIcon.gameObject.SetActive(true);
         }
+
+        if (holdLeftIcon != null)
+            holdLeftIcon.gameObject.SetActive(true);
+        if (holdRightIcon != null)
+            holdRightIcon.gameObject.SetActive(true);
+
+        // Ensure VFX is hidden on minigame start
+        if (failVFX != null)
+            failVFX.SetActive(false);
+        if (winVFX != null)
+            winVFX.SetActive(false);
+
+        // Randomly choose initial balance direction
+        balanceDirection = Random.value > 0.5f ? 1 : -1;
+        currentRotationZ = 0f;
+        directionChangeTimer = 0f;
+
+        // Disable SpriteAnimator to prevent rotation interference
+        if (playerSprite != null)
+        {
+            playerSpriteAnimator = playerSprite.GetComponent<SpriteAnimator>();
+            if (playerSpriteAnimator != null)
+            {
+                playerSpriteAnimator.enabled = false;
+            }
+        }
+
+        OnTimeUp += HandleTimeUp;
     }
 
     protected override void OnMinigameEnd()
     {
         holdLeftIcon.gameObject.SetActive(false);
         holdRightIcon.gameObject.SetActive(false);
+
+        if (playerScript != null)
+        {
+            playerScript.canMove = true;
+            playerScript.externalControl = false;
+        }
+
+        // Reset rotation
+        if (playerSprite != null)
+        {
+            playerSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
+        }
+
+        // Re-enable SpriteAnimator when minigame ends
+        if (playerSpriteAnimator != null)
+        {
+            playerSpriteAnimator.enabled = true;
+        }
+
+        // Play win VFX if game was won (timer ran out without failing)
+        if (gameWon && winVFX != null)
+        {
+            winVFX.SetActive(true);
+        }
     }
 
     protected override void OnMinigameUpdate()
     {
-        
-    }
+        if (playerSprite == null || isFalling) return;
 
-    private void OnHoldLeftIconHeld()
-    {
-        
-    }
+        // Change direction at fixed interval (alternating between left and right)
+        directionChangeTimer += Time.deltaTime;
+        if (directionChangeTimer >= directionChangeInterval)
+        {
+            directionChangeTimer = 0f;
+            balanceDirection *= -1; // Alternate between 1 and -1
+        }
 
-    private void OnHoldRightIconHeld()
-    {
-        
+        float rotationSpeed = grandpasBalance;
+        int rotationDirection = balanceDirection;
+
+        // Left icon turns sprite right (positive Z), Right icon turns sprite left (negative Z)
+        // If player is holding, override natural balance direction
+        if (isHoldingLeft)
+        {
+            rotationSpeed = regainBalance;
+            rotationDirection = 1;
+        }
+        else if (isHoldingRight)
+        {
+            rotationSpeed = regainBalance;
+            rotationDirection = -1;
+        }
+
+        // Apply rotation
+        currentRotationZ += rotationDirection * rotationSpeed * Time.deltaTime;
+        currentRotationZ = Mathf.Clamp(currentRotationZ, -maxRotation, maxRotation);
+
+        playerSprite.transform.rotation = Quaternion.Euler(0, 0, currentRotationZ);
+
+        // Check for fail condition
+        if (Mathf.Abs(currentRotationZ) >= maxRotation && !isFalling)
+        {
+            TriggerFailState();
+        }
     }
 
     private void TriggerFailState()
     {
-        
+        StartCoroutine(FallAndReset());
+    }
+
+    private IEnumerator FallAndReset()
+    {
+        isFalling = true;
+
+        // Disable SpriteAnimator during fail state to prevent rotation interference
+        if (playerSpriteAnimator != null)
+        {
+            playerSpriteAnimator.enabled = false;
+        }
+
+        yield return null; // Wait one frame to ensure SpriteAnimator is fully disabled
+
+        // Rotate playerSprite and set specific fall position
+        if (playerSprite != null)
+        {
+            playerSprite.transform.localPosition = fallPosition;
+            playerSprite.transform.localRotation = Quaternion.Euler(90, 0, 0);
+        }
+
+        // Show fail VFX
+        if (failVFX != null)
+        {
+            failVFX.SetActive(true);
+        }
+
+        // Keep applying the fall rotation and position each frame to prevent overrides
+        float fallTimer = 0f;
+        while (fallTimer < fallDuration)
+        {
+            if (playerSprite != null)
+            {
+                playerSprite.transform.localPosition = fallPosition;
+                playerSprite.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            }
+            fallTimer += Time.deltaTime;
+            yield return null;
+        }
+
+        // Reset rotation and timer
+        currentRotationZ = 0f;
+        directionChangeTimer = 0f;
+        if (playerSprite != null)
+        {
+            playerSprite.transform.localRotation = Quaternion.Euler(0, 0, 0);
+        }
+
+        // Hide fail VFX
+        if (failVFX != null)
+        {
+            failVFX.SetActive(false);
+        }
+
+        // Re-enable SpriteAnimator after reset
+        if (playerSpriteAnimator != null)
+        {
+            playerSpriteAnimator.enabled = true;
+        }
+
+        isFalling = false;
+    }
+
+    private void HandleTimeUp()
+    {
+        gameWon = true;
+    }
+
+    private void OnDestroy()
+    {
+        OnTimeUp -= HandleTimeUp;
     }
 }
 
