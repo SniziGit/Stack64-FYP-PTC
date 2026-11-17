@@ -33,7 +33,7 @@ public class BalancingMiniGameManager : MiniGameBase
     [Tooltip("Time between direction changes")]
     [SerializeField] private float directionChangeInterval = 5f;
 
-    [Header("Fall Position")]
+    [Header("Fall Settings")]
     [Tooltip("Position where sprite falls to")]
     [SerializeField] private Vector3 fallPosition = new Vector3(-0.1139999f, -0.29f, -0.74f);
 
