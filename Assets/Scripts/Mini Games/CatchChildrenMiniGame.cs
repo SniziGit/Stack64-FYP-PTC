@@ -18,6 +18,9 @@ public class CatchChildrenMiniGame : MiniGameBase
     [Header("Dialogue")]
     [SerializeField] private DialogueGraphRunner dialogueRunner;
 
+    [Header("NPC")]
+    [SerializeField] private GameObject UncleNPC;
+
     private class ChildData
     {
         public Vector3 startPos;
@@ -111,6 +114,9 @@ public class CatchChildrenMiniGame : MiniGameBase
 
     protected override void OnMinigameStart()
     {
+        if (UncleNPC != null)
+            UncleNPC.SetActive(false);
+
         for (int i = 0; i < children.Count; i++)
         {
             children[i].SetActive(true);
@@ -131,6 +137,9 @@ public class CatchChildrenMiniGame : MiniGameBase
         {
             if (d.sitCoroutine != null) StopCoroutine(d.sitCoroutine);
         });
+
+        if (UncleNPC != null)
+            UncleNPC.SetActive(true);
 
         if (gameWon)
         {
