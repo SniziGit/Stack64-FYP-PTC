@@ -8317,7 +8317,7 @@ MonoBehaviour:
   miniGameTrigger: {fileID: 0}
   mainCameraIndex: 0
   miniGameCameraIndex: 1
-  gameTime: 20
+  gameTime: 60
   miniGameCanvas: {fileID: 1283081808}
   timerText: {fileID: 666102262}
   minigameCameraIndex: 1
@@ -8326,8 +8326,8 @@ MonoBehaviour:
   holdRightIcon: {fileID: 936678600}
   failVFX: {fileID: 1611071576}
   winVFX: {fileID: 942579467}
-  grandpasBalance: 20
-  regainBalance: 25
+  grandpasBalance: 30
+  regainBalance: 35
   maxRotation: 55
   directionChangeInterval: 5
   fallPosition: {x: -0.11399997, y: -0.478, z: -0.001}
