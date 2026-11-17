@@ -27,7 +27,7 @@ public class BalancingMiniGameManager : MiniGameBase
     [Tooltip("Regain Balance - speed when counter-rotating")]
     [SerializeField] private float regainBalance = 15f;
 
-    [Tooltip("Max rotation angle")]
+    [Tooltip("Max rotation angle before falling")]
     [SerializeField] private float maxRotation = 55f;
 
     [Tooltip("Time between direction changes")]
