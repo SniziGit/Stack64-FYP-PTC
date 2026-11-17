@@ -328,6 +328,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 7252514962566669841}
   - {fileID: 4970198358033790864}
   - {fileID: 7956122819270584385}
   m_Father: {fileID: 0}
@@ -373,6 +374,7 @@ MonoBehaviour:
   autoFlip: 1
   flipThreshold: 0.0001
   targetSprite: {fileID: 7800976181929936537}
+  spriteTo3D: {fileID: 0}
 --- !u!114 &2963359085150678843
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -425,11 +427,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 010359028846589499efe3c73d864edb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPC_Systems.NonPC
-  Agent: {fileID: 0}
+  CanMove: 1
+  WalkSpeed: 2
+  RunSpeed: 6
   SpriteAnimator: {fileID: 0}
   InScene: 1
   Wander: 1
   Group: {fileID: 0}
+  Velocity: {x: 0, y: 0, z: 0}
 --- !u!114 &2895716237228834674
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -443,6 +448,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPC_Systems.NonPCWander
   Area: {fileID: 0}
+  SearchRadius: 20
+  maxWanderTimeRandom: 5
   maxWaitTime: 2
   maxWaitTimeRandom: 5
   state: 0
@@ -585,3 +592,54 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &9178839403145712404
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7252514962566669841}
+  - component: {fileID: 2784186201115217450}
+  m_Layer: 7
+  m_Name: NPCAI Controller
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7252514962566669841
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9178839403145712404}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 16.062891, y: 0.63104, z: -3.28881}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4463122026846655497}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2784186201115217450
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9178839403145712404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: daec650c8afa9a54b9561f781e7f7db8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NPC_Systems.GuardAIController
+  Agent: {fileID: 166575088309547823}
+  wanderParameters:
+    SearchRadius: 30
+    maxWanderTime: 10
+    maxWanderTimeRandom: 50
+    maxWaitTime: 1
+    maxWaitTimeRandom: 3

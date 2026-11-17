@@ -1,4 +1,6 @@
+using NUnit.Framework;
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace NPC_Systems
 {
@@ -18,17 +20,52 @@ namespace NPC_Systems
             this.npc = npc;
         }
 
-        public virtual void DrawGizmos()
+        public static NonPCTask SelectTaskByUtility(List<NonPCTask> tasks)
+        {
+            if (tasks == null || tasks.Count == 0)
+            {
+                return null;
+            }
+
+            NonPCTask bestTask = null;
+            float highestUtility = float.MinValue;
+
+            foreach (NonPCTask task in tasks)
+            {
+                float utility = task.GetUtility();
+
+                if (utility > highestUtility)
+                {
+                    highestUtility = utility;
+                    bestTask = task;
+                }
+            }
+
+            return bestTask;
+        }
+
+
+        public virtual void OnDrawGizmos()
         {
             
         }
 
-        public virtual void DrawGizmosSelected()
+        public virtual void OnDrawGizmosSelected()
+        {
+
+        }
+        public virtual void OnEntry()
         {
 
         }
 
-        public virtual NonPCTaskStatus Update()
+        public virtual void OnExit()
+        {
+
+        }
+
+
+        public virtual NonPCTaskStatus OnUpdate()
         {
             return NonPCTaskStatus.Success;
         }

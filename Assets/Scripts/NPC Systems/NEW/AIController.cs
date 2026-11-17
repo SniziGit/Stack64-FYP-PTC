@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -8,9 +9,7 @@ namespace NPC_Systems
 
         [SerializeField] private NavMeshAgent Agent;
 
-        [Tooltip("The distance at which the AI will start running to catch up to the player.")]
-        [SerializeField] private float CatchUpDistance = 5f;
-
+        protected NonPCUtilitySelector UtilitySelector;
 
         public override void SetNonPC(NonPC npc)
         {
@@ -35,6 +34,10 @@ namespace NPC_Systems
                 {
                     Debug.LogError($"NavMeshAgent not found on NPC '{npc.gameObject.name}'");
                 }
+
+                UtilitySelector = new NonPCUtilitySelector(npc);
+
+                CreateTasks();
             }
         }
 
@@ -48,26 +51,7 @@ namespace NPC_Systems
             Agent.speed = maxSpeed;
         }
 
-        private void OnEnable()
-        {
-  
-        }
-
-        private void OnDrawGizmos()
-        {
-            if (Agent != null)
-            {
-                Gizmos.color = Color.green;
-                Gizmos.DrawLine(transform.position, Agent.destination);
-
-                Gizmos.DrawWireCube(Agent.destination + Vector3.up * 0.5f, new Vector3(0.1f, 1f, 0f));
-            }
-        }
-
-        private void OnDisable()
-        {
-            
-        }
+        #region Unity Methods
 
         protected virtual void Update()
         {
@@ -78,6 +62,22 @@ namespace NPC_Systems
 
             npc.Velocity = Agent.velocity;
             Agent.isStopped = !npc.CanMove;
+
+            UtilitySelector.OnUpdate();
         }
+
+        #endregion
+
+        #region Task Management Methods
+
+        protected virtual void CreateTasks()
+        {
+
+        }
+
+
+
+
+        #endregion
     }
 }

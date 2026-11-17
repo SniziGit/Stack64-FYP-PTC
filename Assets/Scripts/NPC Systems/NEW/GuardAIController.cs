@@ -1,37 +1,25 @@
+using NUnit.Framework;
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace NPC_Systems
 {
     public class GuardAIController : AIController
     {
-        [SerializeField] NonPCWander Wander;
+        [SerializeField] WanderParameters wanderParameters;
+
+        Wander wander;
 
         FollowGroup followGroup;
 
-        public override void SetNonPC(NonPC npc)
+        protected override void CreateTasks()
         {
-            base.SetNonPC(npc);
+            wander = new Wander(npc, wanderParameters);
 
-            if (npc != null)
-            {
-                followGroup = new FollowGroup(npc);
-            }
+            followGroup = new FollowGroup(npc);
+
+            UtilitySelector.CreateTasks(wander, followGroup);
         }
 
-        protected override void Update()
-        {
-            base.Update();
-
-            if (npc.Group != null)
-            {
-                Wander.enabled = npc.Group.IsLeader(npc) && npc.Group.HasStragglers() == false;
-
-                followGroup.Update();
-            }
-            else
-            {
-                Wander.enabled = true;
-            }
-        }
     }
 }

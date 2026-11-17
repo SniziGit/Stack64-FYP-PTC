@@ -25,7 +25,7 @@ namespace NPC_Systems
             return 2f;
         }
 
-        public override NonPCTaskStatus Update()
+        public override NonPCTaskStatus OnUpdate()
         {
             UpdateSpeed();
 

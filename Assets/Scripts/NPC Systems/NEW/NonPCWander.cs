@@ -8,8 +8,6 @@ namespace NPC_Systems
     {
         public Area Area;
 
-        Vector3 wanderDestination;
-
         enum EState
         {
             Wandering,
@@ -35,19 +33,37 @@ namespace NPC_Systems
 
         [SerializeField] private float wanderTime = 0f;
 
+        Vector3 wanderDestination;
+
+        private void OnDrawGizmosSelected()
+        {
+            if (npc == null)
+            {
+                return;
+            }
+
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(transform.position, SearchRadius);
+
+            Gizmos.DrawLine(transform.position, wanderDestination);
+            Gizmos.DrawSphere(wanderDestination, 0.5f);
+        }
+
         private void Start()
         {
-            if (npc.Wander == true)
-            {
-                if (Random.Range(0f, 100.0f) > 50f)
-                {
-                    ChangeState(EState.Wandering);
-                }
-                else
-                {
-                    ChangeState(EState.Waiting);
-                }
-            }
+            //if (npc.Wander == true)
+            //{
+            //    if (Random.Range(0f, 100.0f) > 50f)
+            //    {
+            //        ChangeState(EState.Wandering);
+            //    }
+            //    else
+            //    {
+            //        ChangeState(EState.Waiting);
+            //    }
+            //}
+
+            ChangeState(EState.Wandering);
         }
 
         private void OnEnable()
