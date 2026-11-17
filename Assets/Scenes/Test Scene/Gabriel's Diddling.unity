@@ -8727,7 +8727,7 @@ MonoBehaviour:
   miniGameTrigger: {fileID: 0}
   mainCameraIndex: 0
   miniGameCameraIndex: 1
-  gameTime: 60
+  gameTime: 20
   miniGameCanvas: {fileID: 1283081808}
   timerText: {fileID: 666102262}
   minigameCameraIndex: 1

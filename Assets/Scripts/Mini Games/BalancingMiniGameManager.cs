@@ -57,6 +57,7 @@ public class BalancingMiniGameManager : MiniGameBase
     private bool isHoldingRight = false;
     private float directionChangeTimer = 0f;
     private bool isFalling = false;
+    private int fallDirection = 0; // Store direction when falling
 
 
     protected override void Start()
@@ -219,6 +220,9 @@ public class BalancingMiniGameManager : MiniGameBase
     {
         isFalling = true;
 
+        // Store the direction when falling
+        fallDirection = currentRotationZ > 0 ? 1 : -1;
+
         // Disable SpriteAnimator during fail state to prevent rotation interference
         if (playerSpriteAnimator != null)
         {
@@ -260,6 +264,10 @@ public class BalancingMiniGameManager : MiniGameBase
         {
             playerSprite.transform.localRotation = Quaternion.Euler(0, 0, 0);
         }
+
+        // Set balance direction to opposite of fall direction
+        balanceDirection = -fallDirection;
+        fallDirection = 0;
 
         // Hide fail VFX
         if (failVFX != null)
