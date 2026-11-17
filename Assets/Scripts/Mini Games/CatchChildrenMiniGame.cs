@@ -213,7 +213,14 @@ public class CatchChildrenMiniGame : MiniGameBase
     private bool IsInsideBench(GameObject child, GameObject bench)
     {
         var collider = bench.GetComponent<BoxCollider>();
-        return collider && collider.bounds.Contains(child.transform.position);
+        if (!collider) return false;
+
+        // Check only X and Y coordinates, ignore Z to accommodate grabOffsetZ changes
+        Vector3 childPos = child.transform.position;
+        Bounds bounds = collider.bounds;
+
+        return childPos.x >= bounds.min.x && childPos.x <= bounds.max.x &&
+               childPos.y >= bounds.min.y && childPos.y <= bounds.max.y;
     }
 
     private void HandleTimeUp()
