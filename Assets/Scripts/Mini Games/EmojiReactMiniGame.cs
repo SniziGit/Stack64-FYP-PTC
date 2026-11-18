@@ -11,7 +11,7 @@ public class EmojiReactMiniGame : MiniGameBase
     [Header("Mini Game Specific References")]
     [SerializeField] private GameObject NPC;
     [SerializeField] private Canvas NPCCanvas;
-    [SerializeField] private TMPro.TextMeshProUGUI NPCThought;
+    [SerializeField] private TMPro.TextMeshProUGUI busDriverThoughts;
 
     [SerializeField] private Image waitEmoji;
     [SerializeField] private Image busEmoji;
@@ -31,6 +31,12 @@ public class EmojiReactMiniGame : MiniGameBase
     private bool stage3BusClicked = false;
     private Image stage3WaitTickInstance = null;
     private Image stage3BusTickInstance = null;
+
+    // Tracking for fourth dialogue stage
+    private bool stage4InFrontClicked = false;
+    private bool stage4BusClicked = false;
+    private Image stage4InFrontTickInstance = null;
+    private Image stage4BusTickInstance = null;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -77,19 +83,35 @@ public class EmojiReactMiniGame : MiniGameBase
         busEmojiClicked = false;
         stage3WaitClicked = false;
         stage3BusClicked = false;
+        stage4InFrontClicked = false;
+        stage4BusClicked = false;
 
         if (NPCCanvas != null)
             NPCCanvas.gameObject.SetActive(true);
-        if (NPCThought != null)
+        if (busDriverThoughts != null)
         {
-            NPCThought.gameObject.SetActive(true);
-            NPCThought.text = "Please <b>wait</b>, thank you.";
+            busDriverThoughts.gameObject.SetActive(true);
+            busDriverThoughts.text = "Please <b>wait</b>, thank you.";
         }
     }
 
     protected override void OnMinigameEnd()
     {
+        if (busDriverThoughts != null)
+            busDriverThoughts.gameObject.SetActive(false);
+        if (NPCCanvas != null)
+            NPCCanvas.gameObject.SetActive(false);
+        if (waitEmoji != null)
+            waitEmoji.gameObject.SetActive(false);
+        if (busEmoji != null)
+            busEmoji.gameObject.SetActive(false);
+        if (inFrontEmoji != null)
+            inFrontEmoji.gameObject.SetActive(false);
 
+        if (gameWon && winVFX != null && NPC != null)
+        {
+            Instantiate(winVFX, NPC.transform.position, Quaternion.identity);
+        }
     }
 
     protected override void OnMinigameUpdate()
@@ -99,10 +121,10 @@ public class EmojiReactMiniGame : MiniGameBase
 
     private void OnWaitEmojiClicked()
     {
-        if (currentDialogueIndex == 0 && NPCThought != null)
+        if (currentDialogueIndex == 0 && busDriverThoughts != null)
         {
             currentDialogueIndex = 1;
-            NPCThought.text = "Got <b>Bus</b> <b>in front</b> please wait.";
+            busDriverThoughts.text = "Got <b>Bus</b> <b>in front</b> please wait.";
 
             if (tickImage != null && waitEmoji != null)
             {
@@ -143,6 +165,30 @@ public class EmojiReactMiniGame : MiniGameBase
                     StartCoroutine(ShowFeedbackImage(crossImage, waitEmoji.transform.position));
                 }
                 ResetStage3();
+            }
+        }
+        else if (currentDialogueIndex == 3)
+        {
+            if (stage4InFrontClicked && stage4BusClicked)
+            {
+                // Correct: waitEmoji clicked third - complete the minigame
+                if (tickImage != null && waitEmoji != null)
+                {
+                    StartCoroutine(ShowFeedbackImage(tickImage, waitEmoji.transform.position));
+                }
+                ResetStage4();
+
+                gameWon = true;
+                EndMinigame();
+            }
+            else
+            {
+                // Wrong order: show cross
+                if (crossImage != null && waitEmoji != null)
+                {
+                    StartCoroutine(ShowFeedbackImage(crossImage, waitEmoji.transform.position));
+                }
+                ResetStage4();
             }
         }
     }
@@ -189,6 +235,26 @@ public class EmojiReactMiniGame : MiniGameBase
                 ResetStage3();
             }
         }
+        else if (currentDialogueIndex == 3)
+        {
+            if (stage4InFrontClicked && !stage4BusClicked)
+            {
+                // Correct: busEmoji clicked second after inFrontEmoji
+                stage4BusClicked = true;
+                stage4BusTickInstance = Instantiate(tickImage, busEmoji.transform.position, Quaternion.identity);
+                stage4BusTickInstance.transform.SetParent(waitEmoji.transform.parent);
+                stage4BusTickInstance.transform.position = busEmoji.transform.position;
+            }
+            else
+            {
+                // Wrong order: show cross
+                if (crossImage != null && busEmoji != null)
+                {
+                    StartCoroutine(ShowFeedbackImage(crossImage, busEmoji.transform.position));
+                }
+                ResetStage4();
+            }
+        }
     }
 
     private void OnInFrontEmojiClicked()
@@ -230,9 +296,9 @@ public class EmojiReactMiniGame : MiniGameBase
 
                 // Advance to next dialogue
                 currentDialogueIndex = 2;
-                if (NPCThought != null)
+                if (busDriverThoughts != null)
                 {
-                    NPCThought.text = "Please <b>Wait</b>, Got <b>Bus</b> <b>In Front</b>";
+                    busDriverThoughts.text = "Please <b>Wait</b>, Got <b>Bus</b> <b>In Front</b>";
                 }
             }
         }
@@ -260,9 +326,9 @@ public class EmojiReactMiniGame : MiniGameBase
 
                 // Advance to final dialogue
                 currentDialogueIndex = 3;
-                if (NPCThought != null)
+                if (busDriverThoughts != null)
                 {
-                    NPCThought.text = "<b>In Front</b> Got <b>Bus</b>, Please <b>wait</b> ah";
+                    busDriverThoughts.text = "<b>In Front</b> Got <b>Bus</b>, Please <b>wait</b> ah";
                 }
             }
             else
@@ -273,6 +339,26 @@ public class EmojiReactMiniGame : MiniGameBase
                     StartCoroutine(ShowFeedbackImage(crossImage, inFrontEmoji.transform.position));
                 }
                 ResetStage3();
+            }
+        }
+        else if (currentDialogueIndex == 3)
+        {
+            if (!stage4InFrontClicked && !stage4BusClicked)
+            {
+                // Correct: inFrontEmoji clicked first
+                stage4InFrontClicked = true;
+                stage4InFrontTickInstance = Instantiate(tickImage, inFrontEmoji.transform.position, Quaternion.identity);
+                stage4InFrontTickInstance.transform.SetParent(waitEmoji.transform.parent);
+                stage4InFrontTickInstance.transform.position = inFrontEmoji.transform.position;
+            }
+            else
+            {
+                // Wrong order: show cross
+                if (crossImage != null && inFrontEmoji != null)
+                {
+                    StartCoroutine(ShowFeedbackImage(crossImage, inFrontEmoji.transform.position));
+                }
+                ResetStage4();
             }
         }
     }
@@ -292,6 +378,23 @@ public class EmojiReactMiniGame : MiniGameBase
         }
         stage3WaitClicked = false;
         stage3BusClicked = false;
+    }
+
+    private void ResetStage4()
+    {
+        // Destroy all stage 4 ticks
+        if (stage4InFrontTickInstance != null)
+        {
+            Destroy(stage4InFrontTickInstance.gameObject);
+            stage4InFrontTickInstance = null;
+        }
+        if (stage4BusTickInstance != null)
+        {
+            Destroy(stage4BusTickInstance.gameObject);
+            stage4BusTickInstance = null;
+        }
+        stage4InFrontClicked = false;
+        stage4BusClicked = false;
     }
 
     private IEnumerator ShowFeedbackImage(Image feedbackImage, Vector3 position)
