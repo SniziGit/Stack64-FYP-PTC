@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections;
+using Unity.Cinemachine;
 
 /// <summary>
 /// Level1Director handles Level 1 specific cutscenes
@@ -10,6 +11,10 @@ public class Level1Director : LevelDirectors
     [Tooltip("Index of the ending cutscene camera in CinemachineCameraManager")]
     [SerializeField] private int endingCameraIndex = 0;
     public Transform busBoardingPoint; // Reference to the bus GameObject
+    [Tooltip("Delay before starting the dolly camera movement in seconds")]
+    [SerializeField] private float dollyCamDelay = 1f;
+    [Tooltip("Duration of the dolly camera movement in seconds")]
+    [SerializeField] private float dollyDuration = 5f;
 
     [Header("References")]
     [SerializeField] private BoolTracker boolTracker;
@@ -26,6 +31,30 @@ public class Level1Director : LevelDirectors
         }
 
         StartCoroutine(WaitForAnimation(busObject.GetComponent<Animator>()));
+        StartCoroutine(StartCameraDolly());
+    }
+
+    private IEnumerator StartCameraDolly()
+    {
+        var cutsceneDolly = CinemachineCameraManager.Instance.GetCamera(endingCameraIndex).gameObject.GetComponent<CinemachineSplineDolly>();
+        
+        if (cutsceneDolly == null)
+        {
+            Debug.LogWarning("Level1Director: CinemachineSplineDolly component not found on ending camera");
+            yield break;
+        }
+
+        yield return new WaitForSeconds(dollyCamDelay);
+
+        float elapsedTime = 0f;
+        while (elapsedTime < dollyDuration)
+        {
+            elapsedTime += Time.deltaTime;
+            cutsceneDolly.CameraPosition = elapsedTime / dollyDuration;
+            yield return null;
+        }
+
+        cutsceneDolly.CameraPosition = 1f;
     }
 
     private IEnumerator WaitForAnimation(Animator animator)
@@ -39,7 +68,6 @@ public class Level1Director : LevelDirectors
 
     private void OnAnimationComplete()
     {
-        SwitchToCamera(3);
         StartCoroutine(BoardActorsToBus());
     }
 
