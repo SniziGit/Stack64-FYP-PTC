@@ -330,6 +330,15 @@ namespace TypewriterDialoguePackage.VisualEditor
         }
 
         /// <summary>
+        /// Wrapper method for Unity Events to start dialogue by index.
+        /// Use this in Unity Inspector events instead of StartDialogue(int).
+        /// </summary>
+        public void StartDialogueInt(int graphIndex)
+        {
+            StartDialogue(graphIndex);
+        }
+
+        /// <summary>
         /// Stop the dialogue execution.
         /// </summary>
         public void StopDialogue()
