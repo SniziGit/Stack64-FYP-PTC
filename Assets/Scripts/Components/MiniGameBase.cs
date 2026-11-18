@@ -2,6 +2,7 @@ using UnityEngine;
 using TMPro;
 using System;
 using Unity.Cinemachine;
+using TypewriterDialoguePackage.VisualEditor;
 
 /// <summary>
 /// Base class for all minigames, providing common functionality:
@@ -24,12 +25,8 @@ public abstract class   MiniGameBase : MonoBehaviour
     [Tooltip("Reference to the trigger that starts the minigame")]
     [SerializeField] protected GameObject miniGameTrigger;
 
-    [Header("Camera References")]
-    [Tooltip("Index of main game camera in CinemachineCameraManager")]
-    [SerializeField] protected int mainCameraIndex = 0;
-
     [Tooltip("Index of minigame camera in CinemachineCameraManager")]
-    [SerializeField] protected int miniGameCameraIndex = 1;
+    [SerializeField] protected int miniGameCameraIndex;
 
     [Header("Timer Settings")]
     [Tooltip("Duration of the minigame in seconds")]
@@ -55,7 +52,6 @@ public abstract class   MiniGameBase : MonoBehaviour
     /// Called when the minigame starts
     /// </summary>
     protected abstract void OnMinigameStart();
-
     /// <summary>
     /// Override this to perform minigame-specific cleanup
     /// Called when the minigame ends
@@ -104,6 +100,15 @@ public abstract class   MiniGameBase : MonoBehaviour
     /// </summary>
     public void StartMinigame()
     {
+        // Suppress dialogue camera reset to prevent race condition
+        // Dialogue will end and try to reset to camera 0, but we want minigame camera
+        DialogueGraphRunner dialogueRunner = FindAnyObjectByType<DialogueGraphRunner>();
+        if (dialogueRunner != null)
+        {
+            dialogueRunner.SuppressCameraReset();
+        }
+
+        CinemachineCameraManager.Instance.SwitchToCamera(miniGameCameraIndex);
         // Check if level has concluded (timer ran out)
         if (LevelManager.Instance != null && LevelManager.Instance.IsLevelConcluded)
         {
@@ -172,7 +177,7 @@ public abstract class   MiniGameBase : MonoBehaviour
         // Switch back to main camera using CinemachineCameraManager
         if (CinemachineCameraManager.Instance != null)
         {
-            CinemachineCameraManager.Instance.SwitchToCamera(mainCameraIndex);
+            CinemachineCameraManager.Instance.SwitchToCamera(0);
         }
         else
         {
@@ -184,7 +189,11 @@ public abstract class   MiniGameBase : MonoBehaviour
         {
             player.SetActive(true);
             Player playerScript = player.GetComponent<Player>();
-            if (playerScript != null) playerScript.canMove = true;
+            if (playerScript != null)
+            {
+                playerScript.canMove = true;
+                playerScript.externalControl = false;
+            }
         }
 
         // Re-enable interaction indicator

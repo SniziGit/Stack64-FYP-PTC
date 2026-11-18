@@ -7,6 +7,7 @@ using TMPro;
 using UnityEngine.UI;
 using TypewriterDialoguePackage.Components;
 using TypewriterDialoguePackage.Utility;
+using Unity.Cinemachine;
 
 namespace TypewriterDialoguePackage.VisualEditor
 {
@@ -63,6 +64,13 @@ namespace TypewriterDialoguePackage.VisualEditor
             public Transform speakerTransform;
         }
 
+        [Serializable]
+        public class SpeakerCameraBinding
+        {
+            public string speakerName;
+            public CinemachineCamera speakerCamera;
+        }
+
         [Header("Dialogue Graph")]
         [SerializeField] private DialogueGraph[] dialogueGraphs = new DialogueGraph[0];
         [SerializeField] private int activeGraphIndex = 0;
@@ -90,12 +98,16 @@ namespace TypewriterDialoguePackage.VisualEditor
         [SerializeField] private List<FunctionBinding> functionBindings = new List<FunctionBinding>();
         [SerializeField] private List<ButtonBinding> buttonBindings = new List<ButtonBinding>();
         [SerializeField] private List<SpeakerTransformBinding> speakerTransformBindings = new List<SpeakerTransformBinding>();
+        [SerializeField] private List<SpeakerCameraBinding> speakerCameraBindings = new List<SpeakerCameraBinding>();
+        [SerializeField] private bool autoswapCamToSpeaker = true;
+        [SerializeField] private bool resetCameraOnDialogueEnd = true;
 
         // Runtime state
         private DialogueContext context;
         private DialogueNode currentNode;
         private bool isRunning = false;
         private bool isWaitingForInput = false;
+        private bool suppressCameraReset = false;
 
         // World space UI tracking
         private GameObject currentWorldSpaceText;
@@ -150,6 +162,7 @@ namespace TypewriterDialoguePackage.VisualEditor
             if (functionBindings == null) functionBindings = new List<FunctionBinding>();
             if (buttonBindings == null) buttonBindings = new List<ButtonBinding>();
             if (speakerTransformBindings == null) speakerTransformBindings = new List<SpeakerTransformBinding>();
+            if (speakerCameraBindings == null) speakerCameraBindings = new List<SpeakerCameraBinding>();
 
             // Collect all variable names from all graphs
             HashSet<string> variableNames = new HashSet<string>();
@@ -215,6 +228,11 @@ namespace TypewriterDialoguePackage.VisualEditor
                 speakerNames,
                 binding => binding.speakerName,
                 speakerName => new SpeakerTransformBinding { speakerName = speakerName });
+            changed |= SynchronizeBindings(
+                speakerCameraBindings,
+                speakerNames,
+                binding => binding.speakerName,
+                speakerName => new SpeakerCameraBinding { speakerName = speakerName });
 
             foreach (FunctionBinding binding in functionBindings)
             {
@@ -571,6 +589,12 @@ namespace TypewriterDialoguePackage.VisualEditor
 
             ClearWorldSpaceText();
 
+            // Auto-switch camera to speaker's camera if enabled
+            if (autoswapCamToSpeaker)
+            {
+                SwitchToSpeakerCamera(speaker);
+            }
+
             if (displayInWorldSpace)
             {
                 if (dialoguePanel != null)
@@ -597,6 +621,40 @@ namespace TypewriterDialoguePackage.VisualEditor
 
             SpeakerTransformBinding binding = speakerTransformBindings.Find(item => item != null && item.speakerName == speakerName);
             return binding?.speakerTransform;
+        }
+
+        /// <summary>
+        /// Get the bound Cinemachine camera for a speaker name.
+        /// </summary>
+        private CinemachineCamera GetSpeakerCamera(string speakerName)
+        {
+            if (string.IsNullOrWhiteSpace(speakerName) || speakerCameraBindings == null)
+            {
+                return null;
+            }
+
+            SpeakerCameraBinding binding = speakerCameraBindings.Find(item => item != null && item.speakerName == speakerName);
+            return binding?.speakerCamera;
+        }
+
+        /// <summary>
+        /// Switch to the camera bound to the specified speaker.
+        /// </summary>
+        private void SwitchToSpeakerCamera(string speakerName)
+        {
+            CinemachineCamera speakerCamera = GetSpeakerCamera(speakerName);
+            if (speakerCamera != null)
+            {
+                CinemachineCameraManager cameraManager = CinemachineCameraManager.Instance;
+                if (cameraManager != null)
+                {
+                    cameraManager.SwitchToCamera(speakerCamera);
+                }
+                else
+                {
+                    Debug.LogWarning("CinemachineCameraManager instance not found. Cannot switch camera.", this);
+                }
+            }
         }
 
         /// <summary>
@@ -1193,7 +1251,30 @@ namespace TypewriterDialoguePackage.VisualEditor
             isRunning = false;
             isWaitingForInput = false;
             currentNode = null;
+
+            // Switch camera back to index 0 when dialogue ends (if enabled and not suppressed)
+            if (autoswapCamToSpeaker && resetCameraOnDialogueEnd && !suppressCameraReset)
+            {
+                CinemachineCameraManager cameraManager = CinemachineCameraManager.Instance;
+                if (cameraManager != null)
+                {
+                    cameraManager.SwitchToCamera(0);
+                }
+            }
+
+            // Reset suppress flag
+            suppressCameraReset = false;
+
             OnDialogueEnd?.Invoke();
+        }
+
+        /// <summary>
+        /// Call this before ending dialogue if a minigame or other system will handle camera switching.
+        /// Prevents the dialogue system from resetting the camera to index 0.
+        /// </summary>
+        public void SuppressCameraReset()
+        {
+            suppressCameraReset = true;
         }
 
         /// <summary>

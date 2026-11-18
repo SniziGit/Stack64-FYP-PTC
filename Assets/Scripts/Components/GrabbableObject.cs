@@ -2,8 +2,8 @@ using UnityEngine;
 using System;
 
 /// <summary>
-/// Makes an object grabbable via mouse drag with physics-based interaction.
-/// Uses ConfigurableJoint for realistic drag behavior with constraints.
+/// Makes an object grabbable via mouse drag.
+/// Simple direct positioning without complex physics.
 ///
 /// Events are provided for integration with game logic (e.g., drop zones, scoring).
 /// </summary>
@@ -29,13 +29,10 @@ public class GrabbableObject : MonoBehaviour
     [Tooltip("Whether to disable NavMeshAgent when grabbed")]
     [SerializeField] private bool disableNavMeshOnGrab = true;
 
-    [Tooltip("Whether to make Rigidbody non-kinematic when grabbed")]
-    [SerializeField] private bool enablePhysicsOnGrab = true;
+    [Tooltip("Whether to make Rigidbody kinematic when grabbed")]
+    [SerializeField] private bool makeKinematicOnGrab = true;
 
     // Internal state
-    private ConfigurableJoint grabJoint;
-    private Rigidbody grabPivotBody;
-    private GameObject grabPivot;
     private bool isGrabbed;
     private Vector3 originalPosition;
     private Quaternion originalRotation;
@@ -89,7 +86,7 @@ public class GrabbableObject : MonoBehaviour
     }
 
     /// <summary>
-    /// Grabs the object and sets up physics joint
+    /// Grabs the object
     /// </summary>
     private void Grab()
     {
@@ -101,72 +98,22 @@ public class GrabbableObject : MonoBehaviour
             navMeshAgent.enabled = false;
         }
 
-        // Enable physics
-        if (enablePhysicsOnGrab && objectRigidbody != null)
+        // Make Rigidbody kinematic for direct control
+        if (makeKinematicOnGrab && objectRigidbody != null)
         {
-            objectRigidbody.isKinematic = false;
-            objectRigidbody.constraints = RigidbodyConstraints.None;
+            objectRigidbody.isKinematic = true;
         }
-
-        // Create ConfigurableJoint for drag physics
-        SetupGrabJoint();
 
         // Fire event
         OnGrabbed?.Invoke();
     }
 
     /// <summary>
-    /// Sets up the ConfigurableJoint for realistic drag behavior
-    /// Creates a pivot point that follows the mouse
-    /// </summary>
-    private void SetupGrabJoint()
-    {
-        grabJoint = gameObject.AddComponent<ConfigurableJoint>();
-        grabJoint.autoConfigureConnectedAnchor = false;
-        grabJoint.connectedAnchor = Vector3.zero;
-
-        // Lock linear motion (controlled by pivot position)
-        grabJoint.xMotion = ConfigurableJointMotion.Locked;
-        grabJoint.yMotion = ConfigurableJointMotion.Locked;
-        grabJoint.zMotion = ConfigurableJointMotion.Locked;
-
-        // Allow only Z-axis rotation (for 2D feel)
-        grabJoint.angularXMotion = ConfigurableJointMotion.Locked;
-        grabJoint.angularYMotion = ConfigurableJointMotion.Locked;
-        grabJoint.angularZMotion = ConfigurableJointMotion.Free;
-
-        // Create pivot GameObject that will follow mouse
-        grabPivot = new GameObject($"{name}_GrabPivot");
-
-        // Position pivot at top of object's collider for natural grab point
-        BoxCollider objectCollider = GetComponent<BoxCollider>();
-        if (objectCollider != null)
-        {
-            Vector3 topEdgeLocal = objectCollider.center + Vector3.up * (objectCollider.size.y / 2f);
-            grabPivot.transform.position = transform.TransformPoint(topEdgeLocal);
-        }
-        else
-        {
-            grabPivot.transform.position = transform.position;
-        }
-
-        // Add kinematic Rigidbody to pivot
-        grabPivotBody = grabPivot.AddComponent<Rigidbody>();
-        grabPivotBody.isKinematic = true;
-
-        // Connect joint to pivot
-        grabJoint.connectedBody = grabPivotBody;
-    }
-
-    /// <summary>
-    /// Updates the pivot position based on mouse raycast
+    /// Updates the object position based on mouse raycast
     /// Clamps position to defined bounds
     /// </summary>
     private void UpdateDragPosition()
     {
-        if (grabPivot == null)
-            return;
-
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         RaycastHit hit;
 
@@ -174,20 +121,20 @@ public class GrabbableObject : MonoBehaviour
         {
             Vector3 newPos = hit.point;
 
-            // Apply grab offset (distance from camera)
-            newPos.z = grabOffsetZ;
+            // Apply grab offset (distance from camera) based on hit point's Z
+            newPos.z = hit.point.z + grabOffsetZ;
 
             // Clamp to defined bounds
             newPos.y = Mathf.Clamp(newPos.y, minY, maxY);
             newPos.x = Mathf.Clamp(newPos.x, minX, maxX);
 
-            // Move pivot (object follows via joint)
-            grabPivot.transform.position = newPos;
+            // Move this object (which should be the pivot)
+            transform.position = newPos;
         }
     }
 
     /// <summary>
-    /// Releases the object and cleans up physics
+    /// Releases the object
     /// </summary>
     private void Release()
     {
@@ -196,26 +143,13 @@ public class GrabbableObject : MonoBehaviour
 
         isGrabbed = false;
 
-        // Freeze rotation for stable drop
+        // Restore Rigidbody physics
         if (objectRigidbody != null)
         {
+            objectRigidbody.isKinematic = false;
             objectRigidbody.constraints = RigidbodyConstraints.FreezeRotation;
             transform.rotation = Quaternion.Euler(0, 0, 0);
         }
-
-        // Clean up joint and pivot
-        if (grabJoint != null)
-        {
-            if (grabJoint.connectedBody != null)
-            {
-                Destroy(grabJoint.connectedBody.gameObject);
-            }
-            Destroy(grabJoint);
-            grabJoint = null;
-        }
-
-        grabPivot = null;
-        grabPivotBody = null;
 
         // Fire event with drop position
         OnDropped?.Invoke(transform.position);
@@ -257,15 +191,6 @@ public class GrabbableObject : MonoBehaviour
         if (objectRigidbody != null)
         {
             objectRigidbody.isKinematic = false;
-        }
-    }
-
-    private void OnDestroy()
-    {
-        // Clean up pivot if destroyed while grabbed
-        if (grabPivot != null)
-        {
-            Destroy(grabPivot);
         }
     }
 }
