@@ -2,14 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-namespace NPC_Systems
+namespace NPC_Systems.TaskSystem
 {
     public class AIController : NonPCController
     {
 
         [SerializeField] private NavMeshAgent Agent;
 
-        protected NonPCUtilitySelector UtilitySelector;
+        protected UtilitySelector UtilitySelector;
 
         public override void SetNonPC(NonPC npc)
         {
@@ -35,7 +35,7 @@ namespace NPC_Systems
                     Debug.LogError($"NavMeshAgent not found on NPC '{npc.gameObject.name}'");
                 }
 
-                UtilitySelector = new NonPCUtilitySelector(npc);
+                UtilitySelector = new UtilitySelector();
 
                 CreateTasks();
             }

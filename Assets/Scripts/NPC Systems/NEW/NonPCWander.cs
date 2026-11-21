@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
+using NPC_Systems.TaskSystem;
 
 namespace NPC_Systems
 {

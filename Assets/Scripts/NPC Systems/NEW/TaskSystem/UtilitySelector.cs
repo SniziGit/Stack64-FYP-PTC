@@ -1,29 +1,19 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace NPC_Systems
+namespace NPC_Systems.TaskSystem
 {
-    public class NonPCUtilitySelector : NonPCTask
+    public class UtilitySelector : CompositeTask
     {
-        protected List<NonPCTask> tasks = new List<NonPCTask>();
-        protected NonPCTask currentTask;
+        protected Task currentTask;
 
-        public NonPCUtilitySelector(NonPC npc) : base(npc)
+        public UtilitySelector()
         {
 
         }
 
-        public void CreateTasks(params NonPCTask[] tasks)
-        {
-            this.tasks.Clear();
 
-            foreach (NonPCTask task in tasks)
-            {
-                this.tasks.Add(task);
-            }
-        }
-
-        public override NonPCTaskStatus OnUpdate()
+        public override TaskStatus OnUpdate()
         {
             PickCurrentTask();
 
@@ -32,10 +22,10 @@ namespace NPC_Systems
                 return currentTask.OnUpdate();
             }
 
-            return NonPCTaskStatus.Success;
+            return TaskStatus.Success;
         }
 
-        void SetCurrentTask(NonPCTask task)
+        void SetCurrentTask(Task task)
         {
             if (currentTask != task)
             {
@@ -56,7 +46,7 @@ namespace NPC_Systems
 
         void PickCurrentTask()
         {
-            NonPCTask bestTask = NonPCTask.SelectTaskByUtility(tasks);
+            Task bestTask = Task.SelectTaskByUtility(tasks);
 
             SetCurrentTask(bestTask);
         }

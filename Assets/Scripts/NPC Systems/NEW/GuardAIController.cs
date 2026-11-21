@@ -2,7 +2,7 @@ using NUnit.Framework;
 using UnityEngine;
 using System.Collections.Generic;
 
-namespace NPC_Systems
+namespace NPC_Systems.TaskSystem
 {
     public class GuardAIController : AIController
     {

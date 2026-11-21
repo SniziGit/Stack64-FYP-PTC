@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace NPC_Systems
+namespace NPC_Systems.TaskSystem
 {
     public class FollowGroup : NonPCTask
     {
@@ -25,7 +25,7 @@ namespace NPC_Systems
             return 2f;
         }
 
-        public override NonPCTaskStatus OnUpdate()
+        public override TaskStatus OnUpdate()
         {
             UpdateSpeed();
 
@@ -38,7 +38,7 @@ namespace NPC_Systems
                 UpdateFollower();
             }
 
-            return NonPCTaskStatus.Running;
+            return TaskStatus.Running;
         }
 
 

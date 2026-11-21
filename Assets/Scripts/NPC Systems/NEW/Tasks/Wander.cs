@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.UIElements;
 
-namespace NPC_Systems
+namespace NPC_Systems.TaskSystem
 {
     [System.Serializable]
 
@@ -35,7 +35,7 @@ namespace NPC_Systems
         private float wanderTime = 0f;
         Vector3 wanderDestination;
 
-        public Wander(NonPC npc, WanderParameters parameters) : base(npc)
+        public Wander(NonPC npc, WanderParameters parameters)
         {
             this.parameters = parameters;
         }
@@ -72,7 +72,7 @@ namespace NPC_Systems
             }
         }
 
-        public override NonPCTaskStatus OnUpdate()
+        public override TaskStatus OnUpdate()
         {
             if (state == EState.Wandering)
             {
@@ -93,7 +93,7 @@ namespace NPC_Systems
                 }
             }
 
-            return NonPCTaskStatus.Running;
+            return TaskStatus.Running;
         }
 
         void ChangeState(EState newState)
