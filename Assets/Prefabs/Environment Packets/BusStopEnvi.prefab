@@ -554,15 +554,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &100549122457104662
 GameObject:
   m_ObjectHideFlags: 0
@@ -669,15 +664,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &138402264325748743
 GameObject:
   m_ObjectHideFlags: 0
@@ -896,15 +886,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &160155527289771230
 GameObject:
   m_ObjectHideFlags: 0
@@ -2558,15 +2543,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &450775317244494530
 GameObject:
   m_ObjectHideFlags: 0
@@ -3457,15 +3437,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &569836542923719212
 GameObject:
   m_ObjectHideFlags: 0
@@ -4057,15 +4032,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 540d417f1f360e242a346dc24b834814, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 736a2ec453f4a0040b697c2056d94fd6, type: 2}
   backMaterial: {fileID: 2100000, guid: 736a2ec453f4a0040b697c2056d94fd6, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &653609119352558465
 GameObject:
   m_ObjectHideFlags: 0
@@ -7250,15 +7220,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &1062578388295791104
 GameObject:
   m_ObjectHideFlags: 0
@@ -8352,15 +8317,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &1151863027716849506
 GameObject:
   m_ObjectHideFlags: 0
@@ -10444,15 +10404,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 6444e5e5607152544b0b3f8ad2a023ac, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   backMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &1446578779831564576
 GameObject:
   m_ObjectHideFlags: 0
@@ -13046,15 +13001,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: f4bd19936f63ce442a8042ea91b0da1d, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: dfc5486e566c0a048925ae3e09adecf9, type: 2}
   backMaterial: {fileID: 2100000, guid: dfc5486e566c0a048925ae3e09adecf9, type: 2}
   sideMaterial: {fileID: 2100000, guid: 46f47435d53616648a1a3dcf129ab195, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &1675045326170655658
 GameObject:
   m_ObjectHideFlags: 0
@@ -14103,15 +14053,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: b243f65c0194a0348a0d184234d47775, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.53
   frontMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   backMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &1759162530885219557
 GameObject:
   m_ObjectHideFlags: 0
@@ -16033,15 +15978,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: f4bd19936f63ce442a8042ea91b0da1d, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: dfc5486e566c0a048925ae3e09adecf9, type: 2}
   backMaterial: {fileID: 2100000, guid: dfc5486e566c0a048925ae3e09adecf9, type: 2}
   sideMaterial: {fileID: 2100000, guid: 46f47435d53616648a1a3dcf129ab195, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &1954618805912712023
 GameObject:
   m_ObjectHideFlags: 0
@@ -17179,15 +17119,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: f4bd19936f63ce442a8042ea91b0da1d, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: dfc5486e566c0a048925ae3e09adecf9, type: 2}
   backMaterial: {fileID: 2100000, guid: dfc5486e566c0a048925ae3e09adecf9, type: 2}
   sideMaterial: {fileID: 2100000, guid: 46f47435d53616648a1a3dcf129ab195, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &2099115313777581376
 GameObject:
   m_ObjectHideFlags: 0
@@ -17429,15 +17364,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 6444e5e5607152544b0b3f8ad2a023ac, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   backMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &2119272753075437557
 GameObject:
   m_ObjectHideFlags: 0
@@ -17995,15 +17925,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 6444e5e5607152544b0b3f8ad2a023ac, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   backMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &2287623014898367296
 GameObject:
   m_ObjectHideFlags: 0
@@ -18670,15 +18595,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &2358833748781879660
 GameObject:
   m_ObjectHideFlags: 0
@@ -19009,15 +18929,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: b243f65c0194a0348a0d184234d47775, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.53
   frontMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   backMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &2418089594792063735
 GameObject:
   m_ObjectHideFlags: 0
@@ -19236,15 +19151,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &2465807651451772673
 GameObject:
   m_ObjectHideFlags: 0
@@ -19463,15 +19373,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: b243f65c0194a0348a0d184234d47775, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.53
   frontMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   backMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &2518198893620931917
 GameObject:
   m_ObjectHideFlags: 0
@@ -19802,15 +19707,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: b243f65c0194a0348a0d184234d47775, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.53
   frontMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   backMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &2552409118350434843
 GameObject:
   m_ObjectHideFlags: 0
@@ -20589,15 +20489,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &2653192156547239141
 GameObject:
   m_ObjectHideFlags: 0
@@ -22028,15 +21923,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &2842957881236422900
 GameObject:
   m_ObjectHideFlags: 0
@@ -22591,15 +22481,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &2946032593951292710
 GameObject:
   m_ObjectHideFlags: 0
@@ -26301,15 +26186,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 6444e5e5607152544b0b3f8ad2a023ac, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   backMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &3481791670988459393
 GameObject:
   m_ObjectHideFlags: 0
@@ -26640,15 +26520,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &3502638275045442295
 GameObject:
   m_ObjectHideFlags: 0
@@ -28181,15 +28056,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &3678842034097474565
 GameObject:
   m_ObjectHideFlags: 0
@@ -31437,15 +31307,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &4235467572790644989
 GameObject:
   m_ObjectHideFlags: 0
@@ -31575,15 +31440,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 540d417f1f360e242a346dc24b834814, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 736a2ec453f4a0040b697c2056d94fd6, type: 2}
   backMaterial: {fileID: 2100000, guid: 736a2ec453f4a0040b697c2056d94fd6, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &4235650350478110822
 GameObject:
   m_ObjectHideFlags: 0
@@ -31690,15 +31550,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &4236978666493163434
 GameObject:
   m_ObjectHideFlags: 0
@@ -32589,15 +32444,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &4399121158997704440
 GameObject:
   m_ObjectHideFlags: 0
@@ -38634,15 +38484,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: f4bd19936f63ce442a8042ea91b0da1d, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: dfc5486e566c0a048925ae3e09adecf9, type: 2}
   backMaterial: {fileID: 2100000, guid: dfc5486e566c0a048925ae3e09adecf9, type: 2}
   sideMaterial: {fileID: 2100000, guid: 46f47435d53616648a1a3dcf129ab195, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &5253641525233110615
 GameObject:
   m_ObjectHideFlags: 0
@@ -40429,15 +40274,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &5419246691621806682
 GameObject:
   m_ObjectHideFlags: 0
@@ -41397,15 +41237,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 6444e5e5607152544b0b3f8ad2a023ac, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   backMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &5513604778057646261
 GameObject:
   m_ObjectHideFlags: 0
@@ -44495,15 +44330,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: b243f65c0194a0348a0d184234d47775, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.53
   frontMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   backMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &5984247949094232967
 GameObject:
   m_ObjectHideFlags: 0
@@ -44610,15 +44440,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: b243f65c0194a0348a0d184234d47775, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.53
   frontMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   backMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &5997616299818915302
 GameObject:
   m_ObjectHideFlags: 0
@@ -44725,15 +44550,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &5999382464638779845
 GameObject:
   m_ObjectHideFlags: 0
@@ -45311,15 +45131,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 540d417f1f360e242a346dc24b834814, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 736a2ec453f4a0040b697c2056d94fd6, type: 2}
   backMaterial: {fileID: 2100000, guid: 736a2ec453f4a0040b697c2056d94fd6, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &6034890687710804117
 GameObject:
   m_ObjectHideFlags: 0
@@ -45584,15 +45399,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: b243f65c0194a0348a0d184234d47775, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.53
   frontMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   backMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &6076972611613219164
 GameObject:
   m_ObjectHideFlags: 0
@@ -46707,15 +46517,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &6226990765902498957
 GameObject:
   m_ObjectHideFlags: 0
@@ -49316,15 +49121,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &6638299538778327853
 GameObject:
   m_ObjectHideFlags: 0
@@ -52748,15 +52548,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 6444e5e5607152544b0b3f8ad2a023ac, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   backMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &7015490542419484620
 GameObject:
   m_ObjectHideFlags: 0
@@ -52975,15 +52770,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: b243f65c0194a0348a0d184234d47775, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.53
   frontMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   backMaterial: {fileID: 2100000, guid: 8e2d3bfff7a9ea74a926609191ce7d90, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &7057592573821776595
 GameObject:
   m_ObjectHideFlags: 0
@@ -56278,15 +56068,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 6444e5e5607152544b0b3f8ad2a023ac, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   backMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &7523208823588250243
 GameObject:
   m_ObjectHideFlags: 0
@@ -58503,15 +58288,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: f4bd19936f63ce442a8042ea91b0da1d, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: dfc5486e566c0a048925ae3e09adecf9, type: 2}
   backMaterial: {fileID: 2100000, guid: dfc5486e566c0a048925ae3e09adecf9, type: 2}
   sideMaterial: {fileID: 2100000, guid: 46f47435d53616648a1a3dcf129ab195, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &7733471456018978090
 GameObject:
   m_ObjectHideFlags: 0
@@ -60970,15 +60750,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &7994891181917750209
 GameObject:
   m_ObjectHideFlags: 0
@@ -61220,15 +60995,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 540d417f1f360e242a346dc24b834814, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 736a2ec453f4a0040b697c2056d94fd6, type: 2}
   backMaterial: {fileID: 2100000, guid: 736a2ec453f4a0040b697c2056d94fd6, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &8004964285962787879
 GameObject:
   m_ObjectHideFlags: 0
@@ -62041,15 +61811,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &8103749269713835524
 GameObject:
   m_ObjectHideFlags: 0
@@ -64344,15 +64109,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 6444e5e5607152544b0b3f8ad2a023ac, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   backMaterial: {fileID: 2100000, guid: 08bbd49243cb30d49b6112c65cfc34e5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 6d4c6b93e2b4bfd49acfd9fe8739e76f, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &8482044610384021353
 GameObject:
   m_ObjectHideFlags: 0
@@ -64670,15 +64430,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
   sprite: {fileID: 21300000, guid: 0a53f0fa15cb7d34ea55a495be10551f, type: 3}
-  walkSprite: {fileID: 0}
   thickness: 0.1
   frontMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   backMaterial: {fileID: 2100000, guid: 5ee4bc2764777a64283c3e97681423d5, type: 2}
   sideMaterial: {fileID: 2100000, guid: 866728dbbc839ec4b97de52ff98dfc77, type: 2}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 0}
 --- !u!1 &8496083107336205776
 GameObject:
   m_ObjectHideFlags: 0
