@@ -8,9 +8,13 @@ namespace NPC_Systems
 
         protected virtual void Awake()
         {
-            npc = GetComponentInParent<NonPC>();
+            SetNonPC(GetComponentInParent<NonPC>());
         }
 
+        public virtual void SetNonPC(NonPC npc)
+        {
+            this.npc = npc;
+        }
     }
 
 }

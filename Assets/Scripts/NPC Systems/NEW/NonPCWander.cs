@@ -1,5 +1,7 @@
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
+using NPC_Systems.TaskSystem;
 
 namespace NPC_Systems
 {
@@ -13,11 +15,17 @@ namespace NPC_Systems
             Waiting
         }
 
+        [Header("Wander State")]
+        [SerializeField] float SearchRadius = 20f;
+        [Space(15f)] float maxWanderTime = 5f;
+        [SerializeField] float maxWanderTimeRandom = 5f;
+
+
+        [Header("Wait State")]
         [SerializeField] float maxWaitTime = 3f;
         [SerializeField] float maxWaitTimeRandom = 5f;
 
-        [Space(15f)] float maxWanderTime = 5f;
-
+ 
 
 
         [Header("Debugging")]
@@ -26,18 +34,49 @@ namespace NPC_Systems
 
         [SerializeField] private float wanderTime = 0f;
 
+        Vector3 wanderDestination;
+
+        private void OnDrawGizmosSelected()
+        {
+            if (npc == null)
+            {
+                return;
+            }
+
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(transform.position, SearchRadius);
+
+            Gizmos.DrawLine(transform.position, wanderDestination);
+            Gizmos.DrawSphere(wanderDestination, 0.5f);
+        }
+
         private void Start()
         {
-            if (npc.Wander == true)
+            //if (npc.Wander == true)
+            //{
+            //    if (Random.Range(0f, 100.0f) > 50f)
+            //    {
+            //        ChangeState(EState.Wandering);
+            //    }
+            //    else
+            //    {
+            //        ChangeState(EState.Waiting);
+            //    }
+            //}
+
+            ChangeState(EState.Wandering);
+        }
+
+        private void OnEnable()
+        {
+            if (state == EState.Wandering)
             {
-                if (Random.Range(0f, 100.0f) > 50f)
-                {
-                    ChangeState(EState.Wandering);
-                }
-                else
-                {
-                    ChangeState(EState.Waiting);
-                }
+                ChangeState(EState.Wandering);
+            }
+            else
+            {
+                npc.SetDestination?.Invoke(wanderDestination);
+                npc.CanMove = true;
             }
         }
 
@@ -74,17 +113,17 @@ namespace NPC_Systems
 
             if (state == EState.Wandering)
             {
-                npc.Agent.isStopped = false;
+                npc.CanMove = true;
 
                 SetRandomDestination();
 
-                wanderTime = maxWanderTime;
+                wanderTime = maxWanderTime + Random.Range(0f, maxWanderTimeRandom);
             }
             else if (state == EState.Waiting)
             {
                 waitTime = maxWaitTime + Random.Range(0f, maxWaitTimeRandom);
 
-                npc.Agent.isStopped = true;
+                npc.CanMove = false;
 
                 //npc.Agent.SetDestination(npc.Agent.transform.position);
             }
@@ -92,12 +131,23 @@ namespace NPC_Systems
 
         bool HasArrived()
         {
-            return npc.Agent.remainingDistance <= npc.Agent.stoppingDistance;
+            return Vector3.Distance(npc.Position, wanderDestination) <= 1f;
         }
 
         void SetRandomDestination()
         {
-            npc.Agent.SetDestination(Area.GetRandomPoint());
+            for (int i = 0; i < 1000; i++)
+            {
+                Vector3 randomDirection = Random.insideUnitSphere * SearchRadius;
+                randomDirection += npc.Position;
+
+                if (NavMesh.SamplePosition(randomDirection, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                {
+                    wanderDestination = hit.position;
+                    npc.SetDestination?.Invoke(wanderDestination);
+                    return;
+                }
+            }
         }
     }
 }
