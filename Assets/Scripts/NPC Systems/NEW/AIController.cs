@@ -9,7 +9,7 @@ namespace NPC_Systems.TaskSystem
 
         [SerializeField] private NavMeshAgent Agent;
 
-        protected UtilitySelector UtilitySelector;
+        protected UtilitySelector UtilitySelector = new UtilitySelector();
 
         public override void SetNonPC(NonPC npc)
         {
@@ -35,8 +35,6 @@ namespace NPC_Systems.TaskSystem
                     Debug.LogError($"NavMeshAgent not found on NPC '{npc.gameObject.name}'");
                 }
 
-                UtilitySelector = new UtilitySelector();
-
                 CreateTasks();
             }
         }
@@ -52,6 +50,16 @@ namespace NPC_Systems.TaskSystem
         }
 
         #region Unity Methods
+
+        protected virtual void OnDrawGizmos()
+        {
+            UtilitySelector.OnDrawGizmos();
+        }
+
+        protected virtual void OnDrawGizmosSelected()
+        {
+            UtilitySelector.OnDrawGizmosSelected();
+        }
 
         protected virtual void Update()
         {

@@ -35,7 +35,7 @@ namespace NPC_Systems.TaskSystem
         private float wanderTime = 0f;
         Vector3 wanderDestination;
 
-        public Wander(NonPC npc, WanderParameters parameters)
+        public Wander(NonPC npc, WanderParameters parameters) : base(npc)
         {
             this.parameters = parameters;
         }

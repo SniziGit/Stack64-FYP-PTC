@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace NPC_Systems.TaskSystem
 {
@@ -12,6 +13,31 @@ namespace NPC_Systems.TaskSystem
 
         }
 
+        public override void OnDrawGizmos()
+        {
+            if (currentTask != null)
+            {
+                currentTask.OnDrawGizmos();
+            }
+        }
+
+        public override void OnDrawGizmosSelected()
+        {
+            if (currentTask != null)
+            {
+                currentTask.OnDrawGizmosSelected();
+            }
+        }
+
+        public override float GetUtility()
+        {
+            if (currentTask != null)
+            {
+                return currentTask.GetUtility();
+            }
+
+            return 0f;
+        }
 
         public override TaskStatus OnUpdate()
         {
