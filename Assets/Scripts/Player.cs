@@ -58,7 +58,7 @@ public class Player : MonoBehaviour
         // Configure NavMeshAgent
         agent.updateRotation = false;
 
-        // Configure SpriteAnimator target (it also resolves SpriteTo3D for walk materials)
+        // Configure SpriteAnimator target (handles sprite/Animator animation)
         if (spriteAnimator != null && characterSprite != null)
         {
             spriteAnimator.SetTargetSprite(characterSprite);
@@ -127,7 +127,7 @@ public class Player : MonoBehaviour
             }
         }
 
-        // Update sprite animation and walk/idle materials based on movement state
+        // Update sprite animation and walk/idle state based on movement
         if (spriteAnimator != null)
         {
             spriteAnimator.SetMovingFromAgent(agent);

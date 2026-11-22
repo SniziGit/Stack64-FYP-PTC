@@ -52,6 +52,24 @@ public class TypewriterEffect : MonoBehaviour
         textComponent = GetComponent<TextMeshProUGUI>();
         fullText = textComponent.text;  // Store initial text
         textComponent.text = "";        // Clear display until typing starts
+
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Assign the clip played while typing. Pass null to disable typing sounds.
+    /// </summary>
+    /// <param name="clip">Audio clip to play for typing sounds</param>
+    public void SetTypingSound(AudioClip clip)
+    {
+        typeSound = clip;
     }
 
     /// <summary>

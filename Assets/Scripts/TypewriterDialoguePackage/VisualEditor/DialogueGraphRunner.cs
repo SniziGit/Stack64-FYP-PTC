@@ -89,6 +89,9 @@ namespace TypewriterDialoguePackage.VisualEditor
         [SerializeField] private GameObject worldSpaceChoiceButtonPrefab;
         [SerializeField] private GameObject worldSpaceChoicePanelPrefab;
 
+        [Header("Typing Sound")]
+        [SerializeField] private AudioClip typingSound;
+
         [Header("Component References")]
         [SerializeField] private TextEffectManager textEffectManager;
         [SerializeField] private PopupManager popupManager;
@@ -691,6 +694,7 @@ namespace TypewriterDialoguePackage.VisualEditor
                     }
 
                     typewriter.charactersPerSecond = node.typingSpeed;
+                    typewriter.SetTypingSound(typingSound);
                     typewriter.SetText(text);
                     StartCoroutine(WaitForTypewriterThenProceed(typewriter, clickToProceed, node.autoAdvanceDelay));
                 }
@@ -756,6 +760,7 @@ namespace TypewriterDialoguePackage.VisualEditor
                     }
 
                     typewriter.charactersPerSecond = node.typingSpeed;
+                    typewriter.SetTypingSound(typingSound);
                     typewriter.SetText(text);
                     StartCoroutine(WaitForTypewriterThenProceed(typewriter, clickToProceed, node.autoAdvanceDelay));
                 }

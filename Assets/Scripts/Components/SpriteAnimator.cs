@@ -2,9 +2,19 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Provides reusable bounce, squash, and teeter animation for character sprites.
-/// Extracted from Player.cs and NPC.cs to eliminate code duplication.
-/// Attach this component to any GameObject with a sprite that needs bounce animation during movement.
+/// Conventional 2D sprite animation for characters.
+///
+/// Two modes, picked automatically:
+///  - Animator mode: if an Animator (with a controller) is found on the
+///    target sprite, this component only drives its parameters
+///    (walk bool + optional speed float) and facing. Animation clips
+///    handle the visuals.
+///  - Procedural mode: bounce, squash/stretch, teeter, and auto-flip are
+///    applied to the target transform, and the SpriteRenderer's sprite is
+///    swapped between idle and walk states.
+///
+/// Idle/walk sprites come from the serialized fields, or from a
+/// CharacterVisualProfile when one is assigned (profile takes priority).
 /// </summary>
 public class SpriteAnimator : MonoBehaviour
 {
@@ -31,21 +41,45 @@ public class SpriteAnimator : MonoBehaviour
     [Tooltip("Minimum horizontal movement per frame required to update facing")]
     [SerializeField] private float flipThreshold = 0.0001f;
 
+    [Header("Sprite States")]
+    [Tooltip("Sprite shown while idle. If empty, the sprite present at startup is used")]
+    [SerializeField] private Sprite idleSprite;
+
+    [Tooltip("Sprite shown while walking. Falls back to the idle sprite when empty")]
+    [SerializeField] private Sprite walkSprite;
+
+    [Tooltip("Optional profile whose idle/walk sprites override the fields above")]
+    [SerializeField] private CharacterVisualProfile profile;
+
+    [Header("Animator (optional)")]
+    [Tooltip("Bool parameter set while walking. Only used when an Animator is present")]
+    [SerializeField] private string walkBoolParam = "IsWalking";
+
+    [Tooltip("Float parameter driven by movement speed. Leave empty to disable")]
+    [SerializeField] private string speedFloatParam = "Speed";
+
     [Header("References")]
-    [Tooltip("The sprite to animate. If null, uses the GameObject itself")]
+    [Tooltip("The sprite object to animate. If null, uses the GameObject itself")]
     [SerializeField] private GameObject targetSprite;
 
-    [Tooltip("Optional SpriteTo3D on the target sprite whose walk/idle materials are swapped with movement state")]
-    [SerializeField] private SpriteTo3D spriteTo3D;
+    // Cached components and initial transform values
+    private SpriteRenderer spriteRenderer;
+    private Animator animator;
+    private bool useAnimator;
+    private int walkBoolHash;
+    private int speedFloatHash;
+    private bool hasWalkBoolParam;
+    private bool hasSpeedFloatParam;
+    private bool baseFlipX;
 
-    // Cached initial transform values
     private Vector3 baseScale;
     private Quaternion baseRotation;
     private Vector3 baseLocalPos;
     private float bounceTimer;
-    private bool hasInitializedBaseValues;
     private Vector3 lastPosition;
     private float facingSign = 1f;
+    private Sprite defaultSprite;
+    private float currentSpeed;
 
     /// <summary>
     /// External flag to control animation state
@@ -65,13 +99,19 @@ public class SpriteAnimator : MonoBehaviour
     /// </summary>
     public bool DisableRotation { get; set; }
 
+    /// <summary>
+    /// True when an Animator is driving this character's visuals.
+    /// Procedural bounce/squash and sprite swapping are skipped in that case.
+    /// </summary>
+    public bool UsingAnimator => useAnimator;
+
     private void Awake()
     {
         // Auto-assign target if not set
         if (targetSprite == null)
             targetSprite = gameObject;
 
-        ResolveSpriteTo3D();
+        ResolveComponents();
         InitializeBaseValues();
         lastPosition = transform.position;
     }
@@ -89,53 +129,57 @@ public class SpriteAnimator : MonoBehaviour
         }
 
         targetSprite = newTarget;
-        ResolveSpriteTo3D();
+        ResolveComponents();
         InitializeBaseValues();
     }
 
-    private bool spriteTo3DAutoResolved;
-
     /// <summary>
-    /// Resolves the SpriteTo3D used for walk/idle material swaps.
-    /// Keeps an explicitly assigned reference; otherwise auto-finds one
-    /// on the target sprite or its children.
+    /// Resolves the SpriteRenderer and Animator used for 2D animation,
+    /// and captures the sprite present at startup as the default.
     /// </summary>
-    private void ResolveSpriteTo3D()
+    private void ResolveComponents()
     {
-        if (spriteTo3D != null && !spriteTo3DAutoResolved)
-            return;
-
-        spriteTo3D = targetSprite != null
-            ? targetSprite.GetComponent<SpriteTo3D>()
-                ?? targetSprite.GetComponentInChildren<SpriteTo3D>()
+        spriteRenderer = targetSprite != null
+            ? targetSprite.GetComponent<SpriteRenderer>()
+                ?? targetSprite.GetComponentInChildren<SpriteRenderer>()
             : null;
-        spriteTo3DAutoResolved = spriteTo3D != null;
-    }
 
-    /// <summary>
-    /// Sets the character's movement state.
-    /// Drives the bounce animation (IsAnimating) and swaps walk/idle
-    /// materials on the target's SpriteTo3D when the state changes.
-    /// </summary>
-    public void SetMoving(bool moving)
-    {
-        IsAnimating = moving;
+        animator = targetSprite != null
+            ? targetSprite.GetComponent<Animator>()
+                ?? targetSprite.GetComponentInChildren<Animator>()
+            : null;
+        if (animator == null)
+            animator = GetComponent<Animator>();
 
-        if (moving == IsWalking)
-            return;
+        useAnimator = animator != null && animator.runtimeAnimatorController != null;
 
-        IsWalking = moving;
+        if (spriteRenderer != null)
+        {
+            defaultSprite = spriteRenderer.sprite;
+            baseFlipX = spriteRenderer.flipX;
+        }
+        else
+        {
+            defaultSprite = null;
+            baseFlipX = false;
+        }
 
-        if (spriteTo3D != null)
-            spriteTo3D.SetWalkMaterials(moving);
-    }
+        // Cache animator parameter hashes once
+        walkBoolHash = Animator.StringToHash(walkBoolParam);
+        speedFloatHash = Animator.StringToHash(speedFloatParam);
+        hasWalkBoolParam = false;
+        hasSpeedFloatParam = false;
 
-    /// <summary>
-    /// Convenience overload that derives movement state from a NavMeshAgent's velocity.
-    /// </summary>
-    public void SetMovingFromAgent(NavMeshAgent agent)
-    {
-        SetMoving(agent != null && agent.enabled && agent.velocity.magnitude > 0.1f);
+        if (useAnimator)
+        {
+            foreach (AnimatorControllerParameter p in animator.parameters)
+            {
+                if (p.type == AnimatorControllerParameterType.Bool && p.nameHash == walkBoolHash)
+                    hasWalkBoolParam = true;
+                else if (p.type == AnimatorControllerParameterType.Float && p.nameHash == speedFloatHash)
+                    hasSpeedFloatParam = true;
+            }
+        }
     }
 
     /// <summary>
@@ -150,13 +194,96 @@ public class SpriteAnimator : MonoBehaviour
         baseScale = targetSprite.transform.localScale;
         baseRotation = targetSprite.transform.localRotation;
         baseLocalPos = targetSprite.transform.localPosition;
-        hasInitializedBaseValues = true;
+    }
+
+    /// <summary>
+    /// Sets the character's movement state.
+    /// Drives the Animator parameters when an Animator is present,
+    /// otherwise swaps idle/walk sprites and plays the procedural bounce.
+    /// </summary>
+    public void SetMoving(bool moving)
+    {
+        IsAnimating = moving;
+
+        if (moving == IsWalking)
+            return;
+
+        IsWalking = moving;
+
+        if (useAnimator)
+        {
+            if (hasWalkBoolParam)
+                animator.SetBool(walkBoolHash, moving);
+        }
+        else
+        {
+            ApplySprite(moving);
+        }
+    }
+
+    /// <summary>
+    /// Convenience overload that derives movement state from a NavMeshAgent's velocity.
+    /// </summary>
+    public void SetMovingFromAgent(NavMeshAgent agent)
+    {
+        currentSpeed = agent != null && agent.enabled ? agent.velocity.magnitude : 0f;
+        SetMoving(currentSpeed > 0.1f);
+    }
+
+    /// <summary>
+    /// Picks the sprite for the given movement state.
+    /// Profile sprites take priority, then the serialized fields,
+    /// then the sprite captured at startup.
+    /// </summary>
+    private Sprite ResolveStateSprite(bool walking)
+    {
+        if (profile != null)
+        {
+            CharacterVisualState state = profile.GetState(walking);
+            if (state != null && state.sprite != null)
+                return state.sprite;
+        }
+
+        Sprite sprite = walking ? walkSprite : idleSprite;
+
+        // No dedicated walk sprite → keep showing the idle look while walking
+        if (sprite == null && walking)
+            sprite = idleSprite;
+
+        return sprite != null ? sprite : defaultSprite;
+    }
+
+    /// <summary>
+    /// Swaps the SpriteRenderer's sprite for the given movement state.
+    /// </summary>
+    private void ApplySprite(bool walking)
+    {
+        if (spriteRenderer == null)
+            return;
+
+        Sprite sprite = ResolveStateSprite(walking);
+        if (sprite != null)
+            spriteRenderer.sprite = sprite;
     }
 
     private void Update()
     {
         UpdateFacing();
-        Animate();
+
+        if (useAnimator)
+        {
+            // Drive the speed parameter every frame while walking
+            if (hasSpeedFloatParam)
+                animator.SetFloat(speedFloatHash, IsWalking ? currentSpeed : 0f);
+
+            // Conventional flip via SpriteRenderer instead of scale
+            if (spriteRenderer != null)
+                spriteRenderer.flipX = baseFlipX != (facingSign < 0f);
+        }
+        else
+        {
+            Animate();
+        }
     }
 
     /// <summary>

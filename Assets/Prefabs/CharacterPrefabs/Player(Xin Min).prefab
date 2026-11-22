@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 2263145335149811915}
   - component: {fileID: 3203762894723544584}
   - component: {fileID: 4166447502869254044}
-  - component: {fileID: 5428180102863476959}
   m_Layer: 7
   m_Name: Character Sprite
   m_TagString: Player
@@ -93,28 +92,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &5428180102863476959
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3923007512264929844}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 428ad41be8bbb0a448ced2f3e3e5f310, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpriteTo3D
-  sprite: {fileID: 0}
-  walkSprite: {fileID: 0}
-  thickness: 0.25
-  frontMaterial: {fileID: 0}
-  backMaterial: {fileID: 0}
-  sideMaterial: {fileID: 0}
-  walkFrontMaterial: {fileID: 0}
-  walkBackMaterial: {fileID: 0}
-  walkSideMaterial: {fileID: 0}
-  profile: {fileID: 11400000, guid: 391275845c7a9df41918a7995cdad0ff, type: 2}
 --- !u!1 &5067346950629471613
 GameObject:
   m_ObjectHideFlags: 0
@@ -386,8 +363,12 @@ MonoBehaviour:
   resetLerpSpeed: 10
   autoFlip: 1
   flipThreshold: 0.0001
+  idleSprite: {fileID: 0}
+  walkSprite: {fileID: 0}
+  profile: {fileID: 0}
+  walkBoolParam: IsWalking
+  speedFloatParam: Speed
   targetSprite: {fileID: 3923007512264929844}
-  spriteTo3D: {fileID: 0}
 --- !u!114 &2243296094992735953
 MonoBehaviour:
   m_ObjectHideFlags: 0

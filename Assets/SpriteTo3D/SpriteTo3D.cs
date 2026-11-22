@@ -6,82 +6,10 @@ using System.Collections.Generic;
 public class SpriteTo3D : MonoBehaviour
 {
     public Sprite sprite;
-    public Sprite walkSprite;
     public float thickness = 0.1f;
     public Material frontMaterial;
     public Material backMaterial;
     public Material sideMaterial;
-    [Space]
-    public Material walkFrontMaterial;
-    public Material walkBackMaterial;
-    public Material walkSideMaterial;
-
-    [Header("Character Profile ScriptObj - overrides fields above when set)")]
-    [SerializeField] private CharacterVisualProfile profile;
-
-    private Sprite idleSprite;
-
-    private void Awake()
-    {
-        idleSprite = sprite;
-    }
-
-    /// <summary>
-    /// Swaps between idle and walk materials on the MeshRenderer.
-    /// Falls back to idle materials if walk materials are not assigned.
-    /// Also swaps the sprite and regenerates mesh to match UVs.
-    /// </summary>
-    public void SetWalkMaterials(bool walking)
-    {
-        MeshRenderer renderer = GetComponent<MeshRenderer>();
-        if (renderer == null) return;
-
-        // ScriptableObject path: profile takes priority when assigned
-        if (profile != null)
-        {
-            CharacterVisualState state = profile.GetState(walking);
-            Debug.Log($"[SpriteTo3D] SetWalkMaterials({walking}) profile={profile.name} state={(state != null ? state.name : "null")} valid={(state != null && state.IsValid)}");
-
-            // Fall back to idle if the preferred state is missing fields
-            if (state != null && !state.IsValid)
-                state = profile.idle;
-
-            if (state != null && state.IsValid)
-            {
-                renderer.sharedMaterials = new[] {
-                    state.frontMaterial, state.backMaterial, state.sideMaterial
-                };
-                sprite = state.sprite;
-                try
-                {
-                    GenerateMesh();
-                }
-                catch (System.Exception e)
-                {
-                    Debug.LogError($"[SpriteTo3D] GenerateMesh failed for '{state.name}': {e.Message}");
-                }
-                return;
-            }
-        }
-
-        bool hasWalkMaterials = walking && walkFrontMaterial != null
-            && walkBackMaterial != null && walkSideMaterial != null;
-
-        renderer.sharedMaterials = hasWalkMaterials
-            ? new Material[] { walkFrontMaterial, walkBackMaterial, walkSideMaterial }
-            : new Material[] { frontMaterial, backMaterial, sideMaterial };
-
-        if (walking && walkSprite != null)
-        {
-            sprite = walkSprite;
-            GenerateMesh();
-        }
-        else if (idleSprite != null)
-        {
-            sprite = idleSprite;
-            GenerateMesh();
-        }
-    }
 
     void OnEnable() => GenerateMesh();
     void OnValidate() => GenerateMesh();
@@ -159,5 +87,8 @@ public class SpriteTo3D : MonoBehaviour
         mesh.RecalculateNormals();
 
         GetComponent<MeshFilter>().sharedMesh = mesh;
+        GetComponent<MeshRenderer>().sharedMaterials = new Material[] {
+            frontMaterial, backMaterial, sideMaterial
+        };
     }
 }

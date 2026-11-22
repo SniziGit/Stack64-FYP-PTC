@@ -1,0 +1,180 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6cf4a93ff5baab4b88703ab6c09d6ec, type: 3}
+  m_Name: UncleScoldKids
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraph
+  nodes:
+  - rid: 8375727301917933635
+  - rid: 8375727301917933636
+  - rid: 8375727301917933637
+  - rid: 8375727301917933640
+  - rid: 27554249621635072
+  - rid: 27554249621635073
+  - rid: 27554249621635074
+  - rid: 27554249621635075
+  - rid: 27554249621635076
+  - rid: 27554249621635077
+  startNodeGuid: 68ec7573-414c-47ae-bd42-c6bd0d69c285
+  variables: []
+  functionNames: []
+  buttonInputNames: []
+  speakerNames:
+  - Ah Hock
+  - Timmy
+  - Bobby
+  - Xin Min
+  references:
+    version: 2
+    RefIds:
+    - rid: 27554249621635072
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 6bc03871-6d05-4562-ad5b-dac22568cc4a
+        nodeName: Text
+        nodePosition: {x: 1602, y: 457}
+        connectedNodeGuids:
+        - 4a9ad6d6-aa93-4a1f-b6ff-3643a3a30ef9
+        dialogueText: 'HEHEHE Catch us then! '
+        speakerName: Bobby
+        speakerSprite: {fileID: 21300000, guid: aeb3dec5baf34f249b2e1f819e97768b, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 27554249621635073
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 803de7c7-8036-443d-becd-a48d58d737c0
+        nodeName: Text
+        nodePosition: {x: 1344, y: 713}
+        connectedNodeGuids:
+        - 04186412-1956-4237-b29b-8a4b3a5bdda0
+        dialogueText: Ohhh play mother father already. So scary!
+        speakerName: Timmy
+        speakerSprite: {fileID: 384006515, guid: ce9f93b8a149cf94492316ba49c826eb, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 27554249621635074
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 4a9ad6d6-aa93-4a1f-b6ff-3643a3a30ef9
+        nodeName: Text
+        nodePosition: {x: 905, y: 713}
+        connectedNodeGuids:
+        - 803de7c7-8036-443d-becd-a48d58d737c0
+        dialogueText: What your parents' teach you I also don't know what!
+        speakerName: Ah Hock
+        speakerSprite: {fileID: 1598013817, guid: ce9f93b8a149cf94492316ba49c826eb, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 27554249621635075
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 04186412-1956-4237-b29b-8a4b3a5bdda0
+        nodeName: Text
+        nodePosition: {x: 1738, y: 713}
+        connectedNodeGuids:
+        - ce1c3d79-3c38-4caf-a912-b856fcbb5d17
+        dialogueText: ARGH! GOOD FOR NOTHING CHILDREN!
+        speakerName: Ah Hock
+        speakerSprite: {fileID: 1322515556, guid: ce9f93b8a149cf94492316ba49c826eb, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 27554249621635076
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: ce1c3d79-3c38-4caf-a912-b856fcbb5d17
+        nodeName: Text
+        nodePosition: {x: 2132, y: 713}
+        connectedNodeGuids:
+        - e4e08201-2247-41a9-9ad0-1ced0719e4a7
+        dialogueText: It's so early in the morning... What on Earth is his problem?
+        speakerName: Xin Min
+        speakerSprite: {fileID: 1322515556, guid: ce9f93b8a149cf94492316ba49c826eb, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 27554249621635077
+      type: {class: ChoiceNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: e4e08201-2247-41a9-9ad0-1ced0719e4a7
+        nodeName: Choice
+        nodePosition: {x: 2605, y: 713}
+        connectedNodeGuids: []
+        choices:
+        - choiceText: Check the situation.
+          conditionVariable: 
+          conditionValue: 
+          requireCondition: 0
+          connectedNodeGuid: 35d08e84-0508-4ad9-9af2-5061ce46b8f2
+        speakerName: Xin Min
+        displayInWorldSpace: 0
+    - rid: 8375727301917933635
+      type: {class: StartNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 68ec7573-414c-47ae-bd42-c6bd0d69c285
+        nodeName: Start
+        nodePosition: {x: 738, y: 508}
+        connectedNodeGuids:
+        - 82dde57b-399f-44e0-9dd5-a205829081e3
+    - rid: 8375727301917933636
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 82dde57b-399f-44e0-9dd5-a205829081e3
+        nodeName: Text
+        nodePosition: {x: 900, y: 457}
+        connectedNodeGuids:
+        - 0271cfbd-0526-4cb7-8b93-ea4c100ac5be
+        dialogueText: Oi! Every day play and play! Nothing better to do is it?
+        speakerName: Ah Hock
+        speakerSprite: {fileID: 384006515, guid: ce9f93b8a149cf94492316ba49c826eb, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 8375727301917933637
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 0271cfbd-0526-4cb7-8b93-ea4c100ac5be
+        nodeName: Text
+        nodePosition: {x: 1344, y: 457}
+        connectedNodeGuids:
+        - 6bc03871-6d05-4562-ad5b-dac22568cc4a
+        dialogueText: HAHAHAHA!
+        speakerName: Timmy
+        speakerSprite: {fileID: 21300000, guid: 5564bc32c5ac44e47b88d63384fa0b3b, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 8375727301917933640
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 35d08e84-0508-4ad9-9af2-5061ce46b8f2
+        nodeName: End
+        nodePosition: {x: 2883, y: 713}
+        connectedNodeGuids: []
+        endReason: Check out the commotion.
