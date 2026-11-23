@@ -1,13 +1,19 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System.Linq;
 
 /// <summary>
-/// Manages seat detection and interaction for player and NPCs.
-/// Detects nearby seats within a radius and handles sit/stand interactions.
-/// Can make NPCs follow the player or stop following.
+/// Registry and occupancy tracker for seats. Maintains the list of active
+/// SitInteraction components (self-registered by each seat) and answers
+/// which seats are occupied. Proximity detection and interaction dispatch
+/// are handled by PlayerProximityScanner / PlayerInteractionManager — this
+/// class no longer does its own radius or key handling.
 /// </summary>
 public class SeatManager : MonoBehaviour
 {
+    /// <summary>Singleton instance — seats register themselves here</summary>
+    public static SeatManager Instance { get; private set; }
+
     [Header("References")]
     [Tooltip("Player GameObject")]
     [SerializeField] private GameObject player;
@@ -15,38 +21,42 @@ public class SeatManager : MonoBehaviour
     [Tooltip("NPC GameObject (companion)")]
     [SerializeField] private GameObject npc;
 
-    [Tooltip("Key to press for seat interaction")]
-    [SerializeField] private KeyCode interactionKey = KeyCode.E;
-
     [Tooltip("Key to toggle NPC follow (debug)")]
     [SerializeField] private KeyCode toggleFollowKey = KeyCode.Q;
 
     [Tooltip("Child GameObject (unused currently, kept for future)")]
     [SerializeField] private GameObject Child;
 
-    [Header("Settings")]
-    [Tooltip("Radius to detect nearby seats")]
-    [SerializeField] private float detectionRadius = 3f;
+    // Registry of all live SitInteraction components in the scene
+    private readonly List<SitInteraction> activeSeats = new List<SitInteraction>();
 
-    [Tooltip("Layer mask for seat detection")]
-    [SerializeField] private LayerMask seatLayer;
+    /// <summary>All currently active SitInteraction components</summary>
+    public IReadOnlyList<SitInteraction> ActiveSeats => activeSeats;
 
-    // Internal state
-    private List<SitInteraction> nearbySeats = new List<SitInteraction>();
+    /// <summary>Seats that currently have at least one occupant</summary>
+    public IEnumerable<SitInteraction> OccupiedSeats =>
+        activeSeats.Where(seat => seat != null && seat.OccupiedCount > 0);
+
+    // Seat option selection state (sit yourself vs offer to NPC)
     private SitInteraction selectedSeat;
     private bool showingSeatOptions = false;
 
+    private void Awake()
+    {
+        Instance = this;
+
+        if (player == null)
+            player = GameObject.FindGameObjectWithTag("Player");
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
     private void Update()
     {
-        // Continuously detect nearby seats
-        DetectNearbySeats();
-
-        // Handle interaction key press
-        if (Input.GetKeyDown(interactionKey))
-        {
-            HandleInteraction();
-        }
-
         // Handle seat option selection when showing options
         if (showingSeatOptions)
         {
@@ -69,51 +79,45 @@ public class SeatManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Detects all seats within detection radius
-    /// Populates nearbySeats list with SitInteraction components
-    /// </summary>
-    private void DetectNearbySeats()
-    {
-        nearbySeats.Clear();
-        Collider[] hits = Physics.OverlapSphere(transform.position, detectionRadius, seatLayer);
+    // ==================================================
+    // REGISTRY
+    // ==================================================
 
-        foreach (Collider hit in hits)
-        {
-            SitInteraction seat = hit.GetComponent<SitInteraction>();
-            if (seat != null)
-            {
-                nearbySeats.Add(seat);
-            }
-        }
+    internal void RegisterSeat(SitInteraction seat)
+    {
+        if (seat != null && !activeSeats.Contains(seat))
+            activeSeats.Add(seat);
     }
 
-    /// <summary>
-    /// Handles seat interaction when key is pressed
-    /// Shows choice between sitting yourself or offering to NPC if NPC is following
-    /// </summary>
-    private void HandleInteraction()
+    internal void UnregisterSeat(SitInteraction seat)
     {
-        if (nearbySeats.Count == 0)
-            return;
+        activeSeats.Remove(seat);
+    }
 
-        // Select closest seat
-        selectedSeat = GetClosestSeat();
+    // ==================================================
+    // INTERACTION (called by PlayerInteractionManager)
+    // ==================================================
 
-        if (selectedSeat == null)
+    /// <summary>
+    /// Handles a seat interaction for the seat the dispatcher resolved as
+    /// nearest. Shows the sit/offer choice when an NPC is following.
+    /// </summary>
+    public void TryInteract(SitInteraction seat)
+    {
+        if (seat == null || !activeSeats.Contains(seat))
             return;
 
         // Check if seat is fully occupied
-        if (selectedSeat.IsFullyOccupied)
+        if (seat.IsFullyOccupied)
         {
-            Debug.Log($"Seat is fully occupied ({selectedSeat.OccupiedCount}/{selectedSeat.TotalSeats})");
+            Debug.Log($"Seat is fully occupied ({seat.OccupiedCount}/{seat.TotalSeats})");
             return;
         }
 
-        // Check if NPC is following
-        bool npcIsFollowing = IsNPCFollowing();
+        selectedSeat = seat;
 
-        if (npcIsFollowing)
+        // Check if an NPC is following
+        if (IsNPCFollowing())
         {
             // Show choice (for now using Debug.Log, replace with UI later)
             showingSeatOptions = true;
@@ -130,24 +134,27 @@ public class SeatManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Finds the closest seat from nearbySeats list
+    /// Stands the player up if they are currently sitting on any registered
+    /// seat. Returns true if a stand-up was triggered.
     /// </summary>
-    private SitInteraction GetClosestSeat()
+    public bool TryStandPlayer()
     {
-        SitInteraction closest = null;
-        float closestDistance = Mathf.Infinity;
+        if (player == null)
+            player = GameObject.FindGameObjectWithTag("Player");
 
-        foreach (SitInteraction seat in nearbySeats)
+        if (player == null)
+            return false;
+
+        foreach (SitInteraction seat in activeSeats)
         {
-            float distance = Vector3.Distance(transform.position, seat.transform.position);
-            if (distance < closestDistance)
+            if (seat != null && seat.IsCharacterSeated(player))
             {
-                closestDistance = distance;
-                closest = seat;
+                seat.TryStand(player);
+                return true;
             }
         }
 
-        return closest;
+        return false;
     }
 
     /// <summary>
@@ -162,14 +169,47 @@ public class SeatManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Attempts to make the NPC sit in the specified seat
+    /// Attempts to make the NPC sit in the specified seat.
+    /// Uses the serialized npc reference, or auto-detects whichever NPC is
+    /// currently following the player.
     /// </summary>
     public void OfferSeatToNPC(SitInteraction seat)
     {
-        if (npc != null && seat.TrySit(npc))
+        GameObject target = npc != null ? npc : FindFollowingNPC();
+
+        if (target != null && seat.TrySit(target))
         {
             Debug.Log($"NPC sat on seat (Total occupied: {seat.OccupiedCount}/{seat.TotalSeats})");
         }
+    }
+
+    /// <summary>
+    /// Finds the NPC currently following the player (nearest one if several).
+    /// Returns null when no NPCFollow is actively following.
+    /// </summary>
+    private GameObject FindFollowingNPC()
+    {
+        Vector3 origin = player != null
+            ? player.transform.position
+            : transform.position;
+
+        GameObject closest = null;
+        float closestDistance = Mathf.Infinity;
+
+        foreach (NPCFollow follow in FindObjectsByType<NPCFollow>(FindObjectsSortMode.None))
+        {
+            if (!follow.IsFollowing)
+                continue;
+
+            float distance = Vector3.Distance(origin, follow.transform.position);
+            if (distance < closestDistance)
+            {
+                closestDistance = distance;
+                closest = follow.gameObject;
+            }
+        }
+
+        return closest;
     }
 
     /// <summary>
@@ -208,20 +248,21 @@ public class SeatManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Checks if the NPC is currently following the player
+    /// Checks if an NPC is currently following the player
     /// </summary>
     private bool IsNPCFollowing()
     {
-        if (npc == null)
-            return false;
-
-        NPCFollow npcFollow = npc.GetComponent<NPCFollow>();
-        if (npcFollow != null)
+        if (npc != null)
         {
-            return npcFollow.IsFollowing;
+            NPCFollow npcFollow = npc.GetComponent<NPCFollow>();
+            if (npcFollow != null && npcFollow.IsFollowing)
+            {
+                return true;
+            }
         }
 
-        return false;
+        // Fall back to auto-detecting any follower when no npc is assigned
+        return FindFollowingNPC() != null;
     }
 
     /// <summary>
@@ -229,6 +270,12 @@ public class SeatManager : MonoBehaviour
     /// </summary>
     public void ToggleNPCFollow()
     {
+        if (npc == null)
+        {
+            Debug.LogWarning("SeatManager: no NPC assigned — assign the 'npc' field to use the follow toggle.", this);
+            return;
+        }
+
         // Safety check: make sure NPC is not the same as player
         if (npc == player)
         {
@@ -258,14 +305,5 @@ public class SeatManager : MonoBehaviour
                 Debug.Log($"NPC '{npc.name}' started following '{player.name}'");
             }
         }
-    }
-
-    /// <summary>
-    /// Visualizes detection radius in editor
-    /// </summary>
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, detectionRadius);
     }
 }

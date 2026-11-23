@@ -172,12 +172,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 106ade670cb73ce43a439bc78f78f62b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DialogueNPCTrigger
-  player: {fileID: 0}
   dialogueRunner: {fileID: 0}
   dialogueGraph: {fileID: 11400000, guid: 9ba27bed0c2219e4d935da86ad6f7b44, type: 2}
-  interactionPopup: {fileID: 0}
-  interactionPopupOffset: {x: 0, y: 2, z: 0}
-  interactionKey: 32
+  proximityScanner: {fileID: 0}
 --- !u!114 &6652423489079016306
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -562,12 +559,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 106ade670cb73ce43a439bc78f78f62b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DialogueNPCTrigger
-  player: {fileID: 0}
   dialogueRunner: {fileID: 0}
   dialogueGraph: {fileID: 11400000, guid: 9ba27bed0c2219e4d935da86ad6f7b44, type: 2}
-  interactionPopup: {fileID: 0}
-  interactionPopupOffset: {x: 0, y: 2, z: 0}
-  interactionKey: 32
+  proximityScanner: {fileID: 0}
 --- !u!114 &4179769729821154208
 MonoBehaviour:
   m_ObjectHideFlags: 0

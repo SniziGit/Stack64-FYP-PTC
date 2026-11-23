@@ -24,7 +24,7 @@ namespace Storyline
         [SerializeField] private float detectionAngle = 45f;
 
         [Header("Following Settings")]
-        [SerializeField] private float followDistance = 2f;
+        [SerializeField] private float followDistance = 3f;
         [SerializeField] private Transform playerTransform;
 
         [Header("Events")]

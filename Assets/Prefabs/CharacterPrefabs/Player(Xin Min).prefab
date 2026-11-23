@@ -204,6 +204,8 @@ GameObject:
   - component: {fileID: 281015333025668754}
   - component: {fileID: 3699774209973102643}
   - component: {fileID: 2243296094992735953}
+  - component: {fileID: 880000001}
+  - component: {fileID: 880000002}
   m_Layer: 7
   m_Name: Player(Xin Min)
   m_TagString: Player
@@ -337,13 +339,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SeatManager
   player: {fileID: 7778286354639417556}
   npc: {fileID: 0}
-  interactionKey: 101
   toggleFollowKey: 113
   Child: {fileID: 0}
-  detectionRadius: 3
-  seatLayer:
-    serializedVersion: 2
-    m_Bits: 64
+  proximityScanner: {fileID: 880000001}
 --- !u!114 &3699774209973102643
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -387,3 +385,35 @@ MonoBehaviour:
   updateRotation: 0
   directMoveSpeed: 2
   directStopDistance: 0.1
+--- !u!114 &880000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7778286354639417556}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da2272f239a70d54589c97fdf6ef3dd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerProximityScanner
+  detectionRadius: 5
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 2147484040
+  scanInterval: 0.1
+--- !u!114 &880000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7778286354639417556}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29b237a838c7b7147b81b7d87844fd14, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerInteractionManager
+  proximityScanner: {fileID: 880000001}
+  seatManager: {fileID: 281015333025668754}
+  interactionKey: 101

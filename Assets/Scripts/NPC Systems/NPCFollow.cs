@@ -17,10 +17,10 @@ public class NPCFollow : MonoBehaviour
     [SerializeField] private Transform target;
 
     [Tooltip("Distance at which NPC starts following")]
-    [SerializeField] private float followDistance = 2f;
+    [SerializeField] private float followDistance = 4f;
 
     [Tooltip("Distance at which NPC stops moving")]
-    [SerializeField] private float stopDistance = 1.5f;
+    [SerializeField] private float stopDistance = 3f;
 
     [Tooltip("Movement speed")]
     [SerializeField] private float moveSpeed = 3.5f;
