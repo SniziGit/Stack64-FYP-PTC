@@ -321,7 +321,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPCFollow
   target: {fileID: 0}
-  followDistance: 2
+  followDistance: 4
   stopDistance: 3
   moveSpeed: 3.5
   agent: {fileID: 4291288920491455442}
@@ -412,7 +412,7 @@ MonoBehaviour:
     m_Bits: 0
   obstacleDetectionRange: 5
   detectionAngle: 45
-  followDistance: 2
+  followDistance: 3
   playerTransform: {fileID: 0}
   onArrivedAtDestination:
     m_PersistentCalls:

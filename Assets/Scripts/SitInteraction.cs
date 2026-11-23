@@ -1,14 +1,12 @@
 
 using UnityEngine;
 using System.Collections;
-using UnityEngine.InputSystem;
 
 public class SitInteraction : MonoBehaviour
 {
     [Header("Seat Settings")]
     [SerializeField] private Transform[] seatPositions;
     [SerializeField] private float seatHeightOffset = 0f;
-    [SerializeField] private Key standUpKey = Key.Backspace;
 
     [Header("Elderly Tracking")]
     [Tooltip("Reference to the elderly NPC GameObject")]
@@ -105,33 +103,27 @@ public class SitInteraction : MonoBehaviour
         standAnimationCoroutines = new Coroutine[seatCount];
     }
 
-    private void Update()
+    // Register with SeatManager so it can track active/occupied seats.
+    // OnEnable covers runtime-spawned seats; Start covers scene-load ordering
+    // (SeatManager.Instance is only guaranteed after all Awakes have run).
+    private void OnEnable()
     {
-        bool backspacePressed = false;
+        SeatManager.Instance?.RegisterSeat(this);
+    }
 
-        // Try Input System first
-        if (Keyboard.current != null)
-        {
-            backspacePressed = Keyboard.current[standUpKey].wasPressedThisFrame;
-        }
+    private void Start()
+    {
+        SeatManager.Instance?.RegisterSeat(this);
+    }
 
-        // Fallback to legacy input
-        if (!backspacePressed)
-        {
-            backspacePressed = Input.GetKeyDown(KeyCode.Backspace);
-        }
+    private void OnDisable()
+    {
+        SeatManager.Instance?.UnregisterSeat(this);
+    }
 
-        if (backspacePressed)
-        {
-            for (int i = 0; i < occupiedSeats.Length; i++)
-            {
-                if (occupiedSeats[i] && currentOccupants[i] != null)
-                {
-                    StandUp(i);
-                    break;
-                }
-            }
-        }
+    private void OnDestroy()
+    {
+        SeatManager.Instance?.UnregisterSeat(this);
     }
 
     // ==================================================
@@ -361,6 +353,56 @@ public class SitInteraction : MonoBehaviour
     // ==================================================
     // STANDING UP
     // ==================================================
+
+    /// <summary>
+    /// Returns the world position of the seat spot nearest to the given
+    /// position — the point a character actually sits at. Falls back to this
+    /// object's position when no seat positions are assigned.
+    /// </summary>
+    public Vector3 GetInteractionPoint(Vector3 fromPosition)
+    {
+        if (seatPositions == null || seatPositions.Length == 0)
+            return transform.position;
+
+        float nearestDistance = Mathf.Infinity;
+        Vector3 nearest = transform.position;
+
+        foreach (Transform seatPosition in seatPositions)
+        {
+            if (seatPosition == null)
+                continue;
+
+            float distance = Vector3.Distance(fromPosition, seatPosition.position);
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearest = seatPosition.position;
+            }
+        }
+
+        return nearest;
+    }
+
+    /// <summary>
+    /// Stands up the given character if they currently occupy a seat.
+    /// Returns true if a stand-up was triggered.
+    /// </summary>
+    public bool TryStand(GameObject character)
+    {
+        if (character == null || occupiedSeats == null)
+            return false;
+
+        for (int i = 0; i < occupiedSeats.Length; i++)
+        {
+            if (occupiedSeats[i] && currentOccupants[i] == character)
+            {
+                StandUp(i);
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public void StandUp(int seatIndex)
     {
