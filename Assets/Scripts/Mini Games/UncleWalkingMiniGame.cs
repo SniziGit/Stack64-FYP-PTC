@@ -14,6 +14,8 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] private GameObject playerSprite;
 
     [Header("Mini Game Specific References")]
+    [SerializeField] private GameObject npcChild1;
+    [SerializeField] private GameObject npcChild2;
     [SerializeField] private Image tapLeftIcon;
     [SerializeField] private Image tapRightIcon;
     [SerializeField] private float moveSpeed = 5f;
