@@ -204,6 +204,34 @@ public class WordMatchMiniGame : MiniGameBase
 
     private void OnWordClicked(int index)
     {
+        // Check if this text is already placed in a word holder
+        for (int i = 0; i < placedTexts.Length; i++)
+        {
+            if (placedTexts[i] == textFields[index])
+            {
+                // Clear it from the word holder
+                placedTexts[i].transform.SetParent(PhraseHolder.transform);
+                placedTexts[i].gameObject.SetActive(true);
+
+                // Find original position for this text field
+                for (int j = 0; j < textFields.Length; j++)
+                {
+                    if (textFields[j] == placedTexts[i])
+                    {
+                        placedTexts[i].transform.localPosition = originalTextPositions[j];
+                        break;
+                    }
+                }
+
+                placedWords[i] = null;
+                placedTexts[i] = null;
+
+                if (confirmButton != null)
+                    confirmButton.gameObject.SetActive(false);
+                return;
+            }
+        }
+
         // Find first empty word holder
         for (int i = 0; i < placedWords.Length; i++)
         {
