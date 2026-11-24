@@ -25,6 +25,8 @@ public class EmojiReactMiniGame : MiniGameBase
     [SerializeField] private Image crossImage;
 
     [SerializeField] GameObject winVFX;
+    [SerializeField] GameObject loseVFX;
+
 
     [Header("Text Colors")]
     [SerializeField] private Color waitColor = Color.red;
