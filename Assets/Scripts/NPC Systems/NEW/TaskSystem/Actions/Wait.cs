@@ -16,12 +16,12 @@ namespace NPC_Systems.TaskSystem
             this.DurationRandom = durationRandom;
         }
 
-        public override void OnEntry()
+        protected override void OnEntry()
         {
             timer = Duration + Random.Range(0f, DurationRandom);
         }
 
-        public override TaskStatus OnUpdate()
+        protected override TaskStatus OnUpdate()
         {
             timer -= Time.deltaTime;
 

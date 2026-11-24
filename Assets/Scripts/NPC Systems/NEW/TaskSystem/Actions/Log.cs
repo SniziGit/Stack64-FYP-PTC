@@ -11,7 +11,7 @@ namespace NPC_Systems.TaskSystem
             Text = text;
         }
 
-        public override TaskStatus OnUpdate()
+        protected override TaskStatus OnUpdate()
         {
             Debug.Log(Text);
 
