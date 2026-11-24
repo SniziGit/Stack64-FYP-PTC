@@ -16,11 +16,22 @@ public class EmojiReactMiniGame : MiniGameBase
     [SerializeField] private Image waitEmoji;
     [SerializeField] private Image busEmoji;
     [SerializeField] private Image inFrontEmoji;
+    [SerializeField] private Image redImage;
+    [SerializeField] private Image greenImage;
+    [SerializeField] private Image blueImage;
+
 
     [SerializeField] private Image tickImage;
     [SerializeField] private Image crossImage;
 
     [SerializeField] GameObject winVFX;
+    [SerializeField] GameObject loseVFX;
+
+
+    [Header("Text Colors")]
+    [SerializeField] private Color waitColor = Color.red;
+    [SerializeField] private Color busColor = Color.green;
+    [SerializeField] private Color inFrontColor = Color.blue;
 
     private int currentDialogueIndex = 0;
     private bool busEmojiClicked = false;
@@ -91,7 +102,7 @@ public class EmojiReactMiniGame : MiniGameBase
         if (busDriverThoughts != null)
         {
             busDriverThoughts.gameObject.SetActive(true);
-            busDriverThoughts.text = "Please <b>wait</b>, thank you.";
+            busDriverThoughts.text = $"Please <color=#{ColorUtility.ToHtmlStringRGBA(waitColor)}><b>wait</b></color>.";
         }
     }
 
@@ -107,10 +118,20 @@ public class EmojiReactMiniGame : MiniGameBase
             busEmoji.gameObject.SetActive(false);
         if (inFrontEmoji != null)
             inFrontEmoji.gameObject.SetActive(false);
+        if (redImage != null)
+            redImage.gameObject.SetActive(false);
+        if (greenImage != null)
+            greenImage.gameObject.SetActive(false);
+        if (blueImage != null)
+            blueImage.gameObject.SetActive(false);
 
         if (gameWon && winVFX != null && NPC != null)
         {
             Instantiate(winVFX, NPC.transform.position, Quaternion.identity);
+        }
+        if (!gameWon && loseVFX != null && NPC != null)
+        {
+            Instantiate(loseVFX, NPC.transform.position, Quaternion.identity);
         }
     }
 
@@ -124,7 +145,7 @@ public class EmojiReactMiniGame : MiniGameBase
         if (currentDialogueIndex == 0 && busDriverThoughts != null)
         {
             currentDialogueIndex = 1;
-            busDriverThoughts.text = "Got <b>Bus</b> <b>in front</b> please wait.";
+            busDriverThoughts.text = $"Got <color=#{ColorUtility.ToHtmlStringRGBA(busColor)}><b>Bus</b></color> <color=#{ColorUtility.ToHtmlStringRGBA(inFrontColor)}><b>in front</b></color>.";
 
             if (tickImage != null && waitEmoji != null)
             {
@@ -298,7 +319,7 @@ public class EmojiReactMiniGame : MiniGameBase
                 currentDialogueIndex = 2;
                 if (busDriverThoughts != null)
                 {
-                    busDriverThoughts.text = "Please <b>Wait</b>, Got <b>Bus</b> <b>In Front</b>";
+                    busDriverThoughts.text = $"Please <color=#{ColorUtility.ToHtmlStringRGBA(waitColor)}><b>Wait</b></color>, Got <color=#{ColorUtility.ToHtmlStringRGBA(busColor)}><b>Bus</b></color> <color=#{ColorUtility.ToHtmlStringRGBA(inFrontColor)}><b>In Front</b></color>";
                 }
             }
         }
@@ -328,7 +349,7 @@ public class EmojiReactMiniGame : MiniGameBase
                 currentDialogueIndex = 3;
                 if (busDriverThoughts != null)
                 {
-                    busDriverThoughts.text = "<b>In Front</b> Got <b>Bus</b>, Please <b>wait</b> ah";
+                    busDriverThoughts.text = $"<color=#{ColorUtility.ToHtmlStringRGBA(inFrontColor)}><b>In Front</b></color> Got <color=#{ColorUtility.ToHtmlStringRGBA(busColor)}><b>Bus</b></color>, Please <color=#{ColorUtility.ToHtmlStringRGBA(waitColor)}><b>wait</b></color> ah";
                 }
             }
             else
