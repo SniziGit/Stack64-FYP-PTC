@@ -129,6 +129,10 @@ public class EmojiReactMiniGame : MiniGameBase
         {
             Instantiate(winVFX, NPC.transform.position, Quaternion.identity);
         }
+        if (!gameWon && loseVFX != null && NPC != null)
+        {
+            Instantiate(loseVFX, NPC.transform.position, Quaternion.identity);
+        }
     }
 
     protected override void OnMinigameUpdate()
