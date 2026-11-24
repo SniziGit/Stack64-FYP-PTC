@@ -26,13 +26,19 @@ public class WordMatchMiniGame : MiniGameBase
     [SerializeField] private Button confirmButton;
 
     [Header("Sentence Data")]
-    private int currentSentenceIndex = 0;
-    private string[][] sentenceWords = new string[][]
+    [SerializeField] private string[] fullSentences = new string[]
     {
-        new string[] { "Please", "sit down", "so the bus driver", "can focus" },
-        new string[] { "The door", "could not open", "because there was", "a bus in front" },
-        new string[] { "The bus driver", "was trying to tell you that", "there was a", "bus in front" }
+        "Please sit down so the bus driver can focus",
+        "The door could not open because there was a bus in front",
+        "The bus driver was trying to tell you that there was a bus in front"
     };
+
+    [SerializeField] private string[] sentence1Words = new string[] { "Please", "sit down", "so the bus driver", "can focus" };
+    [SerializeField] private string[] sentence2Words = new string[] { "The door", "could not open", "because there was", "a bus in front" };
+    [SerializeField] private string[] sentence3Words = new string[] { "The bus driver", "was trying to tell you that", "there was a", "bus in front" };
+
+    private int currentSentenceIndex = 0;
+    private string[][] sentenceWords;
 
     private TMP_Text[] textFields;
     private Image[] wordHolders;
@@ -67,6 +73,9 @@ public class WordMatchMiniGame : MiniGameBase
         placedWords = new string[4];
         placedTexts = new TMP_Text[4];
         originalTextPositions = new Vector3[4];
+
+        // Initialize sentenceWords from serialized arrays
+        sentenceWords = new string[][] { sentence1Words, sentence2Words, sentence3Words };
 
         // Store original positions
         for (int i = 0; i < textFields.Length; i++)
@@ -312,7 +321,7 @@ public class WordMatchMiniGame : MiniGameBase
     private void OnConfirmClicked()
     {
         string formedSentence = string.Join(" ", placedWords);
-        string correctSentence = string.Join(" ", sentenceWords[currentSentenceIndex]);
+        string correctSentence = fullSentences[currentSentenceIndex];
 
         if (formedSentence == correctSentence)
         {
@@ -353,7 +362,10 @@ public class WordMatchMiniGame : MiniGameBase
         if (isCorrect)
         {
             currentSentenceIndex++;
-            if (currentSentenceIndex >= sentenceWords.Length)
+            // Re-initialize sentenceWords in case arrays were changed
+            sentenceWords = new string[][] { sentence1Words, sentence2Words, sentence3Words };
+
+            if (currentSentenceIndex >= fullSentences.Length)
             {
                 gameWon = true;
                 EndMinigame();
