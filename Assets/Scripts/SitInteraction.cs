@@ -8,25 +8,10 @@ public class SitInteraction : MonoBehaviour
     [SerializeField] private Transform[] seatPositions;
     [SerializeField] private float seatHeightOffset = 0f;
 
-    [Header("Elderly Tracking")]
-    [Tooltip("Reference to the elderly NPC GameObject")]
-    [SerializeField] private GameObject elderlyNPC;
-
-    [Tooltip("Reference to BoolTracker for tracking elderly seating")]
-    [SerializeField] private BoolTracker boolTracker;
-
     [Header("Animation Settings")]
     [SerializeField] private float sitAnimationDuration = 0.4f;
     [SerializeField] private float standAnimationDuration = 0.4f;
     [SerializeField] private float hopHeight = 0.5f;
-
-    [Header("Sprite Settings")]
-    [SerializeField] private Sprite sittingSprite;
-    [SerializeField] private Sprite standingSprite;
-
-    [Header("ScriptableObject (optional — overrides sprites above when set)")]
-    [SerializeField] private CharacterVisualState sittingState;
-    [SerializeField] private CharacterVisualState standingState;
 
     // Seat information
     private bool[] occupiedSeats;
@@ -217,29 +202,6 @@ public class SitInteraction : MonoBehaviour
                 character.GetComponentInChildren<SpriteRenderer>();
         }
 
-        // Track elderly seating if this is the elderly NPC
-        if (character == elderlyNPC && boolTracker != null)
-        {
-            // Check if this seat is parented to Left Seats or Right Seats
-            Transform currentParent = transform;
-            while (currentParent != null)
-            {
-                if (currentParent.name == "Left Seats")
-                {
-                    boolTracker.BusStation_elderlySatOnLeftSeats = true;
-                    Debug.Log("Elderly sat on Left Seats");
-                    break;
-                }
-                else if (currentParent.name == "Right Seats")
-                {
-                    boolTracker.BusStation_elderlySatOnRightSeats = true;
-                    Debug.Log("Elderly sat on Right Seats");
-                    break;
-                }
-                currentParent = currentParent.parent;
-            }
-        }
-
         // Disable movement and physics
         MovementLock.GetOrAdd(character).Lock();
 
@@ -271,18 +233,6 @@ public class SitInteraction : MonoBehaviour
             sitAnimationDuration,
             () =>
             {
-                // Change to sitting sprite (ScriptableObject takes priority)
-                Sprite sitSprite = sittingState != null && sittingState.sprite != null
-                    ? sittingState.sprite
-                    : sittingSprite;
-
-                if (occupantSpriteRenderers[seatIndex] != null &&
-                    sitSprite != null)
-                {
-                    occupantSpriteRenderers[seatIndex].sprite =
-                        sitSprite;
-                }
-
                 sitAnimationCoroutines[seatIndex] = null;
 
                 Debug.Log("Character successfully sat on bench!");
@@ -443,18 +393,6 @@ public class SitInteraction : MonoBehaviour
             standAnimationDuration,
             () =>
             {
-                // Change back to standing sprite (ScriptableObject takes priority)
-                Sprite standSprite = standingState != null && standingState.sprite != null
-                    ? standingState.sprite
-                    : standingSprite;
-
-                if (occupantSpriteRenderers[seatIndex] != null &&
-                    standSprite != null)
-                {
-                    occupantSpriteRenderers[seatIndex].sprite =
-                        standSprite;
-                }
-
                 // Restore physics and movement AFTER landing
                 character.GetComponent<MovementLock>()?.Unlock();
 

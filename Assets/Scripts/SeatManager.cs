@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 using System.Linq;
+using Storyline;
 
 /// <summary>
 /// Registry and occupancy tracker for seats. Maintains the list of active
@@ -179,6 +180,14 @@ public class SeatManager : MonoBehaviour
 
         if (target != null && seat.TrySit(target))
         {
+            // NPC is seated — it must stop following the player. Clear the
+            // NPC facade's wantsToFollow flag (otherwise it re-follows next
+            // frame) and transition the storyline controller out of
+            // FollowingPlayer so NPCFollow and the obstacle coroutine stop.
+            target.GetComponent<NPC>()?.StopFollowingPlayer();
+            target.GetComponent<NPCStorylineController>()?.StopFollowingPlayer();
+            target.GetComponent<NPCFollow>()?.StopFollowing();
+
             Debug.Log($"NPC sat on seat (Total occupied: {seat.OccupiedCount}/{seat.TotalSeats})");
         }
     }

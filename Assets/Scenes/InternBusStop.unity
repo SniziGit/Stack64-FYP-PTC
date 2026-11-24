@@ -1520,6 +1520,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 124636560}
+  - component: {fileID: 1255920920}
   m_Layer: 0
   m_Name: =====SYSTEMS=============
   m_TagString: EditorOnly
@@ -1542,6 +1543,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1255920920
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 124636559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e4b2a1c9d3f4e5a8b6c7d8e9f0a1b2c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ElderlySeatTracker
+  elderlyNPC: {fileID: 1990514594}
+  boolTracker: {fileID: 1255920912}
 --- !u!4 &127528168 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1415915434858649946, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
@@ -24646,14 +24661,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: -51.64
       objectReference: {fileID: 0}
-    - target: {fileID: 4071045058339924853, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
-      propertyPath: elderlyNPC
-      value: 
-      objectReference: {fileID: 1990514594}
-    - target: {fileID: 4071045058339924853, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
-      propertyPath: boolTracker
-      value: 
-      objectReference: {fileID: 1255920912}
     - target: {fileID: 8486329562054987568, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
       propertyPath: m_Name
       value: Seat1
@@ -27874,14 +27881,6 @@ PrefabInstance:
       value: -51.64
       objectReference: {fileID: 0}
     - target: {fileID: 4071045058339924853, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
-      propertyPath: elderlyNPC
-      value: 
-      objectReference: {fileID: 1990514594}
-    - target: {fileID: 4071045058339924853, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
-      propertyPath: boolTracker
-      value: 
-      objectReference: {fileID: 1255920912}
-    - target: {fileID: 4071045058339924853, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
       propertyPath: seatPositions.Array.size
       value: 2
       objectReference: {fileID: 0}
@@ -28549,14 +28548,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: -51.64
       objectReference: {fileID: 0}
-    - target: {fileID: 4071045058339924853, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
-      propertyPath: elderlyNPC
-      value: 
-      objectReference: {fileID: 1990514594}
-    - target: {fileID: 4071045058339924853, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
-      propertyPath: boolTracker
-      value: 
-      objectReference: {fileID: 1255920912}
     - target: {fileID: 8486329562054987568, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
       propertyPath: m_Name
       value: Seat2
@@ -29388,14 +29379,6 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: -51.64
       objectReference: {fileID: 0}
-    - target: {fileID: 4071045058339924853, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
-      propertyPath: elderlyNPC
-      value: 
-      objectReference: {fileID: 1990514594}
-    - target: {fileID: 4071045058339924853, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
-      propertyPath: boolTracker
-      value: 
-      objectReference: {fileID: 1255920912}
     - target: {fileID: 8486329562054987568, guid: 67dd93400dc0e9046a11c453cd149d50, type: 3}
       propertyPath: m_Name
       value: Seat2

@@ -296,6 +296,23 @@ namespace Storyline
         }
 
         /// <summary>
+        /// Stops following the player — e.g. when the NPC is seated.
+        /// Transitions out of FollowingPlayer so the follow component and
+        /// obstacle coroutine are shut down via OnStateExit.
+        /// </summary>
+        public void StopFollowingPlayer()
+        {
+            if (currentState == StoryState.FollowingPlayer || currentState == StoryState.Obstructed)
+            {
+                ChangeState(StoryState.Idle);
+            }
+            else if (follow != null)
+            {
+                follow.StopFollowing();
+            }
+        }
+
+        /// <summary>
         /// Pause the storyline
         /// </summary>
         public void PauseStoryline()
