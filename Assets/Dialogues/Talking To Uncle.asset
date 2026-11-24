@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6cf4a93ff5baab4b88703ab6c09d6ec, type: 3}
+  m_Name: Talking To Uncle
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraph
+  nodes:
+  - rid: 5725386290111971553
+  - rid: 5725386290111971554
+  - rid: 5725386290111971555
+  - rid: 5725386290111971556
+  - rid: 5725386290111971557
+  startNodeGuid: e0fd7ec2-73a5-4bc8-9aee-f6ece4c740b8
+  variables: []
+  functionNames:
+  - startFlashback()
+  buttonInputNames: []
+  speakerNames:
+  - Xin Min
+  - Ah Hok
+  references:
+    version: 2
+    RefIds:
+    - rid: 5725386290111971553
+      type: {class: StartNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: e0fd7ec2-73a5-4bc8-9aee-f6ece4c740b8
+        nodeName: Start
+        nodePosition: {x: 1539.3334, y: 784}
+        connectedNodeGuids:
+        - 44734e86-e0d2-4614-958b-443c1c600746
+    - rid: 5725386290111971554
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 44734e86-e0d2-4614-958b-443c1c600746
+        nodeName: Text
+        nodePosition: {x: 1647.3334, y: 754.6667}
+        connectedNodeGuids:
+        - a6a15b1f-7a74-4d17-aef6-c9d73970a971
+        dialogueText: Wah whats going on?
+        speakerName: Xin Min
+        speakerSprite: {fileID: 21300000, guid: decfecd0598231a448ef24b4349b04f2, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 5725386290111971555
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: a6a15b1f-7a74-4d17-aef6-c9d73970a971
+        nodeName: Text
+        nodePosition: {x: 1964, y: 768.6667}
+        connectedNodeGuids:
+        - e1f806af-cfd2-43e2-8f08-a390e500d7e7
+        dialogueText: These children ah, always running around the bus stop so dangerous!
+        speakerName: Ah Hok
+        speakerSprite: {fileID: 21300000, guid: 4f983f3464bcc69438bacf951b586a79, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 5725386290111971556
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: e1f806af-cfd2-43e2-8f08-a390e500d7e7
+        nodeName: Event
+        nodePosition: {x: 2513.3333, y: 829.3333}
+        connectedNodeGuids:
+        - f3466ece-d1f3-47a0-a798-1e65da5e3b43
+        eventName: startFlashback()
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
+    - rid: 5725386290111971557
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: f3466ece-d1f3-47a0-a798-1e65da5e3b43
+        nodeName: End
+        nodePosition: {x: 3030.6667, y: 842}
+        connectedNodeGuids: []
+        endReason: Dialogue Complete
