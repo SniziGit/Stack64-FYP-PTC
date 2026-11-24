@@ -23,6 +23,7 @@ public class WordMatchMiniGame : MiniGameBase
     [SerializeField] private TMP_Text Text2;
     [SerializeField] private TMP_Text Text3;
     [SerializeField] private TMP_Text Text4;
+    [SerializeField] private Button confirmButton;
 
 
 
