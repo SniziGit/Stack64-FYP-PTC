@@ -147,6 +147,9 @@ public class UncleWalkingMiniGame : MiniGameBase
             if (button == null) button = tapRightIcon.gameObject.AddComponent<Button>();
             button.onClick.AddListener(OnTapRightIconClicked);
         }
+
+        shouldKeepPlayerActive = true;
+        StartMinigame();
     }
 
     protected override void Update()
