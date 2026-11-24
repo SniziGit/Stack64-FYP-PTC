@@ -6,8 +6,7 @@ using UnityEngine;
 /// ("Left Seats" / "Right Seats") the seat belongs to into a BoolTracker.
 ///
 /// Add ONE instance per scene that needs elderly-seat tracking — it observes
-/// every SitInteraction registered with SeatManager, so SitInteraction stays
-/// generic and reusable across scenes.
+/// every SeatManager.Seat, so SitInteraction stays generic and reusable.
 /// </summary>
 public class ElderlySeatTracker : MonoBehaviour
 {
@@ -28,15 +27,17 @@ public class ElderlySeatTracker : MonoBehaviour
         if (seatManager == null)
             return;
 
-        foreach (SitInteraction seat in seatManager.ActiveSeats)
+        foreach (SeatManager.Seat seat in seatManager.Seats)
         {
-            if (seat == null || !seat.IsCharacterSeated(elderlyNPC))
+            if (seat == null || seat.Occupant != elderlyNPC)
                 continue;
 
             tracked = true;
 
-            // Check if this seat is parented to Left Seats or Right Seats
-            Transform currentParent = seat.transform;
+            // Check if this seat position is parented to Left Seats or Right Seats
+            Transform currentParent = seat.Position != null
+                ? seat.Position
+                : seat.Bench.transform;
             while (currentParent != null)
             {
                 if (currentParent.name == "Left Seats")

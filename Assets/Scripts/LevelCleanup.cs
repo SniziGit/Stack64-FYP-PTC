@@ -63,6 +63,13 @@ public static class LevelCleanup
     /// </summary>
     public static void StandUpAll(SitInteraction[] benches)
     {
+        SeatManager seatManager = SeatManager.Instance;
+        if (seatManager != null)
+        {
+            seatManager.StandUpAll();
+            return;
+        }
+
         if (benches == null)
             return;
 
@@ -83,6 +90,13 @@ public static class LevelCleanup
     /// </summary>
     public static void DisableBenches(SitInteraction[] benches)
     {
+        SeatManager seatManager = SeatManager.Instance;
+        if (seatManager != null)
+        {
+            seatManager.DisableAllBenches();
+            return;
+        }
+
         if (benches == null)
             return;
 
