@@ -19,6 +19,9 @@ public class Player : MonoBehaviour
 
     [Header("References")]
     [SerializeField] private GameObject characterSprite;
+    [SerializeField] private GameObject npcChild1;
+    [SerializeField] private GameObject npcChild2;
+    [SerializeField] private UncleWalkingMiniGame uncleWalkingMiniGame;
 
     /// <summary>
     /// Controls whether player can move
@@ -62,6 +65,22 @@ public class Player : MonoBehaviour
         if (spriteAnimator != null && characterSprite != null)
         {
             spriteAnimator.SetTargetSprite(characterSprite);
+        }
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        // Only trigger during UncleWalkingMiniGame
+        if (uncleWalkingMiniGame == null || !uncleWalkingMiniGame.IsGameActive)
+            return;
+
+        // Check for npcChild triggers
+        bool isNpcChild1 = npcChild1 != null && (other.gameObject == npcChild1 || other.transform.IsChildOf(npcChild1.transform));
+        bool isNpcChild2 = npcChild2 != null && (other.gameObject == npcChild2 || other.transform.IsChildOf(npcChild2.transform));
+
+        if (isNpcChild1 || isNpcChild2)
+        {
+            uncleWalkingMiniGame.TriggerCameraEffect();
         }
     }
 

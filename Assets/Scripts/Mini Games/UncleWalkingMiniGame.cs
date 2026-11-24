@@ -23,6 +23,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] GameObject failVFX;
     [SerializeField] GameObject winVFX;
     [SerializeField] private Level1Director level1Director;
+    [SerializeField] private float cameraFallDuration = 2f;
 
 
     private bool shouldKeepPlayerActive = false;
@@ -31,9 +32,12 @@ public class UncleWalkingMiniGame : MiniGameBase
     private UnityEngine.AI.NavMeshAgent playerAgent;
     private GameObject minigameCameraObj;
     private Vector3 cameraOffset;
+    private Vector3 originalCameraOffset;
+    private Quaternion originalCameraRotation;
     private float currentRotationY = 0f;
     private Collider triggerCollider;
     private int lastDirection = 0; // 0 = none, 1 = left, -1 = right
+    private bool cameraEffectTriggered = false;
 
     private void OnTriggerEnter(Collider other)
     {
@@ -46,6 +50,8 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     protected override void OnMinigameStart()
     {
+        cameraEffectTriggered = false;
+
         if (shouldKeepPlayerActive && player != null)
         {
             player.SetActive(true);
@@ -73,6 +79,10 @@ public class UncleWalkingMiniGame : MiniGameBase
             tapLeftIcon.gameObject.SetActive(true);
             tapRightIcon.gameObject.SetActive(true);
 
+            // Hide timer UI since there's no timer
+            if (timerText != null)
+                timerText.gameObject.SetActive(false);
+
             // Get minigame camera from CinemachineCameraManager
             if (CinemachineCameraManager.Instance != null)
             {
@@ -81,6 +91,8 @@ public class UncleWalkingMiniGame : MiniGameBase
                 {
                     minigameCameraObj = camera.gameObject;
                     cameraOffset = minigameCameraObj.transform.position - player.transform.position;
+                    originalCameraOffset = cameraOffset;
+                    originalCameraRotation = minigameCameraObj.transform.rotation;
                 }
             }
 
@@ -156,7 +168,8 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     protected override void Update()
     {
-        base.Update();
+        // Skip base.Update() to disable timer
+        OnMinigameUpdate();
 
         if (endTrigger != null && player != null)
         {
@@ -322,6 +335,86 @@ public class UncleWalkingMiniGame : MiniGameBase
             Debug.LogWarning("UncleWalkingMiniGame: LevelManager reference not set");
         }
 
+        EndMinigame();
+    }
+
+    public void TriggerCameraEffect()
+    {
+        if (!cameraEffectTriggered)
+        {
+            cameraEffectTriggered = true;
+            StartCoroutine(CameraFallEffect());
+        }
+    }
+
+    private IEnumerator CameraFallEffect()
+    {
+        // Store original values
+        originalCameraOffset = cameraOffset;
+        if (minigameCameraObj != null)
+        {
+            originalCameraRotation = minigameCameraObj.transform.rotation;
+        }
+
+        // Rotate camera X to 90 quickly (not instant)
+        float targetRotationX = 90f;
+        Vector3 targetOffset = new Vector3(cameraOffset.x, 0f, cameraOffset.z);
+        float rotationDuration = 0.3f; // Fast rotation
+
+        float elapsedTime = 0f;
+        while (elapsedTime < rotationDuration)
+        {
+            elapsedTime += Time.deltaTime;
+            float t = elapsedTime / rotationDuration;
+
+            if (minigameCameraObj != null)
+            {
+                Quaternion currentRot = minigameCameraObj.transform.rotation;
+                Quaternion targetRot = Quaternion.Euler(targetRotationX, currentRot.eulerAngles.y, currentRot.eulerAngles.z);
+                minigameCameraObj.transform.rotation = Quaternion.Slerp(currentRot, targetRot, t);
+            }
+
+            cameraOffset = Vector3.Lerp(originalCameraOffset, targetOffset, t);
+
+            yield return null;
+        }
+
+        // Ensure final values are set
+        if (minigameCameraObj != null)
+        {
+            Quaternion currentRot = minigameCameraObj.transform.rotation;
+            minigameCameraObj.transform.rotation = Quaternion.Euler(targetRotationX, currentRot.eulerAngles.y, currentRot.eulerAngles.z);
+        }
+        cameraOffset = targetOffset;
+
+        // Wait for tunable duration
+        yield return new WaitForSeconds(cameraFallDuration);
+
+        // Revert to original rotation and position quickly
+        elapsedTime = 0f;
+        while (elapsedTime < rotationDuration)
+        {
+            elapsedTime += Time.deltaTime;
+            float t = elapsedTime / rotationDuration;
+
+            if (minigameCameraObj != null)
+            {
+                minigameCameraObj.transform.rotation = Quaternion.Slerp(minigameCameraObj.transform.rotation, originalCameraRotation, t);
+            }
+
+            cameraOffset = Vector3.Lerp(cameraOffset, originalCameraOffset, t);
+
+            yield return null;
+        }
+
+        // Ensure original values are restored
+        if (minigameCameraObj != null)
+        {
+            minigameCameraObj.transform.rotation = originalCameraRotation;
+        }
+        cameraOffset = originalCameraOffset;
+
+        // End the minigame
         EndMinigame();
     }
 }
