@@ -7,7 +7,8 @@ using System.Collections.Generic;
 /// group) and assign seatPositions, or let it auto-collect child transforms
 /// tagged with seatPositionTag. SitInteraction components found under another
 /// SitInteraction are treated as seat markers and disable themselves.
-/// Occupancy is coordinated by SeatManager.
+/// Occupancy is owned by SeatManager; this component only resolves seat
+/// positions and plays the hop animations.
 /// </summary>
 public class SitInteraction : MonoBehaviour
 {
@@ -22,18 +23,11 @@ public class SitInteraction : MonoBehaviour
     [SerializeField] private float standAnimationDuration = 0.4f;
     [SerializeField] private float hopHeight = 0.5f;
 
-    // Seat information
-    private bool[] occupiedSeats;
-    private GameObject[] currentOccupants;
-    private SpriteRenderer[] occupantSpriteRenderers;
-
-    // Original transform information
+    // Per-seat animation state — occupancy itself lives in SeatManager.Seat
+    private Coroutine[] sitCoroutines;
+    private Coroutine[] standCoroutines;
     private Vector3[] originalPositions;
     private Quaternion[] originalRotations;
-
-    // Animation coroutines
-    private Coroutine[] sitAnimationCoroutines;
-    private Coroutine[] standAnimationCoroutines;
 
     private SitInteraction benchRoot;
 
@@ -41,32 +35,6 @@ public class SitInteraction : MonoBehaviour
     public SitInteraction BenchRoot => benchRoot != null ? benchRoot : this;
 
     public int TotalSeats => BenchRoot.GetSeatCount();
-
-    public int OccupiedCount => BenchRoot.GetOccupiedCount();
-
-    public bool IsFullyOccupied => BenchRoot.GetIsFullyOccupied();
-
-    public IReadOnlyList<Transform> SeatPositions => BenchRoot.GetSeatPositions();
-
-    public float SeatHeightOffset => BenchRoot.seatHeightOffset;
-
-    /// <summary>
-    /// Checks if a character is already seated on this bench
-    /// </summary>
-    public bool IsCharacterSeated(GameObject character)
-    {
-        return BenchRoot.IsCharacterSeatedInternal(character);
-    }
-
-    public Transform GetSeatPosition(int seatIndex)
-    {
-        return BenchRoot.GetSeatPositionInternal(seatIndex);
-    }
-
-    public bool IsSeatOccupied(int seatIndex)
-    {
-        return BenchRoot.IsSeatOccupiedInternal(seatIndex);
-    }
 
     private void Awake()
     {
@@ -84,15 +52,10 @@ public class SitInteraction : MonoBehaviour
 
         int seatCount = seatPositions.Length;
 
-        occupiedSeats = new bool[seatCount];
-        currentOccupants = new GameObject[seatCount];
-        occupantSpriteRenderers = new SpriteRenderer[seatCount];
-
+        sitCoroutines = new Coroutine[seatCount];
+        standCoroutines = new Coroutine[seatCount];
         originalPositions = new Vector3[seatCount];
         originalRotations = new Quaternion[seatCount];
-
-        sitAnimationCoroutines = new Coroutine[seatCount];
-        standAnimationCoroutines = new Coroutine[seatCount];
     }
 
     private SitInteraction FindBenchRoot()
@@ -187,7 +150,59 @@ public class SitInteraction : MonoBehaviour
     }
 
     // ==================================================
-    // SITTING
+    // SEAT POSITION QUERIES
+    // ==================================================
+
+    public Transform GetSeatPosition(int seatIndex)
+    {
+        return BenchRoot.GetSeatPositionInternal(seatIndex);
+    }
+
+    /// <summary>
+    /// Returns the world position of the seat spot nearest to the given
+    /// position — the point a character actually sits at. Falls back to this
+    /// object's position when no seat positions are assigned.
+    /// </summary>
+    public Vector3 GetInteractionPoint(Vector3 fromPosition)
+    {
+        Transform[] positions = BenchRoot.seatPositions;
+        if (positions == null || positions.Length == 0)
+            return transform.position;
+
+        float nearestDistance = Mathf.Infinity;
+        Vector3 nearest = transform.position;
+
+        foreach (Transform seatPosition in positions)
+        {
+            if (seatPosition == null)
+                continue;
+
+            float distance = Vector3.Distance(fromPosition, seatPosition.position);
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearest = seatPosition.position;
+            }
+        }
+
+        return nearest;
+    }
+
+    private int GetSeatCount()
+    {
+        return seatPositions != null ? seatPositions.Length : 0;
+    }
+
+    private Transform GetSeatPositionInternal(int seatIndex)
+    {
+        if (seatIndex < 0 || seatIndex >= GetSeatCount())
+            return null;
+
+        return seatPositions[seatIndex];
+    }
+
+    // ==================================================
+    // SEATMANAGER DELEGATES
     // ==================================================
 
     public bool TrySit(GameObject character)
@@ -202,134 +217,53 @@ public class SitInteraction : MonoBehaviour
         return manager != null && manager.TrySit(BenchRoot, seatIndex, character);
     }
 
+    public bool TryStand(GameObject character)
+    {
+        SeatManager manager = SeatManager.Instance;
+        return manager != null && manager.TryStand(BenchRoot, character);
+    }
+
+    public void StandUp(int seatIndex)
+    {
+        SeatManager.Instance?.StandUp(BenchRoot, seatIndex);
+    }
+
+    // ==================================================
+    // SIT ANIMATION (called by SeatManager)
+    // ==================================================
+
     /// <summary>
     /// Called by SeatManager after it has reserved a seat. Starts the sit
-    /// animation and marks the local seat occupied.
+    /// animation.
     /// </summary>
     internal bool BeginSit(GameObject character, int seatIndex)
     {
-        if (character == null)
+        if (character == null ||
+            seatIndex < 0 || seatIndex >= seatPositions.Length ||
+            seatPositions[seatIndex] == null ||
+            sitCoroutines[seatIndex] != null ||
+            standCoroutines[seatIndex] != null)
             return false;
-
-        if (seatIndex < 0 || seatIndex >= seatPositions.Length)
-            return false;
-
-        if (occupiedSeats[seatIndex] || currentOccupants[seatIndex] != null)
-            return false;
-
-        if (seatPositions[seatIndex] == null)
-            return false;
-
-        if (sitAnimationCoroutines[seatIndex] != null ||
-            standAnimationCoroutines[seatIndex] != null)
-            return false;
-
-        occupiedSeats[seatIndex] = true;
-        currentOccupants[seatIndex] = character;
 
         // Save original position and rotation
-        originalPositions[seatIndex] =
-            character.transform.position;
-
-        originalRotations[seatIndex] =
-            character.transform.rotation;
-
-        // Find SpriteRenderer
-        occupantSpriteRenderers[seatIndex] =
-            character.GetComponent<SpriteRenderer>();
-
-        if (occupantSpriteRenderers[seatIndex] == null)
-        {
-            occupantSpriteRenderers[seatIndex] =
-                character.GetComponentInChildren<SpriteRenderer>();
-        }
+        originalPositions[seatIndex] = character.transform.position;
+        originalRotations[seatIndex] = character.transform.rotation;
 
         // Disable movement and physics
         MovementLock.GetOrAdd(character).Lock();
 
-        // Start sitting animation
-        sitAnimationCoroutines[seatIndex] =
-            StartCoroutine(
-                HopToSeatAnimation(character, seatIndex)
-            );
+        sitCoroutines[seatIndex] =
+            StartCoroutine(HopToSeatAnimation(character, seatIndex));
 
         return true;
     }
 
-    private int GetSeatCount()
-    {
-        return seatPositions != null ? seatPositions.Length : 0;
-    }
-
-    private int GetOccupiedCount()
-    {
-        if (occupiedSeats == null)
-            return 0;
-
-        int count = 0;
-
-        foreach (bool occupied in occupiedSeats)
-        {
-            if (occupied)
-                count++;
-        }
-
-        return count;
-    }
-
-    private bool GetIsFullyOccupied()
-    {
-        return GetOccupiedCount() >= GetSeatCount();
-    }
-
-    private IReadOnlyList<Transform> GetSeatPositions()
-    {
-        return seatPositions;
-    }
-
-    private Transform GetSeatPositionInternal(int seatIndex)
-    {
-        if (seatIndex < 0 || seatIndex >= GetSeatCount())
-            return null;
-
-        return seatPositions[seatIndex];
-    }
-
-    private bool IsSeatOccupiedInternal(int seatIndex)
-    {
-        return seatIndex >= 0 &&
-               seatIndex < GetSeatCount() &&
-               occupiedSeats != null &&
-               occupiedSeats[seatIndex];
-    }
-
-    private bool IsCharacterSeatedInternal(GameObject character)
-    {
-        if (character == null || currentOccupants == null)
-            return false;
-
-        for (int i = 0; i < currentOccupants.Length; i++)
-        {
-            if (currentOccupants[i] == character)
-                return true;
-        }
-
-        return false;
-    }
-
-    // ==================================================
-    // HOP ONTO BENCH
-    // ==================================================
-
-    private IEnumerator HopToSeatAnimation(
-        GameObject character,
-        int seatIndex)
+    private IEnumerator HopToSeatAnimation(GameObject character, int seatIndex)
     {
         Debug.Log("Sitting animation started!");
 
         Transform seat = seatPositions[seatIndex];
-        Vector3 targetPosition =
-            seat.position + Vector3.up * seatHeightOffset;
+        Vector3 targetPosition = seat.position + Vector3.up * seatHeightOffset;
 
         yield return HopArcRoutine(
             character,
@@ -338,16 +272,61 @@ public class SitInteraction : MonoBehaviour
             sitAnimationDuration,
             () =>
             {
-                sitAnimationCoroutines[seatIndex] = null;
-
+                sitCoroutines[seatIndex] = null;
                 Debug.Log("Character successfully sat on bench!");
             }
         );
     }
 
+    // ==================================================
+    // STAND ANIMATION (called by SeatManager)
+    // ==================================================
+
     /// <summary>
-    /// Shared hop animation: smoothly lerps to a target position with a
-    /// parabolic arc, optionally slerping rotation, then invokes onComplete.
+    /// Called by SeatManager for a specific seat index. The character is the
+    /// seat's current occupant, resolved by SeatManager.
+    /// </summary>
+    internal bool BeginStand(int seatIndex, GameObject character, System.Action onComplete)
+    {
+        if (character == null ||
+            seatIndex < 0 || seatIndex >= standCoroutines.Length ||
+            standCoroutines[seatIndex] != null)
+            return false;
+
+        standCoroutines[seatIndex] =
+            StartCoroutine(HopOffSeatAnimation(character, seatIndex, onComplete));
+
+        return true;
+    }
+
+    private IEnumerator HopOffSeatAnimation(
+        GameObject character,
+        int seatIndex,
+        System.Action onComplete)
+    {
+        yield return HopArcRoutine(
+            character,
+            originalPositions[seatIndex],
+            originalRotations[seatIndex],
+            standAnimationDuration,
+            () =>
+            {
+                // Restore physics and movement AFTER landing
+                character.GetComponent<MovementLock>()?.Unlock();
+
+                standCoroutines[seatIndex] = null;
+                onComplete?.Invoke();
+            }
+        );
+    }
+
+    // ==================================================
+    // SHARED HOP ANIMATION
+    // ==================================================
+
+    /// <summary>
+    /// Smoothly lerps to a target position with a parabolic arc, optionally
+    /// slerping rotation, then invokes onComplete.
     /// </summary>
     private IEnumerator HopArcRoutine(
         GameObject character,
@@ -375,8 +354,7 @@ public class SitInteraction : MonoBehaviour
             );
 
             // Add hop height
-            float hopOffset =
-                Mathf.Sin(t * Mathf.PI) * hopHeight;
+            float hopOffset = Mathf.Sin(t * Mathf.PI) * hopHeight;
 
             currentPosition.y += hopOffset;
 
@@ -404,145 +382,4 @@ public class SitInteraction : MonoBehaviour
 
         onComplete?.Invoke();
     }
-
-    // ==================================================
-    // STANDING UP
-    // ==================================================
-
-    /// <summary>
-    /// Returns the world position of the seat spot nearest to the given
-    /// position — the point a character actually sits at. Falls back to this
-    /// object's position when no seat positions are assigned.
-    /// </summary>
-    public Vector3 GetInteractionPoint(Vector3 fromPosition)
-    {
-        if (seatPositions == null || seatPositions.Length == 0)
-            return transform.position;
-
-        float nearestDistance = Mathf.Infinity;
-        Vector3 nearest = transform.position;
-
-        foreach (Transform seatPosition in seatPositions)
-        {
-            if (seatPosition == null)
-                continue;
-
-            float distance = Vector3.Distance(fromPosition, seatPosition.position);
-            if (distance < nearestDistance)
-            {
-                nearestDistance = distance;
-                nearest = seatPosition.position;
-            }
-        }
-
-        return nearest;
-    }
-
-    /// <summary>
-    /// Stands up the given character if they currently occupy a seat.
-    /// Returns true if a stand-up was triggered.
-    /// </summary>
-    public bool TryStand(GameObject character)
-    {
-        SeatManager manager = SeatManager.Instance;
-
-        if (manager != null && manager.TryStand(BenchRoot, character))
-            return true;
-
-        return BenchRoot.TryStandInternal(character);
-    }
-
-    /// <summary>
-    /// Called by SeatManager for a specific seat index.
-    /// </summary>
-    public void StandUp(int seatIndex)
-    {
-        SeatManager manager = SeatManager.Instance;
-
-        if (manager != null && manager.StandUp(BenchRoot, seatIndex))
-            return;
-
-        BenchRoot.BeginStandInternal(seatIndex, null);
-    }
-
-    internal bool BeginStand(int seatIndex, System.Action onComplete)
-    {
-        return BeginStandInternal(seatIndex, onComplete);
-    }
-
-    private bool BeginStandInternal(int seatIndex, System.Action onComplete)
-    {
-        if (seatIndex < 0 || seatIndex >= occupiedSeats.Length)
-            return false;
-
-        if (!occupiedSeats[seatIndex])
-            return false;
-
-        if (currentOccupants[seatIndex] == null)
-            return false;
-
-        // Prevent multiple stand-up animations
-        if (standAnimationCoroutines[seatIndex] != null)
-            return false;
-
-        GameObject character = currentOccupants[seatIndex];
-
-        // Start hop-off animation
-        standAnimationCoroutines[seatIndex] =
-            StartCoroutine(
-                HopOffSeatAnimation(character, seatIndex, onComplete)
-            );
-
-        return true;
-    }
-
-    private bool TryStandInternal(GameObject character)
-    {
-        if (character == null || occupiedSeats == null)
-            return false;
-
-        for (int i = 0; i < occupiedSeats.Length; i++)
-        {
-            if (occupiedSeats[i] && currentOccupants[i] == character)
-            {
-                BeginStandInternal(i, null);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // ==================================================
-    // HOP OFF BENCH
-    // ==================================================
-
-    private IEnumerator HopOffSeatAnimation(
-        GameObject character,
-        int seatIndex,
-        System.Action onComplete)
-    {
-        yield return HopArcRoutine(
-            character,
-            originalPositions[seatIndex],
-            originalRotations[seatIndex],
-            standAnimationDuration,
-            () =>
-            {
-                // Restore physics and movement AFTER landing
-                character.GetComponent<MovementLock>()?.Unlock();
-
-                // Clear seat information
-                currentOccupants[seatIndex] = null;
-                occupantSpriteRenderers[seatIndex] = null;
-
-                occupiedSeats[seatIndex] = false;
-
-                standAnimationCoroutines[seatIndex] = null;
-
-                onComplete?.Invoke();
-            }
-        );
-    }
-
 }

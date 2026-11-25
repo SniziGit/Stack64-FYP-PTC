@@ -96,6 +96,7 @@ public class NPCFollow : MonoBehaviour
     {
         target = newTarget;
         isFollowing = true;
+        SeatManager.Instance?.RegisterFollower(gameObject);
 
         if (agent != null)
         {
@@ -109,6 +110,7 @@ public class NPCFollow : MonoBehaviour
     public void StopFollowing()
     {
         isFollowing = false;
+        SeatManager.Instance?.UnregisterFollower(gameObject);
 
         if (agent != null)
         {
@@ -118,6 +120,22 @@ public class NPCFollow : MonoBehaviour
 
         if (spriteAnimator != null)
             spriteAnimator.SetMoving(false);
+    }
+
+    private void OnEnable()
+    {
+        if (isFollowing)
+            SeatManager.Instance?.RegisterFollower(gameObject);
+    }
+
+    private void OnDisable()
+    {
+        SeatManager.Instance?.UnregisterFollower(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        SeatManager.Instance?.UnregisterFollower(gameObject);
     }
 
     /// <summary>
