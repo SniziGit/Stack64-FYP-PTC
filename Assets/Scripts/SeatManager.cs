@@ -40,14 +40,8 @@ public class SeatManager : MonoBehaviour
     [Tooltip("Player GameObject")]
     [SerializeField] private GameObject player;
 
-    [Tooltip("NPC GameObject (companion)")]
-    [SerializeField] private GameObject npc;
-
     [Tooltip("Key to toggle NPC follow (debug)")]
     [SerializeField] private KeyCode toggleFollowKey = KeyCode.Q;
-
-    [Tooltip("Child GameObject (unused currently, kept for future)")]
-    [SerializeField] private GameObject Child;
 
     // Registry of all live bench-level SitInteraction components
     private readonly List<SitInteraction> activeBenches = new List<SitInteraction>();
@@ -55,30 +49,15 @@ public class SeatManager : MonoBehaviour
     // Flattened registry of every individual seat position
     private readonly List<Seat> seats = new List<Seat>();
 
-    /// <summary>All currently active bench-level SitInteraction components</summary>
-    public IReadOnlyList<SitInteraction> ActiveBenches => activeBenches;
-
-    /// <summary>Legacy alias for ActiveBenches</summary>
-    public IReadOnlyList<SitInteraction> ActiveSeats => activeBenches;
+    // NPCs currently following the player — maintained by NPCFollow itself
+    private readonly HashSet<GameObject> followers = new HashSet<GameObject>();
 
     /// <summary>Every registered seat position across all benches</summary>
     public IReadOnlyList<Seat> Seats => seats;
 
-    /// <summary>Benches that currently have at least one occupant</summary>
-    public IEnumerable<SitInteraction> OccupiedBenches =>
-        activeBenches.Where(bench => bench != null && bench.OccupiedCount > 0);
-
-    /// <summary>Individual seats that are currently occupied</summary>
-    public IEnumerable<Seat> OccupiedSeatPositions =>
-        seats.Where(seat => seat.IsOccupied);
-
-    public int TotalSeatCount => seats.Count;
-
-    public int OccupiedSeatCount => seats.Count(seat => seat.IsOccupied);
-
     // Seat option selection state (sit yourself vs offer to NPC)
     private SitInteraction selectedSeat;
-    private bool showingSeatOptions = false;
+    private bool showingSeatOptions;
 
     private void Awake()
     {
@@ -96,7 +75,6 @@ public class SeatManager : MonoBehaviour
 
     private void Update()
     {
-        // Handle seat option selection when showing options
         if (showingSeatOptions)
         {
             if (Input.GetKeyDown(KeyCode.Alpha1))
@@ -111,11 +89,8 @@ public class SeatManager : MonoBehaviour
             }
         }
 
-        // Handle toggle follow key (debug)
         if (Input.GetKeyDown(toggleFollowKey))
-        {
             ToggleNPCFollow();
-        }
     }
 
     // ==================================================
@@ -131,7 +106,15 @@ public class SeatManager : MonoBehaviour
         if (!activeBenches.Contains(bench))
             activeBenches.Add(bench);
 
-        AddSeatPositions(bench);
+        for (int i = 0; i < bench.TotalSeats; i++)
+        {
+            if (seats.Any(s => s.Bench == bench && s.SeatIndex == i))
+                continue;
+
+            Transform position = bench.GetSeatPosition(i);
+            if (position != null)
+                seats.Add(new Seat(bench, i, position));
+        }
     }
 
     internal void UnregisterSeat(SitInteraction seat)
@@ -140,23 +123,8 @@ public class SeatManager : MonoBehaviour
         if (seat == null || seat.BenchRoot != seat)
             return;
 
-        seats.RemoveAll(seatPosition => seatPosition.Bench == seat);
+        seats.RemoveAll(s => s.Bench == seat);
         activeBenches.Remove(seat);
-    }
-
-    private void AddSeatPositions(SitInteraction bench)
-    {
-        for (int i = 0; i < bench.TotalSeats; i++)
-        {
-            if (seats.Any(seat => seat.Bench == bench && seat.SeatIndex == i))
-                continue;
-
-            Transform position = bench.GetSeatPosition(i);
-            if (position == null)
-                continue;
-
-            seats.Add(new Seat(bench, i, position));
-        }
     }
 
     private static SitInteraction GetBenchRoot(SitInteraction seat)
@@ -167,6 +135,16 @@ public class SeatManager : MonoBehaviour
     private bool IsRegisteredBench(SitInteraction bench)
     {
         return bench != null && activeBenches.Contains(bench);
+    }
+
+    private Seat FindSeat(SitInteraction bench, int seatIndex)
+    {
+        return seats.FirstOrDefault(s => s.Bench == bench && s.SeatIndex == seatIndex);
+    }
+
+    private bool IsCharacterSeated(GameObject character)
+    {
+        return character != null && seats.Any(s => s.Occupant == character);
     }
 
     // ==================================================
@@ -184,9 +162,9 @@ public class SeatManager : MonoBehaviour
             return;
 
         // Check if the bench has any free seat
-        if (!HasAvailableSeat(bench))
+        if (!seats.Any(s => s.Bench == bench && !s.IsOccupied))
         {
-            Debug.Log($"Bench is fully occupied ({CountOccupiedSeats(bench)}/{bench.TotalSeats})");
+            Debug.Log($"Bench is fully occupied ({seats.Count(s => s.Bench == bench && s.IsOccupied)}/{bench.TotalSeats})");
             return;
         }
 
@@ -221,7 +199,7 @@ public class SeatManager : MonoBehaviour
         if (player == null)
             return false;
 
-        Seat seat = seats.FirstOrDefault(seatPosition => seatPosition.Occupant == player);
+        Seat seat = seats.FirstOrDefault(s => s.Occupant == player);
         return seat != null && TryStand(seat);
     }
 
@@ -234,19 +212,17 @@ public class SeatManager : MonoBehaviour
 
         if (player != null && TrySit(bench, player))
         {
-            Debug.Log($"Player sat on seat (Occupied: {CountOccupiedSeats(bench)}/{bench.TotalSeats})");
+            Debug.Log($"Player sat on seat (Occupied: {seats.Count(s => s.Bench == bench && s.IsOccupied)}/{bench.TotalSeats})");
         }
     }
 
     /// <summary>
-    /// Attempts to make the NPC sit on the specified bench.
-    /// Uses the serialized npc reference, or auto-detects whichever NPC is
-    /// currently following the player.
+    /// Attempts to make the nearest following NPC sit on the specified bench.
     /// </summary>
     public void OfferSeatToNPC(SitInteraction seat)
     {
         SitInteraction bench = GetBenchRoot(seat);
-        GameObject target = npc != null ? npc : FindFollowingNPC();
+        GameObject target = FindFollowingNPC();
 
         if (target != null && TrySit(bench, target))
         {
@@ -258,17 +234,13 @@ public class SeatManager : MonoBehaviour
             target.GetComponent<NPCStorylineController>()?.StopFollowingPlayer();
             target.GetComponent<NPCFollow>()?.StopFollowing();
 
-            Debug.Log($"NPC sat on seat (Occupied: {CountOccupiedSeats(bench)}/{bench.TotalSeats})");
+            Debug.Log($"NPC sat on seat (Occupied: {seats.Count(s => s.Bench == bench && s.IsOccupied)}/{bench.TotalSeats})");
         }
     }
 
-    /// <summary>
-    /// Whether the character already occupies any registered seat.
-    /// </summary>
-    public bool IsCharacterSeated(GameObject character)
-    {
-        return character != null && seats.Any(seat => seat.Occupant == character);
-    }
+    // ==================================================
+    // SIT / STAND
+    // ==================================================
 
     /// <summary>
     /// Sits the character on the nearest free seat of the given bench.
@@ -277,14 +249,8 @@ public class SeatManager : MonoBehaviour
     {
         SitInteraction bench = GetBenchRoot(seat);
 
-        if (!IsRegisteredBench(bench) || character == null)
+        if (!IsRegisteredBench(bench) || character == null || IsCharacterSeated(character))
             return false;
-
-        if (IsCharacterSeated(character))
-        {
-            Debug.Log("Character is already seated!");
-            return false;
-        }
 
         int seatIndex = FindNearestAvailableSeatIndex(bench, character.transform.position);
         return seatIndex >= 0 && TrySit(bench, seatIndex, character);
@@ -297,14 +263,10 @@ public class SeatManager : MonoBehaviour
     {
         SitInteraction bench = GetBenchRoot(seat);
 
-        if (!IsRegisteredBench(bench) || character == null)
+        if (!IsRegisteredBench(bench) || character == null || IsCharacterSeated(character))
             return false;
 
-        if (IsCharacterSeated(character))
-            return false;
-
-        Seat seatState = seats.FirstOrDefault(
-            seatPosition => seatPosition.Bench == bench && seatPosition.SeatIndex == seatIndex);
+        Seat seatState = FindSeat(bench, seatIndex);
 
         if (seatState == null || seatState.IsOccupied)
             return false;
@@ -326,22 +288,21 @@ public class SeatManager : MonoBehaviour
         if (!IsRegisteredBench(bench) || character == null)
             return false;
 
-        Seat seatState = seats.FirstOrDefault(
-            seatPosition => seatPosition.Bench == bench && seatPosition.Occupant == character);
-
+        Seat seatState = seats.FirstOrDefault(s => s.Bench == bench && s.Occupant == character);
         return seatState != null && TryStand(seatState);
     }
 
     /// <summary>
     /// Stands up the occupant of a specific registered seat.
     /// </summary>
-    public bool TryStand(Seat seat)
+    private bool TryStand(Seat seat)
     {
         if (seat == null || !seat.IsOccupied || seat.Bench == null || !seats.Contains(seat))
             return false;
 
         return seat.Bench.BeginStand(
             seat.SeatIndex,
+            seat.Occupant,
             () => seat.Occupant = null);
     }
 
@@ -350,11 +311,7 @@ public class SeatManager : MonoBehaviour
     /// </summary>
     public bool StandUp(SitInteraction seat, int seatIndex)
     {
-        SitInteraction bench = GetBenchRoot(seat);
-
-        Seat seatState = seats.FirstOrDefault(
-            seatPosition => seatPosition.Bench == bench && seatPosition.SeatIndex == seatIndex);
-
+        Seat seatState = FindSeat(GetBenchRoot(seat), seatIndex);
         return seatState != null && TryStand(seatState);
     }
 
@@ -363,10 +320,8 @@ public class SeatManager : MonoBehaviour
     /// </summary>
     public void StandUpAll()
     {
-        foreach (Seat seat in seats.Where(seatPosition => seatPosition.IsOccupied).ToList())
-        {
+        foreach (Seat seat in seats.Where(s => s.IsOccupied).ToList())
             TryStand(seat);
-        }
     }
 
     /// <summary>
@@ -379,22 +334,6 @@ public class SeatManager : MonoBehaviour
             if (bench != null)
                 bench.enabled = false;
         }
-    }
-
-    private bool HasAvailableSeat(SitInteraction bench)
-    {
-        if (seats.Any(seat => seat.Bench == bench))
-            return seats.Any(seat => seat.Bench == bench && !seat.IsOccupied);
-
-        return !bench.IsFullyOccupied;
-    }
-
-    private int CountOccupiedSeats(SitInteraction bench)
-    {
-        if (seats.Any(seat => seat.Bench == bench))
-            return seats.Count(seat => seat.Bench == bench && seat.IsOccupied);
-
-        return bench.OccupiedCount;
     }
 
     private int FindNearestAvailableSeatIndex(SitInteraction bench, Vector3 position)
@@ -418,6 +357,21 @@ public class SeatManager : MonoBehaviour
         return nearestSeatIndex;
     }
 
+    // ==================================================
+    // NPC FOLLOW REGISTRY (called by NPCFollow)
+    // ==================================================
+
+    internal void RegisterFollower(GameObject follower)
+    {
+        if (follower != null)
+            followers.Add(follower);
+    }
+
+    internal void UnregisterFollower(GameObject follower)
+    {
+        followers.Remove(follower);
+    }
+
     /// <summary>
     /// Finds the NPC currently following the player (nearest one if several).
     /// Returns null when no NPCFollow is actively following.
@@ -431,16 +385,16 @@ public class SeatManager : MonoBehaviour
         GameObject closest = null;
         float closestDistance = Mathf.Infinity;
 
-        foreach (NPCFollow follow in FindObjectsByType<NPCFollow>(FindObjectsSortMode.None))
+        foreach (GameObject follower in followers)
         {
-            if (!follow.IsFollowing)
+            if (follower == null)
                 continue;
 
-            float distance = Vector3.Distance(origin, follow.transform.position);
+            float distance = Vector3.Distance(origin, follower.transform.position);
             if (distance < closestDistance)
             {
                 closestDistance = distance;
-                closest = follow.gameObject;
+                closest = follower;
             }
         }
 
@@ -448,97 +402,53 @@ public class SeatManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Makes the NPC start following the player
-    /// Adds NPCFollow component if not present
-    /// </summary>
-    public void MakeNPCFollowPlayer()
-    {
-        if (npc != null)
-        {
-            NPCFollow npcFollow = npc.GetComponent<NPCFollow>();
-            if (npcFollow == null)
-            {
-                npcFollow = npc.AddComponent<NPCFollow>();
-            }
-
-            npcFollow.StartFollowing(player.transform);
-            Debug.Log("NPC is now following the player");
-        }
-    }
-
-    /// <summary>
-    /// Makes the NPC stop following the player
-    /// </summary>
-    public void StopNPCFollowing()
-    {
-        if (npc != null)
-        {
-            NPCFollow npcFollow = npc.GetComponent<NPCFollow>();
-            if (npcFollow != null)
-            {
-                npcFollow.StopFollowing();
-                Debug.Log("NPC stopped following");
-            }
-        }
-    }
-
-    /// <summary>
-    /// Checks if an NPC is currently following the player
+    /// Checks if any NPC is currently following the player
     /// </summary>
     private bool IsNPCFollowing()
     {
-        if (npc != null)
-        {
-            NPCFollow npcFollow = npc.GetComponent<NPCFollow>();
-            if (npcFollow != null && npcFollow.IsFollowing)
-            {
-                return true;
-            }
-        }
-
-        // Fall back to auto-detecting any follower when no npc is assigned
-        return FindFollowingNPC() != null;
+        return followers.Any(follower => follower != null);
     }
 
     /// <summary>
-    /// Toggles NPC follow state (debug function)
+    /// Toggles follow state on the NPC nearest to the player (debug function)
     /// </summary>
     public void ToggleNPCFollow()
     {
-        if (npc == null)
+        if (player == null)
         {
-            Debug.LogWarning("SeatManager: no NPC assigned — assign the 'npc' field to use the follow toggle.", this);
+            Debug.LogWarning("SeatManager: no player assigned — assign the 'player' field to use the follow toggle.", this);
             return;
         }
 
-        // Safety check: make sure NPC is not the same as player
-        if (npc == player)
+        // Pick the NPCFollow nearest to the player
+        NPCFollow nearest = null;
+        float nearestDistance = Mathf.Infinity;
+
+        foreach (NPCFollow follow in FindObjectsByType<NPCFollow>(FindObjectsSortMode.None))
         {
-            Debug.LogError("NPC reference is the same as Player! This will cause issues. Please assign the correct NPC GameObject.");
+            float distance = Vector3.Distance(player.transform.position, follow.transform.position);
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearest = follow;
+            }
+        }
+
+        if (nearest == null)
+        {
+            Debug.LogWarning("SeatManager: no NPCFollow component found in scene.", this);
             return;
         }
 
-        NPCFollow npcFollow = npc.GetComponent<NPCFollow>();
-        if (npcFollow == null)
+        if (nearest.IsFollowing)
         {
-            // NPC doesn't have follow component, add it and start following
-            npcFollow = npc.AddComponent<NPCFollow>();
-            npcFollow.StartFollowing(player.transform);
-            Debug.Log($"NPC '{npc.name}' started following '{player.name}' (added component)");
+            nearest.StopFollowing();
+            Debug.Log($"NPC '{nearest.name}' stopped following");
         }
         else
         {
-            // Toggle follow state
-            if (npcFollow.IsFollowing)
-            {
-                npcFollow.StopFollowing();
-                Debug.Log($"NPC '{npc.name}' stopped following");
-            }
-            else
-            {
-                npcFollow.StartFollowing(player.transform);
-                Debug.Log($"NPC '{npc.name}' started following '{player.name}'");
-            }
+            nearest.StartFollowing(player.transform);
+            Debug.Log($"NPC '{nearest.name}' started following '{player.name}'");
         }
     }
 }
