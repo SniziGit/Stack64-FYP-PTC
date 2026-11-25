@@ -11,6 +11,8 @@ namespace NPC_Systems.TaskSystem
 
         protected UtilitySelector UtilitySelector = new UtilitySelector();
 
+        private bool utilitySelectorStarted = false;
+
         public override void SetNonPC(NonPC npc)
         {
             if (this.npc != null)
@@ -36,6 +38,13 @@ namespace NPC_Systems.TaskSystem
                 }
 
                 CreateTasks();
+
+                if (utilitySelectorStarted == false)
+                {
+                    Task.Awaken(UtilitySelector);
+                    Task.Start(UtilitySelector);
+                    utilitySelectorStarted = true;
+                }
             }
         }
 
@@ -71,7 +80,7 @@ namespace NPC_Systems.TaskSystem
             npc.Velocity = Agent.velocity;
             Agent.isStopped = !npc.CanMove;
 
-            UtilitySelector.OnUpdate();
+            Task.Update(UtilitySelector);
         }
 
         #endregion

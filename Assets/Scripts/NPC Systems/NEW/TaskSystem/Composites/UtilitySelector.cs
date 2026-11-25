@@ -4,13 +4,15 @@ using UnityEngine.UIElements;
 
 namespace NPC_Systems.TaskSystem
 {
-    public class UtilitySelector : CompositeTask
+    public class UtilitySelector : Composite
     {
         protected Task currentTask;
 
-        public UtilitySelector()
-        {
+        public Task CurrentTask => currentTask;
 
+        protected override void OnEntry()
+        {
+            currentTask = null;
         }
 
         public override void OnDrawGizmos()
@@ -36,45 +38,113 @@ namespace NPC_Systems.TaskSystem
                 return currentTask.GetUtility();
             }
 
-            return 0f;
+            return DefaultUtility;
         }
 
-        public override TaskStatus OnUpdate()
+        protected override TaskStatus OnUpdate()
         {
-            PickCurrentTask();
+            SelectTask();
 
             if (currentTask != null)
             {
-                return currentTask.OnUpdate();
+                TaskStatus status = Task.Update(currentTask);
+
+                if (Status == TaskStatus.Success)
+                {
+                    Task.Stop(currentTask);
+                    return TaskStatus.Success;
+                }
+                else if (status == TaskStatus.Failure)
+                {
+                    Task.Stop(currentTask);
+                    currentTask = null;
+                }
             }
 
-            return TaskStatus.Success;
+            return TaskStatus.Running;
         }
 
-        void SetCurrentTask(Task task)
+        void SelectTask()
         {
-            if (currentTask != task)
+            Task bestTask = SelectTaskByUtility(tasks);
+
+            if (bestTask == null)
             {
-                if (task != null)
-                {
-                    task.OnExit();
-                }
-
-                currentTask = task;
-
-                if (currentTask != null)
-                {
-                    currentTask.OnEntry();
-                }
-
+                Debug.LogError("Utility selector gets null when trying to select best task");
+                return;
             }
+
+            if (bestTask == currentTask)
+            {
+                return;
+            }
+
+            //stopping prev task
+            if (currentTask != null && currentTask.Active)
+            {
+                Task.Stop(currentTask);
+            }
+
+            //setting and starting new task
+            currentTask = bestTask;
+
+            Task.Start(currentTask);
         }
 
-        void PickCurrentTask()
+        //void SetCurrentTask(Task task)
+        //{
+        //    if (currentTask != task)
+        //    {
+        //        if (task != null)
+        //        {
+        //            task.OnExit();
+        //        }
+
+        //        currentTask = task;
+
+        //        if (currentTask != null)
+        //        {
+        //            currentTask.OnEntry();
+        //        }
+
+        //    }
+        //}
+
+        //void PickCurrentTask()
+        //{
+        //    Task bestTask = Task.SelectTaskByUtility(tasks);
+
+        //    SetCurrentTask(bestTask);
+        //}
+
+        protected Task SelectTaskByUtility(List<Task> tasks)
         {
-            Task bestTask = Task.SelectTaskByUtility(tasks);
+            if (tasks == null || tasks.Count == 0)
+            {
+                return null;
+            }
 
-            SetCurrentTask(bestTask);
+            if (tasks.Count == 1)
+            {
+                return tasks[0];
+            }
+
+            Task bestTask = null;
+            float highestUtility = float.MinValue;
+
+            foreach (Task task in tasks)
+            {
+                float utility = task.GetUtility();
+
+                if (utility > highestUtility)
+                {
+                    highestUtility = utility;
+                    bestTask = task;
+                }
+            }
+
+            return bestTask;
         }
+
     }
 }

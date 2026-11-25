@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace NPC_Systems.TaskSystem
 {
-    public class Sequence : CompositeTask
+    public class Sequence : Composite
     {
         int currentTaskIndex = 0;
         Task currentTask
@@ -34,6 +34,22 @@ namespace NPC_Systems.TaskSystem
             }
         }
 
+        public override void OnDrawGizmosSelected()
+        {
+            if (IsCurrentTaskIndexValid())
+            {
+                currentTask.OnDrawGizmosSelected();
+            }
+        }
+        protected override void OnEntry()
+        {
+            currentTaskIndex = 0;
+
+            if (IsCurrentTaskIndexValid())
+            {
+                Task.Start(currentTask);
+            }
+        }
         public override float GetUtility()
         {
             float maxUtility = 0f;
@@ -51,15 +67,7 @@ namespace NPC_Systems.TaskSystem
             return maxUtility;
         }
 
-        protected override void OnEntry()
-        {
-            currentTaskIndex = 0;
 
-            if (currentTask != null)
-            {
-                currentTask.OnEntry();
-            }
-        }
 
         protected override TaskStatus OnUpdate()
         {
@@ -68,29 +76,27 @@ namespace NPC_Systems.TaskSystem
                 return TaskStatus.Failure;
             }
 
-            TaskStatus status = currentTask.OnUpdate();
+            TaskStatus status = Task.Update(currentTask);
 
             if (status == TaskStatus.Success)
             {
-                Task previousTask = currentTask;
+                Task.Stop(currentTask);
 
                 currentTaskIndex++;
 
                 if (currentTaskIndex >= tasks.Count)
                 {
-                    previousTask.OnExit();
                     return TaskStatus.Success;
                 }
                 else
                 {
-                    previousTask.OnExit();
-                    currentTask.OnEntry();
+                    Task.Start(currentTask);
                 }
             }
 
             else if (status == TaskStatus.Failure)
             {
-                currentTask.OnExit();
+                Task.Stop(currentTask);
 
                 return TaskStatus.Failure;
             }

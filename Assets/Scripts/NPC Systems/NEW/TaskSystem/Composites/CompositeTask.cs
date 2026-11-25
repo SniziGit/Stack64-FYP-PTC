@@ -13,7 +13,17 @@ namespace NPC_Systems.TaskSystem
 
             foreach (Task task in tasks)
             {
+                Task.Awaken(task);
                 this.tasks.Add(task);
+            }
+        }
+
+        public override void SetOwner(GameObject owner)
+        {
+            base.SetOwner(owner);
+            foreach (Task task in tasks)
+            {
+                task.SetOwner(owner);
             }
         }
     }

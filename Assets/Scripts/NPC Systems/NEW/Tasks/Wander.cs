@@ -59,7 +59,7 @@ namespace NPC_Systems.TaskSystem
             Gizmos.DrawSphere(wanderDestination, 0.5f);
         }
 
-        public override void OnEntry()
+        protected override void OnEntry()
         {
             if (state == EState.Wandering)
             {
@@ -72,7 +72,7 @@ namespace NPC_Systems.TaskSystem
             }
         }
 
-        public override TaskStatus OnUpdate()
+        protected override TaskStatus OnUpdate()
         {
             if (state == EState.Wandering)
             {

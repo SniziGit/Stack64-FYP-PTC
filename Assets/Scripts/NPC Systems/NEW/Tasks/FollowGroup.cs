@@ -25,7 +25,7 @@ namespace NPC_Systems.TaskSystem
             return 2f;
         }
 
-        public override TaskStatus OnUpdate()
+        protected override TaskStatus OnUpdate()
         {
             UpdateSpeed();
 
