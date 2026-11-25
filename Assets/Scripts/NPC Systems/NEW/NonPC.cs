@@ -31,10 +31,44 @@ namespace NPC_Systems
 
         public Vector3 Position => transform.position;
 
-        #region Events
+        [Header("Detection")]
+        [Tooltip("NPCs with a different faction are considered hostile.")]
+        public int Faction = 0;
+
+        [Tooltip("Local offset from the NPC's position used as the sensor origin (e.g. head height).")]
+        [SerializeField] Vector3 sensorOffset = Vector3.zero;
+
+        /// <summary>
+        /// World-space position used as the origin for sensors.
+        /// </summary>
+        public Vector3 SensorPosition => transform.TransformPoint(sensorOffset);
+
+        /// <summary>
+        /// Whether this NPC considers <paramref name="other"/> hostile.
+        /// </summary>
+        public virtual bool IsHostile(NonPC other)
+        {
+            return other != null && other.Faction != Faction;
+        }
+
+        #region Locomotion Delegates
 
         public UnityAction<Vector3> SetDestination;
+
+        // after setting destination, this returns whether there is a path or not.
+        public System.Func<bool> HasPathToDestination;
+
         public UnityAction<float> SetMaxSpeed;
+
+
+        #endregion
+
+        #region Other Delegates
+
+        public UnityAction<string> Say; // say something in a speech bubble
+
+
+        public UnityAction<bool> SetAim;
 
         #endregion
 

@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.AI;
-using UnityEngine.UIElements;
 
 namespace NPC_Systems.TaskSystem
 {
@@ -11,13 +10,13 @@ namespace NPC_Systems.TaskSystem
         public float SearchRadius = 20f;
 
         [Space(15f)]
-        public float maxWanderTime = 5f;
-        public float maxWanderTimeRandom = 5f;
+        public float MaxWanderTime = 5f;
+        public float MaxWanderTimeRandom = 5f;
 
 
         [Space(15f)]
-        public float maxWaitTime = 3f;
-        public float maxWaitTimeRandom = 5f;
+        public float MaxWaitTime = 3f;
+        public float MaxWaitTimeRandom = 5f;
     }
 
     public class Wander : NonPCTask
@@ -35,7 +34,7 @@ namespace NPC_Systems.TaskSystem
         private float wanderTime = 0f;
         Vector3 wanderDestination;
 
-        public Wander(NonPC npc, WanderParameters parameters) : base(npc)
+        public Wander(WanderParameters parameters)
         {
             this.parameters = parameters;
         }
@@ -61,7 +60,7 @@ namespace NPC_Systems.TaskSystem
 
         protected override void OnEntry()
         {
-            if (state == EState.Wandering)
+            if (state == EState.Waiting)
             {
                 ChangeState(EState.Wandering);
             }
@@ -106,11 +105,11 @@ namespace NPC_Systems.TaskSystem
 
                 SetRandomDestination();
 
-                wanderTime = parameters.maxWanderTime + Random.Range(0f, parameters.maxWanderTimeRandom);
+                wanderTime = parameters.MaxWanderTime + Random.Range(0f, parameters.MaxWanderTimeRandom);
             }
             else if (state == EState.Waiting)
             {
-                waitTime = parameters.maxWaitTime + Random.Range(0f, parameters.maxWaitTimeRandom);
+                waitTime = parameters.MaxWaitTime + Random.Range(0f, parameters.MaxWaitTimeRandom);
 
                 npc.CanMove = false;
 

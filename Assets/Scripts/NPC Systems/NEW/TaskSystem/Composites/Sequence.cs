@@ -4,8 +4,8 @@ namespace NPC_Systems.TaskSystem
 {
     public class Sequence : Composite
     {
-        int currentTaskIndex = 0;
-        Task currentTask
+        protected int currentTaskIndex = 0;
+        protected Task currentTask
         {
             get
             {

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace NPC_Systems.TaskSystem
 {
-    public class Wait : Task
+    public class Wait : Action
     {
         public float Duration = 1f;
         public float DurationRandom = 0f;
@@ -16,10 +16,35 @@ namespace NPC_Systems.TaskSystem
             this.DurationRandom = durationRandom;
         }
 
+
+        public override string FullName
+        {
+            get
+            {
+                string timerString = $" [{Mathf.Round(timer * 10f) / 10f}s]";
+
+                if (timer <= 0.0001f)
+                {
+                    timerString = "";
+                }
+
+                if (string.IsNullOrEmpty(Name))
+                {
+                    return GetType().Name + $"{timerString}";
+                }
+                else
+                {
+                    return $"{Name}{timerString} ({GetType().Name})";
+                }
+            }
+        }
+
+
         protected override void OnEntry()
         {
             timer = Duration + Random.Range(0f, DurationRandom);
         }
+
 
         protected override TaskStatus OnUpdate()
         {
@@ -34,5 +59,6 @@ namespace NPC_Systems.TaskSystem
 
             return TaskStatus.Running;
         }
+
     }
 }

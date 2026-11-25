@@ -6,12 +6,12 @@ namespace NPC_Systems.TaskSystem
 {
     public class AIController : NonPCController
     {
+        [SerializeField, HideInInspector]
+        private NavMeshAgent Agent;
 
-        [SerializeField] private NavMeshAgent Agent;
+        // Instead of forcing the AIController to have a UtilitySelector, we use a BehaviorTree component instead.
+        //public UtilitySelector UtilitySelector = new UtilitySelector();
 
-        protected UtilitySelector UtilitySelector = new UtilitySelector();
-
-        private bool utilitySelectorStarted = false;
 
         public override void SetNonPC(NonPC npc)
         {
@@ -19,6 +19,7 @@ namespace NPC_Systems.TaskSystem
             {
                 this.npc.SetDestination -= OnSetDestination;
                 this.npc.SetMaxSpeed -= OnSetMaxSpeed;
+                this.npc.HasPathToDestination -= OnHasPathToDestination;
             }
 
             base.SetNonPC(npc);
@@ -27,48 +28,45 @@ namespace NPC_Systems.TaskSystem
             {
                 Agent = GetComponentInParent<NavMeshAgent>();
 
+                if (Agent == null)
+                {
+                    Debug.LogError($"NavMeshAgent not found on NPC '{npc.gameObject.name}'.");
+                    return;
+                }
+
+                // NPCs only move to a destination; facing is handled by SpriteAnimator.
+                Agent.updateRotation = false;
                 Agent.speed = npc.WalkSpeed;
 
                 npc.SetDestination += OnSetDestination;
                 npc.SetMaxSpeed += OnSetMaxSpeed;
-
-                if (Agent == null)
-                {
-                    Debug.LogError($"NavMeshAgent not found on NPC '{npc.gameObject.name}'");
-                }
-
-                CreateTasks();
-
-                if (utilitySelectorStarted == false)
-                {
-                    Task.Awaken(UtilitySelector);
-                    Task.Start(UtilitySelector);
-                    utilitySelectorStarted = true;
-                }
+                npc.HasPathToDestination += OnHasPathToDestination;
             }
         }
 
+
+        bool OnHasPathToDestination()
+        {
+            if (Agent == null) return false;
+            return Agent.pathStatus != NavMeshPathStatus.PathInvalid;
+        }
+
+
         void OnSetDestination(Vector3 destination)
         {
+            if (Agent == null) return;
             Agent.SetDestination(destination);
         }
 
+
         void OnSetMaxSpeed(float maxSpeed)
         {
+            if (Agent == null) return;
             Agent.speed = maxSpeed;
         }
 
+
         #region Unity Methods
-
-        protected virtual void OnDrawGizmos()
-        {
-            UtilitySelector.OnDrawGizmos();
-        }
-
-        protected virtual void OnDrawGizmosSelected()
-        {
-            UtilitySelector.OnDrawGizmosSelected();
-        }
 
         protected virtual void Update()
         {
@@ -79,22 +77,9 @@ namespace NPC_Systems.TaskSystem
 
             npc.Velocity = Agent.velocity;
             Agent.isStopped = !npc.CanMove;
-
-            Task.Update(UtilitySelector);
         }
 
         #endregion
 
-        #region Task Management Methods
-
-        protected virtual void CreateTasks()
-        {
-
-        }
-
-
-
-
-        #endregion
     }
 }
