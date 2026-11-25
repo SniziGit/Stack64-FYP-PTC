@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6cf4a93ff5baab4b88703ab6c09d6ec, type: 3}
+  m_Name: Greet Bus Driver
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraph
+  nodes:
+  - rid: 5725386311241040034
+  - rid: 5725386311241040035
+  - rid: 5725386311241040036
+  - rid: 5725386311241040037
+  - rid: 5725386311241040050
+  startNodeGuid: ca3c210a-505a-472e-ad5f-103062a813ef
+  variables: []
+  functionNames: []
+  buttonInputNames: []
+  speakerNames:
+  - Xin Min
+  - Bus Driver
+  - Ah Hok
+  references:
+    version: 2
+    RefIds:
+    - rid: 5725386311241040034
+      type: {class: StartNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: ca3c210a-505a-472e-ad5f-103062a813ef
+        nodeName: Start
+        nodePosition: {x: 826.6667, y: 206}
+        connectedNodeGuids:
+        - 7a7992c7-3eb2-445e-9ded-84e6c1db7572
+    - rid: 5725386311241040035
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 7a7992c7-3eb2-445e-9ded-84e6c1db7572
+        nodeName: Text
+        nodePosition: {x: 1028, y: 206}
+        connectedNodeGuids:
+        - 1fbf4f1a-d4e5-4d0c-ae93-2ce72b2a94f7
+        dialogueText: Good Morning!
+        speakerName: Xin Min
+        speakerSprite: {fileID: 21300000, guid: 45a402575c423aa4eaa1535f09075a85, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 5725386311241040036
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 1fbf4f1a-d4e5-4d0c-ae93-2ce72b2a94f7
+        nodeName: Text
+        nodePosition: {x: 1408.6666, y: 206}
+        connectedNodeGuids:
+        - f5ad61f7-d253-4f1e-ac3a-19f439fa13cc
+        dialogueText: Hello Good Morning!
+        speakerName: Bus Driver
+        speakerSprite: {fileID: 0}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 5725386311241040037
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 7619462c-67cc-4b2d-bc58-a8c247bb0ba5
+        nodeName: End
+        nodePosition: {x: 2138.6667, y: 223.33333}
+        connectedNodeGuids: []
+        endReason: Dialogue Complete
+    - rid: 5725386311241040050
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: f5ad61f7-d253-4f1e-ac3a-19f439fa13cc
+        nodeName: Text
+        nodePosition: {x: 1744.6666, y: 161.33333}
+        connectedNodeGuids:
+        - 7619462c-67cc-4b2d-bc58-a8c247bb0ba5
+        dialogueText: I could use seat...
+        speakerName: Ah Hok
+        speakerSprite: {fileID: 21300000, guid: 40261fe17876fe047b70cfc547b4652c, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
