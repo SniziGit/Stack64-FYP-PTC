@@ -93,14 +93,31 @@ public class Level2Director : MonoBehaviour
             agent.ResetPath();
         }
 
-        // Snap exactly onto the seat
-        child.transform.position = targetPosition;
+        // Parent the child to the seat so it stays with it
+        child.transform.SetParent(seat.transform, worldPositionStays: false);
+        child.transform.localPosition = Vector3.zero;
+
+        // Disable the agent since it's now a seated child
+        if (agent != null)
+            agent.enabled = false;
+
+        // Disable Rigidbody gravity if present
+        Rigidbody rb = child.GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.isKinematic = true;
+        }
+
+        // Disable CharacterController if present
+        CharacterController cc = child.GetComponent<CharacterController>();
+        if (cc != null)
+        {
+            cc.enabled = false;
+        }
     }
 
     /// <summary>
-    /// Seat snap position: the seat transform's XZ with Y taken from the
-    /// local BoxCollider center (in world space) so characters sit at the
-    /// collider's height rather than the pivot's.
+    /// Seat snap position: the center of the BoxCollider in world space.
     /// </summary>
     private Vector3 GetSeatSnapPosition(GameObject seat)
     {
@@ -109,7 +126,7 @@ public class Level2Director : MonoBehaviour
         BoxCollider collider = seat.GetComponent<BoxCollider>();
         if (collider != null)
         {
-            position.y = seat.transform.TransformPoint(collider.center).y;
+            position = seat.transform.TransformPoint(collider.center);
         }
 
         return position;
