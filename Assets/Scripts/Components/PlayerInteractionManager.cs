@@ -83,7 +83,7 @@ public class PlayerInteractionManager : MonoBehaviour
             ? HorizontalDistance(playerPosition, seat.GetInteractionPoint(playerPosition))
             : Mathf.Infinity;
 
-        if (npcDistance <= seatDistance && npc != null && !IsNPCInteractionBlocked(npc.transform))
+        if (npcDistance <= seatDistance && npc != null && !IsNPCInteractionBlocked(npc.transform) && npc.IsInteractable)
         {
             npc.StartDialogue();
             return;

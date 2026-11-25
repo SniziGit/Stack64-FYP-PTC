@@ -25,7 +25,7 @@ MonoBehaviour:
   buttonInputNames: []
   speakerNames:
   - Xin Min
-  - Ah Hok
+  - Ah Hock
   references:
     version: 2
     RefIds:
@@ -34,7 +34,7 @@ MonoBehaviour:
       data:
         nodeGuid: e0fd7ec2-73a5-4bc8-9aee-f6ece4c740b8
         nodeName: Start
-        nodePosition: {x: 1539.3334, y: 784}
+        nodePosition: {x: 1539.3333, y: 784}
         connectedNodeGuids:
         - 44734e86-e0d2-4614-958b-443c1c600746
     - rid: 5725386290111971554
@@ -42,7 +42,7 @@ MonoBehaviour:
       data:
         nodeGuid: 44734e86-e0d2-4614-958b-443c1c600746
         nodeName: Text
-        nodePosition: {x: 1647.3334, y: 754.6667}
+        nodePosition: {x: 1647.3333, y: 754.6667}
         connectedNodeGuids:
         - a6a15b1f-7a74-4d17-aef6-c9d73970a971
         dialogueText: Wah whats going on?
@@ -62,7 +62,7 @@ MonoBehaviour:
         connectedNodeGuids:
         - e1f806af-cfd2-43e2-8f08-a390e500d7e7
         dialogueText: These children ah, always running around the bus stop so dangerous!
-        speakerName: Ah Hok
+        speakerName: Ah Hock
         speakerSprite: {fileID: 21300000, guid: 4f983f3464bcc69438bacf951b586a79, type: 3}
         typingSpeed: 60
         clickToProceed: 1
@@ -74,7 +74,7 @@ MonoBehaviour:
       data:
         nodeGuid: e1f806af-cfd2-43e2-8f08-a390e500d7e7
         nodeName: Event
-        nodePosition: {x: 2513.3333, y: 829.3333}
+        nodePosition: {x: 2513.3335, y: 829.3333}
         connectedNodeGuids:
         - f3466ece-d1f3-47a0-a798-1e65da5e3b43
         eventName: startFlashback()

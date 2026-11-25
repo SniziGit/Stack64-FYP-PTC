@@ -92,6 +92,10 @@ namespace TypewriterDialoguePackage.VisualEditor
         [Header("Typing Sound")]
         [SerializeField] private AudioClip typingSound;
 
+        [Header("Skip Settings")]
+        [Tooltip("Key to advance to next dialogue step after text is fully displayed. Typewriter is skipped by clicking/tapping.")]
+        [SerializeField] private KeyCode skipKey = KeyCode.Space;
+
         [Header("Component References")]
         [SerializeField] private TextEffectManager textEffectManager;
         [SerializeField] private PopupManager popupManager;
@@ -111,11 +115,15 @@ namespace TypewriterDialoguePackage.VisualEditor
         private bool isRunning = false;
         private bool isWaitingForInput = false;
         private bool suppressCameraReset = false;
+        private bool skipAllActive = false;
 
         // World space UI tracking
         private GameObject currentWorldSpaceText;
         private GameObject currentWorldSpaceChoicePanel;
         private List<GameObject> currentWorldSpaceChoices = new List<GameObject>();
+
+        // Active typewriter effect for skipping
+        private TypewriterEffect activeTypewriter;
 
         private static int activeDialogueCount;
 
@@ -293,6 +301,19 @@ namespace TypewriterDialoguePackage.VisualEditor
             }
         }
 
+        private void Update()
+        {
+            if (!isRunning)
+                return;
+
+            // Handle skip key input - only works after text is fully displayed (waiting for input)
+            // During typing, clicking/tapping the screen skips the typewriter effect
+            if (isWaitingForInput && Input.GetKeyDown(skipKey))
+            {
+                SkipCurrentStep();
+            }
+        }
+
         /// <summary>
         /// Start executing the dialogue graph.
         /// </summary>
@@ -337,6 +358,7 @@ namespace TypewriterDialoguePackage.VisualEditor
             isRunning = true;
             activeDialogueCount++;
             isWaitingForInput = false;
+            skipAllActive = false;
 
             DialogueNode startNode = dialogueGraphs[activeGraphIndex].GetStartNode();
             if (startNode == null)
@@ -369,6 +391,8 @@ namespace TypewriterDialoguePackage.VisualEditor
             isRunning = false;
             isWaitingForInput = false;
             currentNode = null;
+            activeTypewriter = null;
+            skipAllActive = false;
 
             if (textEffectManager != null)
             {
@@ -696,6 +720,7 @@ namespace TypewriterDialoguePackage.VisualEditor
                     typewriter.charactersPerSecond = node.typingSpeed;
                     typewriter.SetTypingSound(typingSound);
                     typewriter.SetText(text);
+                    activeTypewriter = typewriter;
                     StartCoroutine(WaitForTypewriterThenProceed(typewriter, clickToProceed, node.autoAdvanceDelay));
                 }
                 else
@@ -762,6 +787,7 @@ namespace TypewriterDialoguePackage.VisualEditor
                     typewriter.charactersPerSecond = node.typingSpeed;
                     typewriter.SetTypingSound(typingSound);
                     typewriter.SetText(text);
+                    activeTypewriter = typewriter;
                     StartCoroutine(WaitForTypewriterThenProceed(typewriter, clickToProceed, node.autoAdvanceDelay));
                 }
                 else
@@ -798,6 +824,7 @@ namespace TypewriterDialoguePackage.VisualEditor
                 Destroy(currentWorldSpaceText);
                 currentWorldSpaceText = null;
             }
+            activeTypewriter = null;
         }
 
         /// <summary>
@@ -805,6 +832,9 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// </summary>
         private void HandleChoiceNode(ChoiceNode node)
         {
+            // Disable skip all when reaching a choice node
+            skipAllActive = false;
+
             List<ChoiceNode.ChoiceOption> choices = node.GetValidChoices(context);
             if (choices.Count == 0)
             {
@@ -852,6 +882,26 @@ namespace TypewriterDialoguePackage.VisualEditor
                     SelectChoice(node, 0);
                 }
             }
+        }
+
+        /// <summary>
+        /// Handle end node execution.
+        /// </summary>
+        private void HandleEndNode(EndNode node)
+        {
+            string endReason = context.GetTemporaryData<string>("endReason");
+            Debug.Log($"Dialogue ended: {endReason}");
+
+            // Clear world space UI
+            ClearWorldSpaceText();
+            ClearWorldSpaceChoices();
+
+            // Hide dialogue panel explicitly before ending
+            if (dialoguePanel != null)
+            {
+                dialoguePanel.SetActive(false);
+            }
+            EndDialogue();
         }
 
         /// <summary>
@@ -1078,11 +1128,11 @@ namespace TypewriterDialoguePackage.VisualEditor
                     break;
 
                 case WaitNode.WaitType.Input:
-                    isWaitingForInput = true;
                     StartCoroutine(WaitForInputThenProceed());
                     break;
 
                 case WaitNode.WaitType.Button:
+                    // Skip all mode doesn't skip button waits - these are important interactions
                     string inputName = context.GetTemporaryData<string>("buttonInputName");
                     ButtonBinding buttonBinding = buttonBindings.Find(binding => binding.inputName == inputName);
                     if (buttonBinding != null && buttonBinding.button != null)
@@ -1114,26 +1164,6 @@ namespace TypewriterDialoguePackage.VisualEditor
             }
 
             MoveToNextNode();
-        }
-
-        /// <summary>
-        /// Handle end node execution.
-        /// </summary>
-        private void HandleEndNode(EndNode node)
-        {
-            string endReason = context.GetTemporaryData<string>("endReason");
-            Debug.Log($"Dialogue ended: {endReason}");
-
-            // Clear world space UI
-            ClearWorldSpaceText();
-            ClearWorldSpaceChoices();
-
-            // Hide dialogue panel explicitly before ending
-            if (dialoguePanel != null)
-            {
-                dialoguePanel.SetActive(false);
-            }
-            EndDialogue();
         }
 
         /// <summary>
@@ -1169,14 +1199,23 @@ namespace TypewriterDialoguePackage.VisualEditor
 
         /// <summary>
         /// Wait for typewriter effect to complete.
+        /// Clicking/tapping skips the typewriter and shows full text immediately.
+        /// Skip all mode skips both typewriter and waiting for input.
         /// </summary>
         private IEnumerator WaitForTypewriterThenProceed(TypewriterEffect typewriter, bool clickToProceed, float autoAdvanceDelay)
         {
+            // Wait for typewriter to complete, but allow click/tap to skip
             while (typewriter.IsTyping)
             {
+                // Skip all active or click/touch skips the typewriter effect
+                if (skipAllActive || Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
+                {
+                    typewriter.SkipTyping();
+                }
                 yield return null;
             }
 
+            activeTypewriter = null;
             OnTextDisplay?.Invoke(context.GetTemporaryData<string>("speakerName"), dialogueText.text, context.GetTemporaryData<Sprite>("speakerSprite"));
 
             if (clickToProceed)
@@ -1184,7 +1223,8 @@ namespace TypewriterDialoguePackage.VisualEditor
                 isWaitingForInput = true;
                 while (isWaitingForInput)
                 {
-                    if (Input.GetMouseButtonDown(0))
+                    // Skip all active bypasses waiting for input
+                    if (skipAllActive || Input.GetMouseButtonDown(0))
                     {
                         isWaitingForInput = false;
                     }
@@ -1193,7 +1233,11 @@ namespace TypewriterDialoguePackage.VisualEditor
             }
             else if (autoAdvanceDelay > 0f)
             {
-                yield return new WaitForSeconds(autoAdvanceDelay);
+                // Skip all active bypasses auto-advance delay
+                if (!skipAllActive)
+                {
+                    yield return new WaitForSeconds(autoAdvanceDelay);
+                }
             }
 
             MoveToNextNode();
@@ -1204,7 +1248,11 @@ namespace TypewriterDialoguePackage.VisualEditor
         /// </summary>
         private IEnumerator WaitForTimeThenProceed(float duration)
         {
-            yield return new WaitForSeconds(duration);
+            // Skip all active bypasses the delay
+            if (!skipAllActive)
+            {
+                yield return new WaitForSeconds(duration);
+            }
             MoveToNextNode();
         }
 
@@ -1216,7 +1264,8 @@ namespace TypewriterDialoguePackage.VisualEditor
             isWaitingForInput = true;
             while (isWaitingForInput)
             {
-                if (Input.GetMouseButtonDown(0))
+                // Skip all active or click bypasses waiting for input
+                if (skipAllActive || Input.GetMouseButtonDown(0))
                 {
                     isWaitingForInput = false;
                 }
@@ -1256,6 +1305,7 @@ namespace TypewriterDialoguePackage.VisualEditor
             isRunning = false;
             isWaitingForInput = false;
             currentNode = null;
+            skipAllActive = false;
 
             // Switch camera back to index 0 when dialogue ends (if enabled and not suppressed)
             if (autoswapCamToSpeaker && resetCameraOnDialogueEnd && !suppressCameraReset)
@@ -1284,9 +1334,37 @@ namespace TypewriterDialoguePackage.VisualEditor
 
         /// <summary>
         /// Skip current dialogue step.
+        /// Only proceeds to next node if waiting for input (after typewriter completes).
+        /// Use this from UI buttons or keyboard to advance the dialogue.
+        /// Typewriter effect is skipped by clicking/tapping the screen, not by this method.
         /// </summary>
         public void SkipCurrentStep()
         {
+            // Only skip waiting for input (advance to next node)
+            if (isWaitingForInput)
+            {
+                isWaitingForInput = false;
+            }
+        }
+
+        /// <summary>
+        /// Skip all dialogue until a choice node is reached.
+        /// This is a one-time action that auto-advances through text nodes and stops at choices.
+        /// </summary>
+        public void SkipAllDialogue()
+        {
+            if (!isRunning)
+                return;
+
+            skipAllActive = true;
+
+            // Immediately skip current typewriter if typing
+            if (activeTypewriter != null && activeTypewriter.IsTyping)
+            {
+                activeTypewriter.SkipTyping();
+            }
+
+            // Immediately skip waiting for input if waiting
             if (isWaitingForInput)
             {
                 isWaitingForInput = false;

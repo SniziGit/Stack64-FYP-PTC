@@ -16,6 +16,7 @@ public class DialogueNPCTrigger : MonoBehaviour
     [SerializeField] private DialogueGraph dialogueGraph;
 
     [Header("Settings")]
+    [SerializeField] private bool isInteractable = true;
     // Interaction key is handled centrally by PlayerInteractionManager (E).
 
     [Tooltip("Central scanner on the player. Auto-assigned from PlayerProximityScanner.Instance if empty.")]
@@ -25,6 +26,15 @@ public class DialogueNPCTrigger : MonoBehaviour
     private bool isDialogueActive;
     private bool canMoveBeforeDialogue;
     private bool movementManaged;
+
+    /// <summary>
+    /// Public property to check or set if this NPC is interactable.
+    /// </summary>
+    public bool IsInteractable
+    {
+        get => isInteractable;
+        set => isInteractable = value;
+    }
 
     /// <summary>True while this NPC is inside the scanner radius</summary>
     private bool PlayerInRange =>
@@ -137,6 +147,21 @@ public class DialogueNPCTrigger : MonoBehaviour
         movementManaged = false;
     }
 
+    /// <summary>
+    /// Set the dialogue graph for this NPC. Called by DialogueBrain.
+    /// </summary>
+    public void SetDialogueGraph(DialogueGraph graph)
+    {
+        dialogueGraph = graph;
+    }
+
+    /// <summary>
+    /// Make this NPC interactable.
+    /// </summary>
+    public void SetInteractable(bool interactable)
+    {
+        isInteractable = interactable;
+    }
 
     public void StartDialogue()
     {
@@ -144,6 +169,9 @@ public class DialogueNPCTrigger : MonoBehaviour
         {
             return;
         }
+
+        if (!isInteractable)
+            return;
 
         if (!PlayerCanMove || InteractionBlocked)
             return;

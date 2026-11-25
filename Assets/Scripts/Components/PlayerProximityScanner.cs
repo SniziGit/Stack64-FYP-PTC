@@ -145,6 +145,10 @@ public class PlayerProximityScanner : MonoBehaviour
             if (manager != null && manager.IsNPCInteractionBlocked(npc.transform))
                 return false;
 
+            // Respect the NPC's interactable flag
+            if (!npc.IsInteractable)
+                return false;
+
             position = npc.transform.position + interactionPopupOffset;
             return true;
         }
