@@ -44,6 +44,7 @@ public class BalancingMiniGameManager : MiniGameBase
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
     private SpriteAnimator playerSpriteAnimator;
+    private SpriteRenderer playerSpriteRenderer;
     private UnityEngine.AI.NavMeshAgent playerAgent;
     private GameObject minigameCameraObj;
     private Vector3 cameraOffset;
@@ -131,6 +132,7 @@ public class BalancingMiniGameManager : MiniGameBase
         if (playerSprite != null)
         {
             playerSpriteAnimator = playerSprite.GetComponent<SpriteAnimator>();
+            playerSpriteRenderer = playerSprite.GetComponent<SpriteRenderer>();
             if (playerSpriteAnimator != null)
             {
                 playerSpriteAnimator.enabled = false;
@@ -203,6 +205,11 @@ public class BalancingMiniGameManager : MiniGameBase
         currentRotationZ = Mathf.Clamp(currentRotationZ, -maxRotation, maxRotation);
 
         playerSprite.transform.rotation = Quaternion.Euler(0, 0, currentRotationZ);
+
+        if (playerSpriteRenderer != null)
+        {
+            playerSpriteRenderer.flipX = currentRotationZ > 0f;
+        }
 
         // Check for fail condition
         if (Mathf.Abs(currentRotationZ) >= maxRotation && !isFalling)
