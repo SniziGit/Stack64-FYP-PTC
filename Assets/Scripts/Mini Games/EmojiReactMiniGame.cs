@@ -49,6 +49,9 @@ public class EmojiReactMiniGame : MiniGameBase
     private Image stage4InFrontTickInstance = null;
     private Image stage4BusTickInstance = null;
 
+    private string currentThoughtsText;
+    private CanvasGroup npcCanvasGroup;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -98,12 +101,15 @@ public class EmojiReactMiniGame : MiniGameBase
         stage4BusClicked = false;
 
         if (NPCCanvas != null)
-            NPCCanvas.gameObject.SetActive(true);
-        if (busDriverThoughts != null)
         {
-            busDriverThoughts.gameObject.SetActive(true);
-            busDriverThoughts.text = $"Please <color=#{ColorUtility.ToHtmlStringRGBA(waitColor)}><b>wait</b></color>.";
+            NPCCanvas.gameObject.SetActive(true);
+            npcCanvasGroup = NPCCanvas.GetComponent<CanvasGroup>() ?? NPCCanvas.gameObject.AddComponent<CanvasGroup>();
+            if (npcCanvasGroup != null)
+                npcCanvasGroup.alpha = 1f;
         }
+        if (busDriverThoughts != null)
+            busDriverThoughts.gameObject.SetActive(true);
+        SetThoughts($"Please <color=#{ColorUtility.ToHtmlStringRGBA(waitColor)}><b>wait</b></color>.");
     }
 
     protected override void OnMinigameEnd()
@@ -137,7 +143,27 @@ public class EmojiReactMiniGame : MiniGameBase
 
     protected override void OnMinigameUpdate()
     {
+        if (NPCCanvas != null)
+        {
+            if (npcCanvasGroup != null)
+                npcCanvasGroup.alpha = 1f;
+            if (!NPCCanvas.gameObject.activeSelf)
+                NPCCanvas.gameObject.SetActive(true);
+        }
+        if (busDriverThoughts != null)
+        {
+            if (!busDriverThoughts.gameObject.activeSelf)
+                busDriverThoughts.gameObject.SetActive(true);
+            if (currentThoughtsText != null && busDriverThoughts.text != currentThoughtsText)
+                busDriverThoughts.text = currentThoughtsText;
+        }
+    }
 
+    private void SetThoughts(string text)
+    {
+        currentThoughtsText = text;
+        if (busDriverThoughts != null)
+            busDriverThoughts.text = text;
     }
 
     private void OnWaitEmojiClicked()
@@ -145,7 +171,7 @@ public class EmojiReactMiniGame : MiniGameBase
         if (currentDialogueIndex == 0 && busDriverThoughts != null)
         {
             currentDialogueIndex = 1;
-            busDriverThoughts.text = $"Got <color=#{ColorUtility.ToHtmlStringRGBA(busColor)}><b>Bus</b></color> <color=#{ColorUtility.ToHtmlStringRGBA(inFrontColor)}><b>in front</b></color>.";
+            SetThoughts($"Got <color=#{ColorUtility.ToHtmlStringRGBA(busColor)}><b>Bus</b></color> <color=#{ColorUtility.ToHtmlStringRGBA(inFrontColor)}><b>in front</b></color>.");
 
             if (tickImage != null && waitEmoji != null)
             {
@@ -319,7 +345,7 @@ public class EmojiReactMiniGame : MiniGameBase
                 currentDialogueIndex = 2;
                 if (busDriverThoughts != null)
                 {
-                    busDriverThoughts.text = $"Please <color=#{ColorUtility.ToHtmlStringRGBA(waitColor)}><b>Wait</b></color>, Got <color=#{ColorUtility.ToHtmlStringRGBA(busColor)}><b>Bus</b></color> <color=#{ColorUtility.ToHtmlStringRGBA(inFrontColor)}><b>In Front</b></color>";
+                    SetThoughts($"Please <color=#{ColorUtility.ToHtmlStringRGBA(waitColor)}><b>Wait</b></color>, Got <color=#{ColorUtility.ToHtmlStringRGBA(busColor)}><b>Bus</b></color> <color=#{ColorUtility.ToHtmlStringRGBA(inFrontColor)}><b>In Front</b></color>");
                 }
             }
         }
@@ -349,7 +375,7 @@ public class EmojiReactMiniGame : MiniGameBase
                 currentDialogueIndex = 3;
                 if (busDriverThoughts != null)
                 {
-                    busDriverThoughts.text = $"<color=#{ColorUtility.ToHtmlStringRGBA(inFrontColor)}><b>In Front</b></color> Got <color=#{ColorUtility.ToHtmlStringRGBA(busColor)}><b>Bus</b></color>, Please <color=#{ColorUtility.ToHtmlStringRGBA(waitColor)}><b>wait</b></color> ah";
+                    SetThoughts($"<color=#{ColorUtility.ToHtmlStringRGBA(inFrontColor)}><b>In Front</b></color> Got <color=#{ColorUtility.ToHtmlStringRGBA(busColor)}><b>Bus</b></color>, Please <color=#{ColorUtility.ToHtmlStringRGBA(waitColor)}><b>wait</b></color> ah");
                 }
             }
             else
