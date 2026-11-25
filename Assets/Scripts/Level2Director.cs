@@ -19,6 +19,10 @@ public class Level2Director : MonoBehaviour
     [SerializeField] private GameObject npcSeat1;
     [SerializeField] private GameObject npcSeat2;
 
+    [Header("Seat Snap Positions")]
+    [SerializeField] private Vector3 child1SnapPosition = new Vector3(0, 0.611999989f, 0.199000001f);
+    [SerializeField] private Vector3 child2SnapPosition = new Vector3(0, 0.596000016f, 0.0729999989f);
+
     [Header("Follow on Start")]
     [Tooltip("NPC follow the player from scene start")]
     [SerializeField] private NPC uncleNPC;
@@ -58,14 +62,14 @@ public class Level2Director : MonoBehaviour
         else
             Debug.LogWarning("Level2Director: npcChild2 not assigned", this);
 
-        StartCoroutine(SnatchSeatRoutine(npcChild1, busSeat1));
-        StartCoroutine(SnatchSeatRoutine(npcChild2, busSeat2));
+        StartCoroutine(SnatchSeatRoutine(npcChild1, busSeat1, child1SnapPosition));
+        StartCoroutine(SnatchSeatRoutine(npcChild2, busSeat2, child2SnapPosition));
 
         if (offerSeatToUncleTrigger != null)
             offerSeatToUncleTrigger.SetActive(false);
     }
 
-    private IEnumerator SnatchSeatRoutine(GameObject child, GameObject seat)
+    private IEnumerator SnatchSeatRoutine(GameObject child, GameObject seat, Vector3 snapPosition)
     {
         if (child == null || seat == null)
             yield break;
@@ -93,14 +97,43 @@ public class Level2Director : MonoBehaviour
             agent.ResetPath();
         }
 
-        // Snap exactly onto the seat
-        child.transform.position = targetPosition;
+        // Parent the child to the seat so it stays with it
+        child.transform.SetParent(seat.transform, worldPositionStays: true);
+
+        // Position at the specified snap position
+        child.transform.localPosition = snapPosition;
+
+        // Keep Y 90 rotation
+        child.transform.localRotation = Quaternion.Euler(0, 90, 0);
+
+        // Calculate local scale to maintain world scale of 0.3636
+        // localScale = desiredWorldScale / parentScale
+        float desiredScale = 0.3636f;
+        float parentScale = seat.transform.localScale.x; // assuming uniform scale
+        float localScale = desiredScale / parentScale;
+        child.transform.localScale = new Vector3(localScale, localScale, localScale);
+
+        // Disable the agent since it's now a seated child
+        if (agent != null)
+            agent.enabled = false;
+
+        // Disable Rigidbody gravity if present
+        Rigidbody rb = child.GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.isKinematic = true;
+        }
+
+        // Disable CharacterController if present
+        CharacterController cc = child.GetComponent<CharacterController>();
+        if (cc != null)
+        {
+            cc.enabled = false;
+        }
     }
 
     /// <summary>
-    /// Seat snap position: the seat transform's XZ with Y taken from the
-    /// local BoxCollider center (in world space) so characters sit at the
-    /// collider's height rather than the pivot's.
+    /// Seat snap position: the center of the BoxCollider in world space.
     /// </summary>
     private Vector3 GetSeatSnapPosition(GameObject seat)
     {
@@ -109,7 +142,7 @@ public class Level2Director : MonoBehaviour
         BoxCollider collider = seat.GetComponent<BoxCollider>();
         if (collider != null)
         {
-            position.y = seat.transform.TransformPoint(collider.center).y;
+            position = seat.transform.TransformPoint(collider.center);
         }
 
         return position;
