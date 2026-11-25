@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6cf4a93ff5baab4b88703ab6c09d6ec, type: 3}
+  m_Name: UncFlashback
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraph
+  nodes:
+  - rid: 9210057527346856030
+  - rid: 9210057527346856031
+  - rid: 9210057527346856033
+  startNodeGuid: 0eaab8a6-6fb5-425b-87cd-aa774c0d9300
+  variables: []
+  functionNames: []
+  buttonInputNames: []
+  speakerNames:
+  - Ah Hock
+  references:
+    version: 2
+    RefIds:
+    - rid: 9210057527346856030
+      type: {class: StartNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 0eaab8a6-6fb5-425b-87cd-aa774c0d9300
+        nodeName: Start
+        nodePosition: {x: 413.3333, y: 127.33333}
+        connectedNodeGuids:
+        - 9419f4a5-e1b6-458f-bc5d-d4bf732a89ce
+    - rid: 9210057527346856031
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 9419f4a5-e1b6-458f-bc5d-d4bf732a89ce
+        nodeName: Text
+        nodePosition: {x: 526.6667, y: 127.33333}
+        connectedNodeGuids:
+        - 4047008b-9e92-4056-a943-07406fb5a001
+        dialogueText: I see the bus stop... I'm almost there...
+        speakerName: Ah Hock
+        speakerSprite: {fileID: 0}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 9210057527346856033
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 4047008b-9e92-4056-a943-07406fb5a001
+        nodeName: End
+        nodePosition: {x: 894, y: 127.33333}
+        connectedNodeGuids: []
+        endReason: Dialogue Complete
