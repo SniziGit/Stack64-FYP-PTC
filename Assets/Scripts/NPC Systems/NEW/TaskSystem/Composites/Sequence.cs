@@ -51,7 +51,7 @@ namespace NPC_Systems.TaskSystem
             return maxUtility;
         }
 
-        public override void OnEntry()
+        protected override void OnEntry()
         {
             currentTaskIndex = 0;
 
@@ -61,7 +61,7 @@ namespace NPC_Systems.TaskSystem
             }
         }
 
-        public override TaskStatus OnUpdate()
+        protected override TaskStatus OnUpdate()
         {
             if (tasks.Count <= 0)
             {
