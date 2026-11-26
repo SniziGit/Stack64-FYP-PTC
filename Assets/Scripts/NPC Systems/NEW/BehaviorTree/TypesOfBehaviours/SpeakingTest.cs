@@ -9,7 +9,7 @@ namespace NPC_Systems.ExternalBehaviorTrees
 	[CreateAssetMenu(menuName = "Game/AI/BehaviorTrees/Test/Speaking Test")]
 	public class SpeakingTest : ExternalBehaviorTree
 	{
-		public override Task CreateBehaviorTree()
+		public override Task CreateBehaviorTree(BehaviorTree behaviorTree)
 		{
 			Sequence sequence = new Sequence();
 			sequence.AddTask(new Wait(3f));

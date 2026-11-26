@@ -9,6 +9,15 @@ namespace NPC_Systems
     {
 		public SharedVector3 Destination;
 
+		public GoTo()
+		{
+		}
+
+		public GoTo(SharedVector3 destination)
+		{
+			Destination = destination;
+		}
+
 		protected override void OnEntry()
 		{
 			npc.CanMove = true;

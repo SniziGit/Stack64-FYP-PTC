@@ -8,7 +8,7 @@ namespace NPC_Systems.ExternalBehaviorTrees
 	[CreateAssetMenu(menuName = "Game/AI/BehaviorTrees/Test/Strafe Test")]
 	public class StrafeTest : ExternalBehaviorTree
 	{
-		public override Task CreateBehaviorTree()
+		public override Task CreateBehaviorTree(BehaviorTree behaviorTree)
 		{
 			Parallel parallel = new Parallel();
 

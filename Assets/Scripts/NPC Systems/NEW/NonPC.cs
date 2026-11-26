@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using NPC_Systems.TaskSystem;
 using Unity.Cinemachine;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -20,6 +21,9 @@ namespace NPC_Systems
 
         //[HideInInspector] public NavMeshAgent Agent;
         [HideInInspector] public SpriteAnimator SpriteAnimator;
+        public NonPCSensor Sensor;
+
+        public Vector2Int GridPosition;
 
         public bool InScene = true;
         public bool Wander = false; //NonPCGroupMember will control
@@ -30,6 +34,8 @@ namespace NPC_Systems
         public Vector3 Direction { get; private set; } = Vector3.forward;
 
         public Vector3 Position => transform.position;
+
+        public virtual bool Alive => true;
 
         [Header("Detection")]
         [Tooltip("NPCs with a different faction are considered hostile.")]
@@ -50,6 +56,19 @@ namespace NPC_Systems
         {
             return other != null && other.Faction != Faction;
         }
+
+
+        #region Noise
+
+        public void MakeNoise(NoiseInfo noiseInfo)
+        {
+            noiseInfo.Owner = this;
+
+            NoiseSystem.Instance?.MakeNoise(noiseInfo);
+        }
+
+
+        #endregion
 
         #region Locomotion Delegates
 
@@ -81,22 +100,48 @@ namespace NPC_Systems
 
         public bool IsGroupLeader()
         {
-            return Group.IsLeader(this);
+            return Group != null && Group.IsLeader(this);
         }
 
         public bool IsGroupFollower()
         {
-            return IsGroupLeader() == false;
+            return HasGroup() && IsGroupLeader() == false;
         }
 
         public bool GroupHasStragglers()
         {
-            return Group.HasStragglers();
+            return Group != null && Group.HasStragglers();
         }
 
         #endregion
 
         #region Untiy Callbacks
+
+        private void OnEnable()
+        {
+            try
+            {
+                NonPCManager.Instance?.AddNonPC(this);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"Error while trying to add NPC to NonPCManager: {e.Message}");
+            }
+        }
+
+
+        private void OnDisable()
+        {
+            try
+            {
+                NonPCManager.Instance?.RemoveNonPC(this);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"Error while trying to remove NPC from NonPCManager: {e.Message}");
+            }
+        }
+
 
         private void Awake()
         {

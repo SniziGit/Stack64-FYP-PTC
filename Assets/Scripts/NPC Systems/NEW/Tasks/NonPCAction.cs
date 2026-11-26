@@ -10,7 +10,12 @@ namespace NPC_Systems.TaskSystem
         protected override void OnAwake()
         {
             npc = Owner.GetComponentInParent<NonPC>();
-            sensor = Owner.GetComponentInParent<NonPCSensor>();
+            sensor = npc != null ? npc.Sensor : null;
+
+            if (sensor == null)
+            {
+                sensor = Owner.GetComponentInParent<NonPCSensor>();
+            }
         }
     }
 

@@ -21,6 +21,8 @@ namespace NPC_Systems
 
 		public bool Hostile = false;
 
+		public bool Alive = true;
+
 
 		public object Clone()
 		{
@@ -31,7 +33,8 @@ namespace NPC_Systems
 				Distance = this.Distance,
 				LastKnownPosition = this.LastKnownPosition,
 				LastSeenTime = this.LastSeenTime,
-				Hostile = this.Hostile
+				Hostile = this.Hostile,
+				Alive = this.Alive
 			};
 
 			return clone;

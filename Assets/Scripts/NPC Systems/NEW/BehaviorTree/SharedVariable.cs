@@ -94,4 +94,20 @@ namespace NPC_Systems.TaskSystem
             return new SharedColor { Value = value };
         }
     }
+
+    public class SharedNonPC : SharedVariable<NonPC>
+    {
+        public static implicit operator SharedNonPC(NonPC value)
+        {
+            return new SharedNonPC { Value = value };
+        }
+    }
+
+    public class SharedDetectionEntry : SharedVariable<DetectionEntry>
+    {
+        public static implicit operator SharedDetectionEntry(DetectionEntry value)
+        {
+            return new SharedDetectionEntry { Value = value };
+        }
+    }
 }

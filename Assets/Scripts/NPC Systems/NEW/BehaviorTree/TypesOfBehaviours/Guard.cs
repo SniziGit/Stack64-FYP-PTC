@@ -13,14 +13,143 @@ namespace NPC_Systems.ExternalBehaviorTrees
 		bool wanderEnabled = true;
 
 
-		public override Task CreateBehaviorTree()
+		public override Task CreateBehaviorTree(BehaviorTree behaviorTree)
 		{
-			UtilitySelector utilitySelector = new UtilitySelector();
+			UtilitySelector mainFSM = new UtilitySelector
+			{
+				Name = "Main FSM"
+			};
 
-			utilitySelector.AddTask(Wander());
-			utilitySelector.AddTask(new FollowGroup());
+			mainFSM.AddTask(CreateInvestigateCombatNoiseBranch());
+			mainFSM.AddTask(CreateInvestigateNoiseBranch());
+			mainFSM.AddTask(CreateIdleBranch());
 
-			return utilitySelector;
+			return mainFSM;
+		}
+
+
+		Task CreateInvestigateNoiseBranch()
+		{
+			Sequence sequence = new Sequence
+			{
+				Name = "Investigate Noise",
+				InterruptSelf = true,
+
+				UtilityOverride = (task) =>
+				{
+					NonPC npc = task.Owner.GetComponentInParent<NonPC>();
+
+					if (npc != null && npc.Sensor != null && npc.Sensor.NoiseHeard)
+					{
+						return 5f;
+					}
+
+					return 0f;
+				}
+			};
+
+			sequence.SetInterruptConditions(new HeardNewNoise());
+
+
+			SharedVector3 NoisePosition = new SharedVector3();
+
+			sequence.AddTask(new Say("?"));
+			sequence.AddTask(new GetNoisePosition(NoisePosition));
+			sequence.AddTask(new GoTo { Destination = NoisePosition });
+			sequence.AddTask(BehaviorFactory.LookAround());
+			sequence.AddTask(new ForgetNoise());
+
+			return sequence;
+		}
+
+
+		Task CreateInvestigateCombatNoiseBranch()
+		{
+			Sequence sequence = new Sequence
+			{
+				Name = "Investigate Combat Noise",
+				InterruptSelf = true,
+
+				UtilityOverride = (task) =>
+				{
+					NonPC npc = task.Owner.GetComponentInParent<NonPC>();
+
+					if (npc != null && npc.Sensor != null && npc.Sensor.NoiseHeard && npc.Sensor.IsCombatNoise)
+					{
+						return 7f;
+					}
+
+					return 0f;
+				}
+			};
+
+			sequence.SetInterruptConditions(new HeardNewNoise { OnlyCombatNoise = true });
+
+
+			SharedVector3 NoisePosition = new SharedVector3();
+
+			sequence.AddTask(new Say("?"));
+			sequence.AddTask(new GetNoisePosition(NoisePosition));
+			sequence.AddTask(new GoTo { Destination = NoisePosition });
+			sequence.AddTask(BehaviorFactory.LookAround());
+			sequence.AddTask(new ForgetNoise());
+
+			return sequence;
+		}
+
+
+		Task CreateIdleBranch()
+		{
+			Selector selector = new Selector
+			{
+				Name = "Idle Branch",
+				DefaultUtility = 1f
+			};
+
+			selector.AddTask(new FollowGroup());
+			selector.AddTask(Branch_LeaderWander());
+			selector.AddTask(Wander());
+			selector.AddTask(new Idle());
+
+			return selector;
+		}
+
+
+		Task Branch_LeaderWander()
+		{
+			UtilitySelector us = new UtilitySelector
+			{
+				Name = "Leader Wander"
+			};
+
+			us.AddCondition(new HasGroup());
+
+			us.SetFoldoutVisible(false);
+
+			Task wander = BehaviorFactory.Wander(wanderParameters);
+			wander.DefaultUtility = 1f;
+			us.AddTask(wander);
+
+			Sequence waitForStragglers = new Sequence
+			{
+				UtilityOverride = (task) =>
+				{
+					NonPC npc = task.Owner.GetComponentInParent<NonPC>();
+
+					if (npc != null && npc.HasGroup() && npc.IsGroupLeader() && npc.GroupHasStragglers())
+					{
+						return 5f;
+					}
+
+					return 0f;
+				}
+			};
+
+			waitForStragglers.AddTask(new Idle());
+
+			us.AddTask(waitForStragglers);
+
+			return us;
 		}
 
 
@@ -31,32 +160,7 @@ namespace NPC_Systems.ExternalBehaviorTrees
 				return new Idle { DefaultUtility = 0.5f };
 			}
 
-			Task wander = CreateWanderBranch();
-			wander.DefaultUtility = 0.5f;
-
-			return wander;
-		}
-
-
-		Task CreateWanderBranch()
-		{
-			Sequence sequence = new Sequence();
-
-			SharedVector3 wanderDestination = new();
-
-			ParallelSelector parallelSelector = new();
-
-			Sequence moveSequence = new Sequence() { Name = "Move" };
-			moveSequence.AddTask(new PickRandomDestination { Destination = wanderDestination });
-			moveSequence.AddTask(new GoTo { Destination = wanderDestination });
-
-			parallelSelector.AddTask(new Repeater(moveSequence));
-			parallelSelector.AddTask(new Wait(wanderParameters.MaxWanderTime, wanderParameters.MaxWanderTimeRandom));
-
-			sequence.AddTask(new Wait(wanderParameters.MaxWanderTime, wanderParameters.MaxWanderTimeRandom));
-			sequence.AddTask(parallelSelector);
-
-			return new Repeater(sequence);
+			return BehaviorFactory.Wander(wanderParameters);
 		}
 	}
 }

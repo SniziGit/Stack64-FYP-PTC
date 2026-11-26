@@ -15,6 +15,17 @@ namespace NPC_Systems
 		public SharedVector3 Destination = new SharedVector3();
 
 
+		public PickRandomDestination()
+		{
+		}
+
+		public PickRandomDestination(SharedFloat radius, SharedVector3 destination)
+		{
+			Radius = radius;
+			Destination = destination;
+		}
+
+
 		protected override TaskStatus OnUpdate()
 		{
 			for (int i = 0; i < 1000; i++)

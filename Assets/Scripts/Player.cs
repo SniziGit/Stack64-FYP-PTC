@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using NPC_Systems;
 using TypewriterDialoguePackage.VisualEditor;
 
 /// <summary>
@@ -84,8 +85,28 @@ public class Player : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Broadcasts a noise that NPC sensors can hear.
+    /// </summary>
+    public void MakeNoise(NoiseInfo noiseInfo)
+    {
+        NoiseSystem.Instance?.MakeNoise(noiseInfo);
+    }
+
     private void Update()
     {
+        // V key whistle — emits a common noise NPCs can investigate
+        if (UnityEngine.InputSystem.Keyboard.current != null &&
+            UnityEngine.InputSystem.Keyboard.current.vKey.wasPressedThisFrame)
+        {
+            MakeNoise(new NoiseInfo
+            {
+                Position = transform.position,
+                Radius = 10f,
+                Type = NoiseType.Common
+            });
+        }
+
         // Movement is blocked by dialogue, permissions (canMove), minigame
         // control (externalControl), or an unavailable agent.
         // NOTE: do NOT call DisableMovement()/EnableMovement() here — those

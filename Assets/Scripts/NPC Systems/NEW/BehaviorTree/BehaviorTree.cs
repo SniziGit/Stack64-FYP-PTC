@@ -83,8 +83,7 @@ namespace NPC_Systems.TaskSystem
                 return;
             }
 
-            Root = externalBehaviorTree.CreateBehaviorTree();
-            externalBehaviorTree.CreateData(Data);
+            Root = externalBehaviorTree.CreateBehaviorTree(this);
 
             if (Root != null)
             {
@@ -105,6 +104,7 @@ namespace NPC_Systems.TaskSystem
 
             //setting the owner for each task of the tree
             Root.SetOwner(gameObject);
+            Root.SetBehaviorTree(this);
 
             //calling OnAwake on each task on the tree
             Task.Awaken(Root);

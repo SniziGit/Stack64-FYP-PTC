@@ -1,23 +1,39 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace NPC_Systems.TaskSystem
 {
 
-	public class NonPCSensor : NonPCComponent
+	public class NonPCSensor : NonPCComponent, INoiseListener
 	{
 		[SerializeField]
 		float range = 10.0f;
 
+		public float Range => range;
+
 		[SerializeField, Range(-1f, 1f)]
 		float fov = 0.5f;
 
+		[Header("Vision")]
+		[Tooltip("Optional child transform that defines the view direction. Drag a pivot child here to aim the FOV independently of the NPC. Leave empty to use this object's transform.")]
 		[SerializeField]
-		float scanRate = 0.25f;
+		Transform gazeTransform;
+
+		[Tooltip("How fast the gaze rotates toward heard noises (degrees per second).")]
+		[SerializeField]
+		float gazeTurnSpeed = 180f;
+
+		Vector3 GazeForward => gazeTransform != null ? -gazeTransform.forward : -transform.forward;
+
+		Vector3 GazePosition => gazeTransform != null ? gazeTransform.position : transform.position;
 
 		[SerializeField]
-		LayerMask ScanMask = Physics.DefaultRaycastLayers;
+		float EntryExpirationTime = 30f;
+
+		[SerializeField, Tooltip("This mask should contain character and obstacle layers.")]
+		LayerMask RaycastMask = Physics.DefaultRaycastLayers;
 
 		/// <summary>
 		/// Contains all detected NPCs, including hostile targets
@@ -31,6 +47,122 @@ namespace NPC_Systems.TaskSystem
 		public int VisibleHostilesCount => DetectionList.VisibleHostilesCount;
 
 		public int OutOfSightHostileCount => DetectionList.OutOfSightHostilesCount;
+
+		public int HostilesCount => DetectionList.HostilesCount;
+
+		#endregion
+
+
+		#region Hearing
+
+
+		public bool NoiseHeard { get; private set; } = false;
+
+		public bool IsCombatNoise => NoiseSystem.IsCombatNoise(NoiseType);
+		
+		public Vector3 NoisePosition { get; private set; }
+
+		public NoiseType NoiseType { get; private set; } = NoiseType.Common;
+
+		public float NoiseTime { get; private set; } = 0f;
+
+		public float TimeSinceHeardNoise => Time.time - NoiseTime;
+
+		[Header("Hearing")]
+
+		[SerializeField, Multiline]
+		string hearingDebug = "";
+
+		[SerializeField]
+		Color noiseGizmosColor = Color.magenta;
+
+
+		public void OnNoiseHeard(NoiseInfo noise)
+		{
+			// ignoring our own noises
+			if (noise.Owner == npc)
+			{
+				return;
+			}
+
+			// ignoring noises coming from visible NPCs
+			if (noise.Owner != null && IsVisible(noise.Owner))
+			{
+				return;
+			}
+
+			// ignore common noises if a combat noise has been heard recently
+			if (TimeSinceHeardNoise <= 5f && IsCombatNoise && !NoiseSystem.IsCombatNoise(noise.Type))
+			{
+				return;
+			}
+
+
+			NoiseHeard = true;
+			NoiseTime = Time.time;
+			NoiseType = noise.Type;
+
+			if (NavMesh.SamplePosition(noise.Position, out NavMeshHit hit, 4f, NavMesh.AllAreas))
+			{
+				NoisePosition = hit.position;
+			}
+			else
+			{
+				NoisePosition = noise.Position;
+			}
+		}
+
+
+		public void ForgetNoise()
+		{
+			NoiseHeard = false;
+		}
+
+
+		void UpdateHearing()
+		{
+			if (NoiseHeard == false)
+			{
+				hearingDebug = "NONE";
+				return;
+			}
+
+
+			hearingDebug = $"Heard Noise {Mathf.RoundToInt(TimeSinceHeardNoise)} s ago.\n\r";
+			hearingDebug += $"  Type = {NoiseType}";
+
+			// Rotate gaze toward the noise position
+			if (gazeTransform != null)
+			{
+				Vector3 toNoise = NoisePosition - gazeTransform.position;
+				toNoise.y = 0f; // keep it flat on the ground plane
+				if (toNoise != Vector3.zero)
+				{
+					Quaternion targetRotation = Quaternion.LookRotation(toNoise);
+					gazeTransform.rotation = Quaternion.RotateTowards(gazeTransform.rotation, targetRotation, gazeTurnSpeed * Time.deltaTime);
+				}
+			}
+
+			if (TimeSinceHeardNoise >= EntryExpirationTime)
+			{
+				ForgetNoise();
+			}
+
+
+		}
+
+
+		void DrawNoiseGizmos()
+		{
+			if (NoiseHeard == false)
+			{
+				return;
+			}
+
+			Gizmos.color = noiseGizmosColor;
+			Gizmos.DrawSphere(NoisePosition, 0.2f);
+		}
+
 
 		#endregion
 
@@ -58,6 +190,7 @@ namespace NPC_Systems.TaskSystem
 
 
 			DrawFOVArc();
+			DrawNoiseGizmos();
 
 			// drawing a line to each detected npc
 			foreach (var entry in DetectionList.List)
@@ -98,14 +231,17 @@ namespace NPC_Systems.TaskSystem
 
 			int segments = 24;
 			float angleStep = (angleRight - angleLeft) / segments;
-			Vector3 previousPoint = transform.position + (Quaternion.Euler(0, angleLeft, 0) * transform.forward) * range + verticalOffset;
+			Vector3 gazeForward = GazeForward;
+			Vector3 gazePosition = GazePosition;
 
-			Gizmos.DrawLine(transform.position + verticalOffset, previousPoint);
+			Vector3 previousPoint = gazePosition + (Quaternion.Euler(0, angleLeft, 0) * gazeForward) * range + verticalOffset;
+
+			Gizmos.DrawLine(gazePosition + verticalOffset, previousPoint);
 
 			for (int i = 1; i <= segments; i++)
 			{
 				float currentAngle = angleLeft + angleStep * i;
-				Vector3 currentPoint = transform.position + (Quaternion.Euler(0, currentAngle, 0) * transform.forward) * range;
+				Vector3 currentPoint = gazePosition + (Quaternion.Euler(0, currentAngle, 0) * gazeForward) * range;
 
 				currentPoint += verticalOffset;
 
@@ -113,11 +249,22 @@ namespace NPC_Systems.TaskSystem
 				previousPoint = currentPoint;
 			}
 
-			Gizmos.DrawLine(transform.position + verticalOffset, previousPoint);
+			Gizmos.DrawLine(gazePosition + verticalOffset, previousPoint);
 		}
 
 
 		#endregion
+
+
+		public override void SetNonPC(NonPC npc)
+		{
+			base.SetNonPC(npc);
+
+			if (npc != null)
+			{
+				npc.Sensor = this;
+			}
+		}
 
 
 		private void OnDisable()
@@ -125,40 +272,34 @@ namespace NPC_Systems.TaskSystem
 			DetectionList.Clear();
 		}
 
-
-		IEnumerator Start()
+		void Start()
 		{
 			DetectionList.Clear();
-
-			yield return new WaitForSeconds(Random.Range(0f, scanRate));
-
-			WaitForSeconds scanTime = new WaitForSeconds(scanRate);
-
-
-			while (true)
-			{
-				if (enabled == false)
-				{
-					yield return scanTime;
-				}
-
-				Scan();
-				UpdateDetectedEntries();
-
-				DetectionList.Sort();
-
-				yield return scanTime;
-			}
 		}
 
 
-		private void Update()
+		public void SensorScan()
+		{
+			if (enabled == false)
+			{
+				return;
+			}
+
+			UpdateDetectedEntries();
+			UpdateHearing();
+
+			DetectionList.Sort();
+		}
+
+
+		public void SensorUpdate()
 		{
 			// Updating entry values that don't require a raycast or heavier operations every frame.
 			foreach (var entry in DetectionList.List)
 			{
 				if (entry.Visible)
 				{
+					entry.Alive = entry.NPC.Alive;
 					entry.Hostile = IsHostile(entry.NPC);
 
 					entry.LastKnownPosition = entry.NPC.Position;
@@ -171,15 +312,11 @@ namespace NPC_Systems.TaskSystem
 		#endregion
 
 
-		void Scan()
+		internal void UpdateNPCsInRange(HashSet<NonPC> list)
 		{
-			Collider[] colliders = Physics.OverlapSphere(npc.SensorPosition, range, ScanMask, QueryTriggerInteraction.Ignore);
-
-			foreach (Collider collider in colliders)
+			foreach (NonPC otherNPC in list)
 			{
-				NonPC otherNPC = collider.GetComponentInParent<NonPC>();
-
-				bool valid = otherNPC != null && otherNPC != npc;
+				bool valid = otherNPC != null && otherNPC != npc && otherNPC.Alive;
 
 				if (valid && !DetectionList.Contains(otherNPC) && IsWithinFOV(otherNPC) && CanRaycast(otherNPC))
 				{
@@ -190,6 +327,7 @@ namespace NPC_Systems.TaskSystem
 						LastKnownPosition = otherNPC.Position,
 						LastSeenTime = Time.time,
 						Distance = Vector3.Distance(npc.Position, otherNPC.Position),
+						Alive = true,
 						Hostile = IsHostile(otherNPC)
 					};
 
@@ -198,6 +336,45 @@ namespace NPC_Systems.TaskSystem
 
 			}
 		}
+
+
+		//void Scan()
+		//{
+		//	//Collider[] colliders = Physics.OverlapSphere(npc.SensorPosition, range, ScanMask, QueryTriggerInteraction.Ignore);
+
+		//	int size = Physics.OverlapSphereNonAlloc(npc.SensorPosition, range, collidersBuffer, ScanMask, QueryTriggerInteraction.Ignore);
+
+		//	if (size >= collidersBufferSize)
+		//	{
+		//		Debug.Log($"Colliders buffer size = {size}  has been reached! on NPC: '{npc.name}'");
+		//	}
+
+		//	for (int i = 0; i < size; i++)
+		//	{
+		//		Collider collider = collidersBuffer[i];
+
+		//		NonPC otherNPC = collider.GetComponentInParent<NonPC>();
+
+		//		bool valid = otherNPC != null && otherNPC != npc && otherNPC.Alive;
+
+		//		if (valid && !DetectionList.Contains(otherNPC) && IsWithinFOV(otherNPC) && CanRaycast(otherNPC))
+		//		{
+		//			DetectionEntry entry = new DetectionEntry
+		//			{
+		//				NPC = otherNPC,
+		//				Visible = true,
+		//				LastKnownPosition = otherNPC.Position,
+		//				LastSeenTime = Time.time,
+		//				Distance = Vector3.Distance(npc.Position, otherNPC.Position),
+		//				Alive = true,
+		//				Hostile = IsHostile(otherNPC)
+		//			};
+
+		//			DetectionList.Add(entry);
+		//		}
+
+		//	}
+		//}
 
 
 		public bool IsVisible(NonPC target)
@@ -217,7 +394,7 @@ namespace NPC_Systems.TaskSystem
 			Vector3 toTarget = target.Position - npc.Position;
 			toTarget.Normalize();
 
-			return Vector3.Dot(npc.transform.forward, toTarget) > fov;
+			return Vector3.Dot(GazeForward, toTarget) > fov;
 		}
 
 
@@ -225,7 +402,7 @@ namespace NPC_Systems.TaskSystem
 		{
 			Ray ray = new Ray(npc.SensorPosition, target.SensorPosition - npc.SensorPosition);
 
-			RaycastHit[] hits = Physics.RaycastAll(ray, range, ScanMask, QueryTriggerInteraction.Ignore);
+			RaycastHit[] hits = Physics.RaycastAll(ray, range, RaycastMask, QueryTriggerInteraction.Ignore);
 
 			System.Array.Sort(hits, (hit1, hit2) => hit1.distance.CompareTo(hit2.distance));
 
@@ -260,7 +437,7 @@ namespace NPC_Systems.TaskSystem
 
 		void UpdateDetectedEntries()
 		{
-			DetectionList.RemoveOldEntries(120.0f);
+			DetectionList.RemoveOldEntries(EntryExpirationTime);
 
 
 			for (int i = DetectionList.Count - 1; i >= 0; i--)

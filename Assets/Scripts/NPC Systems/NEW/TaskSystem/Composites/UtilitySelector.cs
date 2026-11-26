@@ -10,6 +10,14 @@ namespace NPC_Systems.TaskSystem
 
         public Task CurrentTask => currentTask;
 
+        public UtilitySelector()
+        {
+        }
+
+        public UtilitySelector(params Task[] tasks) : base(tasks)
+        {
+        }
+
         protected override void OnEntry()
         {
             currentTask = null;
@@ -33,6 +41,11 @@ namespace NPC_Systems.TaskSystem
 
         public override float GetUtility()
         {
+            if (UtilityOverride != null)
+            {
+                return UtilityOverride(this);
+            }
+
             if (currentTask != null)
             {
                 return currentTask.GetUtility();
@@ -49,7 +62,7 @@ namespace NPC_Systems.TaskSystem
             {
                 TaskStatus status = Task.Update(currentTask);
 
-                if (Status == TaskStatus.Success)
+                if (status == TaskStatus.Success)
                 {
                     Task.Stop(currentTask);
                     return TaskStatus.Success;

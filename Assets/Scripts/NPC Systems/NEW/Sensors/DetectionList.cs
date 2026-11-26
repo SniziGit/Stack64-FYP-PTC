@@ -62,6 +62,28 @@ namespace NPC_Systems
 
 
 		/// <summary>
+		/// Returns the number of all NPCs that are considered hostile.
+		/// </summary>
+		public int HostilesCount
+		{
+			get
+			{
+				int count = 0;
+
+				foreach (var entry in list)
+				{
+					if (entry.Hostile)
+					{
+						count++;
+					}
+				}
+
+				return count;
+			}
+		}
+
+
+		/// <summary>
 		/// Returns the number of all visible NPCs including hostiles and non-hostiles.
 		/// </summary>
 		public int VisibleNonPCsCount

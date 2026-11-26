@@ -35,7 +35,11 @@ namespace NPC_Systems.TaskSystem
         /// <summary>
         /// The game object on which the behavior tree component is.
         /// </summary>
-        protected GameObject Owner { get; set; }
+        public GameObject Owner { get; protected set; }
+
+        public BehaviorTree BehaviorTree { get; protected set; }
+
+        public BehaviorTreeData Data => BehaviorTree.Data;
 
         /// <summary>
         /// Composites and decorators should override this method to set owner of children.
@@ -45,6 +49,10 @@ namespace NPC_Systems.TaskSystem
             Owner = owner;
         }
 
+        public virtual void SetBehaviorTree(BehaviorTree behaviorTree)
+        {
+            this.BehaviorTree = behaviorTree;
+        }
 
         /// <summary>
         /// You can set the default utility of any task without having to override it by setting this value.
@@ -55,10 +63,34 @@ namespace NPC_Systems.TaskSystem
         /// They can add it to another value, return their own, or do anything they want with it.
         public float DefaultUtility = 0f;
 
+        public System.Func<Task, float> UtilityOverride = null;
+
 
         #region Status
 
-        public TaskStatus Status { get; set; } = TaskStatus.Inactive;
+        private TaskStatus status = TaskStatus.Inactive;
+
+        public TaskStatus Status
+        {
+            get
+            {
+                return status;
+            }
+
+            set
+            {
+                if (status != value)
+                {
+                    if (value == TaskStatus.Success || value == TaskStatus.Failure)
+                    {
+                        ViewParameters.FinishedTime = Time.time;
+                        ViewParameters.FinishedStatus = value;
+                    }
+                }
+
+                status = value;
+            }
+        }
 
         public bool Active => Status != TaskStatus.Inactive;
 
@@ -94,9 +126,26 @@ namespace NPC_Systems.TaskSystem
         }
 
 
-        //internal bool ViewerShowFoldout = true;
         [HideInInspector]
         internal TaskViewParameters ViewParameters = new TaskViewParameters();
+
+
+        public bool FoldoutVisible
+        {
+            get { return ViewParameters.ShowFoldout; }
+
+            set
+            {
+                ViewParameters.ShowFoldout = value;
+            }
+        }
+
+
+        public void SetFoldoutVisible(bool visible)
+        {
+            ViewParameters.ShowFoldout = visible;
+        }
+
 
         #endregion
 
@@ -140,6 +189,12 @@ namespace NPC_Systems.TaskSystem
                 return;
             }
 
+            // skipping conditions, conditions can't be started or stopped
+            if (task is Condition)
+            {
+                return;
+            }
+
             task.Status = TaskStatus.Running;
             task.OnEntry();
         }
@@ -163,6 +218,12 @@ namespace NPC_Systems.TaskSystem
                 return;
             }
 
+            // skipping conditions, conditions can't be started or stopped
+            if (task is Condition)
+            {
+                return;
+            }
+
 
             task.Status = TaskStatus.Inactive;
             task.OnExit();
@@ -181,6 +242,7 @@ namespace NPC_Systems.TaskSystem
             }
         }
 
+
         public static TaskStatus Update(Task task)
         {
             if (task == null)
@@ -188,6 +250,12 @@ namespace NPC_Systems.TaskSystem
                 Debug.LogError("Trying to update a null task.");
                 return TaskStatus.Failure;
             }
+
+            if (task is Condition)
+            {
+                return UpdateCondition((Condition)task);
+            }
+
 
             // we do nothing if task has already finished
             // the parent should take care of stopping the task at this point.
@@ -202,21 +270,58 @@ namespace NPC_Systems.TaskSystem
                 return TaskStatus.Inactive;
             }
 
-            TaskStatus status = task.OnUpdate();
 
-            task.Status = status;
-
-
-            // Updating the finished time and status
-            if (task.Status == TaskStatus.Success || task.Status == TaskStatus.Failure)
+            if (task is Composite)
             {
-                task.ViewParameters.FinishedTime = Time.time;
-                task.ViewParameters.FinishedStatus = task.Status;
+                return UpdateComposite((Composite)task);
             }
 
+            TaskStatus status = task.OnUpdate();
+            task.Status = status;
 
             return status;
         }
+
+
+        private static TaskStatus UpdateCondition(Condition condition)
+        {
+            condition.Status = condition.OnUpdate();
+
+            if (condition.Status != TaskStatus.Success && condition.Status != TaskStatus.Failure)
+            {
+                Debug.LogError($"Condition '{condition.FullName}' can only return success or failure, but it's returning {condition.Status}.");
+            }
+
+            // Inverting the status of the condition if its Invert property is true
+            if (condition.Invert)
+            {
+                condition.Status = (condition.Status == TaskStatus.Success) ? TaskStatus.Failure : TaskStatus.Success;
+            }
+
+            return condition.Status;
+        }
+
+
+        private static TaskStatus UpdateComposite(Composite task)
+        {
+            if (task.EvaluateConditions() == false)
+            {
+                Stop(task);
+                task.Status = TaskStatus.Failure;
+                return TaskStatus.Failure;
+            }
+
+            if (task.InterruptSelf && task.EvaluateInterruptConditions() == true)
+            {
+                Restart(task);
+                return TaskStatus.Running;
+            }
+
+            TaskStatus status = task.OnUpdate();
+
+            return status;
+        }
+
 
         #endregion
 
@@ -243,7 +348,7 @@ namespace NPC_Systems.TaskSystem
 
 
         /// <summary>
-        /// Called before the task begins running.
+        /// Called before the task begins running. Never called for conditions.
         /// </summary>
         // If you have to start this task manually, use Task.Start.
         protected virtual void OnEntry()
@@ -252,7 +357,7 @@ namespace NPC_Systems.TaskSystem
 
 
         /// <summary>
-        /// Called after the task ends on success or failure.
+        /// Called after the task ends on success or failure. Never called for conditions.
         /// </summary>
         // If you have to stop this task manually, use Task.Stop.
         protected virtual void OnExit()
@@ -268,8 +373,14 @@ namespace NPC_Systems.TaskSystem
 
         public virtual float GetUtility()
         {
+            if (UtilityOverride != null)
+            {
+                return UtilityOverride(this);
+            }
+
             return DefaultUtility;
         }
+
 
         #endregion
 
