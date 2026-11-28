@@ -45,6 +45,9 @@ public class MovementAssignment
     [Tooltip("Should this NPC use NavMesh for movement?")]
     public bool useNavMesh = true;
 
+    [Tooltip("Override Y axis (if false, keeps current Y)")]
+    public bool overrideY = false;
+
     [Tooltip("Distance threshold to consider movement complete")]
     public float arrivalDistance = 0.25f;
 }
@@ -92,6 +95,8 @@ public class LevelDirector : MonoBehaviour
     [SerializeField] private int activeSceneIndex = 0;
     [SerializeField] private bool playFirstSceneOnStart = false;
 
+    private bool isSceneExecuting = false;
+
     [Header("Global References")]
     [SerializeField] private DialogueGraphRunner dialogueGraphRunner;
     [SerializeField] private GameObject Player;
@@ -123,6 +128,12 @@ public class LevelDirector : MonoBehaviour
     /// </summary>
     public void ExecuteScene(int sceneIndex)
     {
+        if (isSceneExecuting)
+        {
+            Debug.LogWarning($"[LevelDirector] Scene already executing, ignoring request to execute scene {sceneIndex}");
+            return;
+        }
+
         if (sceneDataList == null || sceneDataList.Count == 0)
         {
             Debug.LogError("Scene data list is empty or null!");
@@ -174,6 +185,12 @@ public class LevelDirector : MonoBehaviour
     /// </summary>
     public void ExecuteActiveScene()
     {
+        if (isSceneExecuting)
+        {
+            Debug.LogWarning($"[LevelDirector] Scene already executing, ignoring ExecuteActiveScene");
+            return;
+        }
+
         if (activeSceneIndex < 0 || activeSceneIndex >= sceneDataList.Count)
         {
             Debug.LogError($"No valid active scene (index: {activeSceneIndex}).");
@@ -188,6 +205,12 @@ public class LevelDirector : MonoBehaviour
     /// </summary>
     public void ExecuteNextScene()
     {
+        if (isSceneExecuting)
+        {
+            Debug.LogWarning($"[LevelDirector] Scene already executing, ignoring ExecuteNextScene");
+            return;
+        }
+
         int nextIndex = activeSceneIndex + 1;
 
         if (nextIndex >= sceneDataList.Count)
@@ -242,13 +265,68 @@ public class LevelDirector : MonoBehaviour
 
     private IEnumerator ExecuteSceneCoroutine(SceneData sceneData)
     {
+        isSceneExecuting = true;
+
         if (sceneData == null)
         {
             Debug.LogError("Scene data is null!");
+            isSceneExecuting = false;
             yield break;
         }
 
         Debug.Log($"[LevelDirector] Executing scene: {sceneData.sceneName} (Index: {activeSceneIndex})");
+
+        // Execute scene events FIRST (immediately when scene starts)
+        List<Coroutine> eventCoroutines = new List<Coroutine>();
+        if (sceneData.sceneEvents != null && sceneData.sceneEvents.Length > 0)
+        {
+            Debug.Log($"[LevelDirector] Executing {sceneData.sceneEvents.Length} scene events at scene start");
+
+            for (int i = 0; i < sceneData.sceneEvents.Length; i++)
+            {
+                var sceneEvent = sceneData.sceneEvents[i];
+
+                if (sceneEvent == null)
+                {
+                    Debug.LogWarning($"[LevelDirector] Scene event at index {i} is null, skipping");
+                    continue;
+                }
+
+                if (sceneEvent.waitForPrevious)
+                {
+                    // Wait for all previous coroutines to complete
+                    foreach (var coroutine in eventCoroutines)
+                    {
+                        yield return coroutine;
+                    }
+                    eventCoroutines.Clear();
+
+                    // Execute this event sequentially
+                    Debug.Log($"[LevelDirector] Executing event {i} sequentially");
+                    yield return ExecuteEventCoroutine(sceneEvent);
+                }
+                else
+                {
+                    // Execute this event in parallel
+                    Debug.Log($"[LevelDirector] Executing event {i} in parallel, sceneEvent is null: {sceneEvent == null}");
+                    var coroutine = StartCoroutine(ExecuteEventCoroutine(sceneEvent));
+                    eventCoroutines.Add(coroutine);
+                    Debug.Log($"[LevelDirector] Event {i} coroutine started: {coroutine != null}");
+                }
+            }
+
+            // Wait for any remaining parallel coroutines
+            Debug.Log($"[LevelDirector] Waiting for {eventCoroutines.Count} parallel events to complete");
+            foreach (var coroutine in eventCoroutines)
+            {
+                yield return coroutine;
+            }
+            Debug.Log($"[LevelDirector] All scene events completed");
+        }
+        else
+        {
+            Debug.Log($"[LevelDirector] No scene events to execute");
+        }
 
         // Activate characters marked for scene start
         if (sceneData.seatAssignments != null)
@@ -327,49 +405,6 @@ public class LevelDirector : MonoBehaviour
 
         Debug.Log($"[LevelDirector] All seat and movement assignments completed for scene: {sceneData.sceneName}");
 
-        // Execute scene events
-        List<Coroutine> eventCoroutines = new List<Coroutine>();
-        if (sceneData.sceneEvents != null && sceneData.sceneEvents.Length > 0)
-        {
-            Debug.Log($"[LevelDirector] Executing {sceneData.sceneEvents.Length} scene events");
-
-            for (int i = 0; i < sceneData.sceneEvents.Length; i++)
-            {
-                var sceneEvent = sceneData.sceneEvents[i];
-
-                if (sceneEvent.waitForPrevious)
-                {
-                    // Wait for all previous coroutines to complete
-                    foreach (var coroutine in eventCoroutines)
-                    {
-                        yield return coroutine;
-                    }
-                    eventCoroutines.Clear();
-
-                    // Execute this event sequentially
-                    Debug.Log($"[LevelDirector] Executing event {i} sequentially");
-                    yield return ExecuteEventCoroutine(sceneEvent);
-                }
-                else
-                {
-                    // Execute this event in parallel
-                    Debug.Log($"[LevelDirector] Executing event {i} in parallel");
-                    var coroutine = StartCoroutine(ExecuteEventCoroutine(sceneEvent));
-                    eventCoroutines.Add(coroutine);
-                }
-            }
-
-            // Wait for any remaining parallel coroutines
-            foreach (var coroutine in eventCoroutines)
-            {
-                yield return coroutine;
-            }
-        }
-        else
-        {
-            Debug.Log($"[LevelDirector] No scene events to execute");
-        }
-
         // Handle NPCs exiting seats after interaction
         if (sceneData.seatAssignments != null)
         {
@@ -384,21 +419,31 @@ public class LevelDirector : MonoBehaviour
         }
 
         Debug.Log($"[LevelDirector] Scene '{sceneData.sceneName}' completed.");
+        isSceneExecuting = false;
     }
 
     private IEnumerator ExecuteEventCoroutine(SceneEvent sceneEvent)
     {
         if (sceneEvent == null)
+        {
+            Debug.LogWarning("[LevelDirector] SceneEvent is null in ExecuteEventCoroutine");
             yield break;
+        }
+
+        Debug.Log($"[LevelDirector] Executing UnityEvent with {sceneEvent.onExecute.GetPersistentEventCount()} listeners");
 
         // Invoke the UnityEvent
         sceneEvent.onExecute.Invoke();
+
+        Debug.Log($"[LevelDirector] UnityEvent invoked");
 
         // Small delay to allow the method to execute
         yield return new WaitForSeconds(0.1f);
 
         // Wait for completion time
         yield return new WaitForSeconds(sceneEvent.completionWait);
+
+        Debug.Log($"[LevelDirector] Event coroutine completed");
     }
 
     private IEnumerator SnatchSeatRoutine(SeatAssignment seatAssignment)
@@ -552,7 +597,13 @@ public class LevelDirector : MonoBehaviour
         GameObject npc = movementAssignment.npcCharacter;
         Vector3 targetPos = movementAssignment.targetTransform.position;
 
-        Debug.Log($"[LevelDirector] NPC '{npc.name}' moving to {movementAssignment.targetTransform.name} at {targetPos}");
+        // Preserve Y axis if not overriding
+        if (!movementAssignment.overrideY)
+        {
+            targetPos.y = npc.transform.position.y;
+        }
+
+        Debug.Log($"[LevelDirector] NPC '{npc.name}' moving to {movementAssignment.targetTransform.name} at {targetPos} (Y override: {movementAssignment.overrideY})");
 
         // Use NavMesh if available and enabled
         if (movementAssignment.useNavMesh)
@@ -611,15 +662,24 @@ public class LevelDirector : MonoBehaviour
     private IEnumerator DirectMovementRoutine(GameObject npc, Vector3 targetPos, MovementAssignment movementAssignment)
     {
         float moveSpeed = 3f; // Default speed for direct movement
+        float startTime = Time.time;
+        float timeout = 10f; // Timeout after 10 seconds
 
         while (Vector3.Distance(npc.transform.position, targetPos) > movementAssignment.arrivalDistance)
         {
+            if (Time.time - startTime > timeout)
+            {
+                Debug.LogWarning($"[LevelDirector] Direct movement timeout for NPC '{npc.name}' to {targetPos}");
+                break;
+            }
+
             Vector3 direction = (targetPos - npc.transform.position).normalized;
             npc.transform.position += direction * moveSpeed * Time.deltaTime;
             yield return null;
         }
 
         npc.transform.position = targetPos;
+        Debug.Log($"[LevelDirector] Direct movement completed for NPC '{npc.name}'");
     }
 
     /// <summary>

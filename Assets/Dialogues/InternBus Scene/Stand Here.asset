@@ -22,7 +22,7 @@ MonoBehaviour:
   startNodeGuid: 33b0e4cd-2ecc-4642-a92a-429682597c9b
   variables: []
   functionNames:
-  - swapCamera()
+  - swapCameraStandHere()
   - nextScene()
   buttonInputNames: []
   speakerNames: []
@@ -34,18 +34,18 @@ MonoBehaviour:
       data:
         nodeGuid: 33b0e4cd-2ecc-4642-a92a-429682597c9b
         nodeName: Start
-        nodePosition: {x: 433.3333, y: 266.66666}
+        nodePosition: {x: 433.3333, y: 268}
         connectedNodeGuids:
-        - f6c727cc-b1e1-4985-8e2d-c53d1eb36233
+        - 60b10c3e-ed56-4513-b971-b46f48a8c265
     - rid: 8533685317808422990
       type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
       data:
         nodeGuid: 60b10c3e-ed56-4513-b971-b46f48a8c265
         nodeName: Event
-        nodePosition: {x: 1508, y: 254.66666}
+        nodePosition: {x: 544.6667, y: 268}
         connectedNodeGuids:
-        - dd555b28-6439-4f01-a469-d614149cc63c
-        eventName: swapCamera()
+        - 8e5b05a3-eb3b-4720-9079-af39725d0838
+        eventName: swapCameraStandHere()
         customEvent:
           m_PersistentCalls:
             m_Calls: []
@@ -102,6 +102,6 @@ MonoBehaviour:
       data:
         nodeGuid: d00f6e03-47dd-4b5c-afde-6732eef30338
         nodeName: End
-        nodePosition: {x: 1975.3333, y: 288.66666}
+        nodePosition: {x: 1990.6666, y: 298}
         connectedNodeGuids: []
         endReason: Dialogue Complete

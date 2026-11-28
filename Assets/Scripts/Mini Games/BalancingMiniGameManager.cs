@@ -91,7 +91,7 @@ public class BalancingMiniGameManager : MiniGameBase
             trigger.triggers.Add(pointerUp);
         }
 
-        StartMinigame();
+        //StartMinigame();
     }
 
     protected override void Update()
