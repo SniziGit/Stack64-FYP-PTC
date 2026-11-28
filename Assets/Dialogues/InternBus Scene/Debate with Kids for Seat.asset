@@ -1,0 +1,268 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6cf4a93ff5baab4b88703ab6c09d6ec, type: 3}
+  m_Name: Debate with Kids for Seat
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraph
+  nodes:
+  - rid: 5725386311241040046
+  - rid: 5725386311241040047
+  - rid: 5725386311241040048
+  - rid: 5725386311241040049
+  - rid: 5725386311241040056
+  - rid: 8533685317808422983
+  - rid: 8533685317808422984
+  - rid: 8533685317808423001
+  - rid: 8533685317808423002
+  - rid: 8533685317808423003
+  - rid: 8533685317808423004
+  - rid: 8533685317808423005
+  - rid: 8533685317808423006
+  - rid: 8533685317808423007
+  - rid: 8533685317808423013
+  startNodeGuid: 33b0e4cd-2ecc-4642-a92a-429682597c9b
+  variables: []
+  functionNames:
+  - nextScene()
+  buttonInputNames: []
+  speakerNames:
+  - Bobby
+  - Xin Min
+  - Ah Hok
+  - Timmy
+  references:
+    version: 2
+    RefIds:
+    - rid: 5725386311241040046
+      type: {class: StartNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 33b0e4cd-2ecc-4642-a92a-429682597c9b
+        nodeName: Start
+        nodePosition: {x: 433.3333, y: 266.66666}
+        connectedNodeGuids:
+        - f6c727cc-b1e1-4985-8e2d-c53d1eb36233
+    - rid: 5725386311241040047
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 0f6c5486-ac71-46eb-baf8-a0d1dee52d6a
+        nodeName: Text
+        nodePosition: {x: 1277.3333, y: 245.33334}
+        connectedNodeGuids:
+        - 4a5f5c02-05a8-497a-a236-213e860e2e8b
+        dialogueText: 'Neh neh ni poo poo! Finders keepers!  '
+        speakerName: Bobby
+        speakerSprite: {fileID: 21300000, guid: 5564bc32c5ac44e47b88d63384fa0b3b, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 5725386311241040048
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: f6c727cc-b1e1-4985-8e2d-c53d1eb36233
+        nodeName: Text
+        nodePosition: {x: 630.6667, y: 250}
+        connectedNodeGuids:
+        - 7bfb52ff-ef4d-42be-9c4e-337295f530b8
+        dialogueText: Excuse me we were here first
+        speakerName: Xin Min
+        speakerSprite: {fileID: 21300000, guid: 45a402575c423aa4eaa1535f09075a85, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 5725386311241040049
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 7bfb52ff-ef4d-42be-9c4e-337295f530b8
+        nodeName: Text
+        nodePosition: {x: 978, y: 246}
+        connectedNodeGuids:
+        - 0f6c5486-ac71-46eb-baf8-a0d1dee52d6a
+        dialogueText: Aiya.. its ok ah girl...
+        speakerName: Ah Hok
+        speakerSprite: {fileID: 21300000, guid: 40261fe17876fe047b70cfc547b4652c, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 5725386311241040056
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 528a6f8b-f4bc-47be-b667-b96df249802e
+        nodeName: End
+        nodePosition: {x: 4316.6665, y: 363.33334}
+        connectedNodeGuids: []
+        endReason: Dialogue Complete
+    - rid: 8533685317808422983
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 4a5f5c02-05a8-497a-a236-213e860e2e8b
+        nodeName: Text
+        nodePosition: {x: 1647.3333, y: 244.66666}
+        connectedNodeGuids:
+        - 5d82f12f-fec9-4fac-9356-9f6bb57905f8
+        dialogueText: Yea! Why should we give it to you?! *Sticks his tongue out*
+        speakerName: Timmy
+        speakerSprite: {fileID: 21300000, guid: 121bcbefa1143be478584d165684d841, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 8533685317808422984
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 5d82f12f-fec9-4fac-9356-9f6bb57905f8
+        nodeName: Text
+        nodePosition: {x: 2136, y: 244}
+        connectedNodeGuids:
+        - b6f82a0a-b56f-4056-a6d2-430571737414
+        dialogueText: Oh...
+        speakerName: Xin Min
+        speakerSprite: {fileID: 21300000, guid: 45a402575c423aa4eaa1535f09075a85, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 8533685317808423001
+      type: {class: ChoiceNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: b6f82a0a-b56f-4056-a6d2-430571737414
+        nodeName: Choice
+        nodePosition: {x: 2451.3335, y: 243.33334}
+        connectedNodeGuids: []
+        choices:
+        - choiceText: Reason with them
+          conditionVariable: 
+          conditionValue: 
+          requireCondition: 0
+          connectedNodeGuid: 77587e34-c6a7-4841-96ca-b3164c6c2936
+        - choiceText: Give up
+          conditionVariable: 
+          conditionValue: 
+          requireCondition: 0
+          connectedNodeGuid: 2407137e-f71b-4288-95c3-52ed3b2960ca
+        speakerName: Xin Min
+        displayInWorldSpace: 1
+    - rid: 8533685317808423002
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 77587e34-c6a7-4841-96ca-b3164c6c2936
+        nodeName: Text
+        nodePosition: {x: 2751.3335, y: 114}
+        connectedNodeGuids:
+        - f2799e64-18ce-4526-952f-fa4dbebafd9b
+        dialogueText: This is the priority seat eh, I was going to offer it to uncle
+          over here
+        speakerName: Xin Min
+        speakerSprite: {fileID: 21300000, guid: 45a402575c423aa4eaa1535f09075a85, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 8533685317808423003
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 2407137e-f71b-4288-95c3-52ed3b2960ca
+        nodeName: Text
+        nodePosition: {x: 2751.3335, y: 358}
+        connectedNodeGuids:
+        - a920fcfb-e25d-429b-b1bd-ba78c30e311a
+        dialogueText: '*Sighs*'
+        speakerName: Xin Min
+        speakerSprite: {fileID: 21300000, guid: 45a402575c423aa4eaa1535f09075a85, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 8533685317808423004
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: a920fcfb-e25d-429b-b1bd-ba78c30e311a
+        nodeName: Text
+        nodePosition: {x: 3028.6667, y: 358}
+        connectedNodeGuids:
+        - 013b250e-f857-4247-b340-ec3e68e67c15
+        dialogueText: Ohh so scaryyy
+        speakerName: Bobby
+        speakerSprite: {fileID: 21300000, guid: ef7b2101bf8fa7f4e81d02521cafdc05, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 8533685317808423005
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: f2799e64-18ce-4526-952f-fa4dbebafd9b
+        nodeName: Text
+        nodePosition: {x: 3281.3335, y: 116}
+        connectedNodeGuids:
+        - b7f861ea-17e0-45da-9dfc-d2b79bf9df8f
+        dialogueText: Too bad!
+        speakerName: Bobby
+        speakerSprite: {fileID: 21300000, guid: ef7b2101bf8fa7f4e81d02521cafdc05, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 8533685317808423006
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 013b250e-f857-4247-b340-ec3e68e67c15
+        nodeName: Text
+        nodePosition: {x: 3305.3335, y: 362.66666}
+        connectedNodeGuids:
+        - 8f5670ff-f569-4c52-93ed-c976623c0e11
+        dialogueText: 'Thank you ah girl.. Its ok la... '
+        speakerName: Ah Hok
+        speakerSprite: {fileID: 21300000, guid: 40261fe17876fe047b70cfc547b4652c, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 8533685317808423007
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: b7f861ea-17e0-45da-9dfc-d2b79bf9df8f
+        nodeName: Text
+        nodePosition: {x: 3547.3335, y: 116.66667}
+        connectedNodeGuids:
+        - 8f5670ff-f569-4c52-93ed-c976623c0e11
+        dialogueText: 'Nevermind forget it la.. '
+        speakerName: Ah Hok
+        speakerSprite: {fileID: 21300000, guid: 40261fe17876fe047b70cfc547b4652c, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 8533685317808423013
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 8f5670ff-f569-4c52-93ed-c976623c0e11
+        nodeName: Event
+        nodePosition: {x: 3864.6667, y: 356}
+        connectedNodeGuids:
+        - 528a6f8b-f4bc-47be-b667-b96df249802e
+        eventName: nextScene()
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
