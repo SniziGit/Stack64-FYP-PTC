@@ -21,8 +21,6 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] private Image tapRightIcon;
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] GameObject endTrigger;
-    [SerializeField] GameObject failVFX;
-    [SerializeField] GameObject winVFX;
     [SerializeField] private Level1Director level1Director;
     [SerializeField] private float cameraFallDuration = 2f;
 
@@ -177,6 +175,9 @@ public class UncleWalkingMiniGame : MiniGameBase
         // Skip base.Update() to disable timer
         OnMinigameUpdate();
 
+        // Check for kid collisions
+        CheckKidCollisions();
+
         if (endTrigger != null && player != null)
         {
             Collider endTriggerCollider = endTrigger.GetComponent<Collider>();
@@ -187,6 +188,24 @@ public class UncleWalkingMiniGame : MiniGameBase
                 player.GetComponent<MonoBehaviour>().StartCoroutine(EndTriggerSequence());
                 endTrigger = null;
             }
+        }
+    }
+
+    private void CheckKidCollisions()
+    {
+        if (!IsGameActive || player == null)
+            return;
+
+        float collisionDistance = 1f;
+
+        if (npcChild1 != null && Vector3.Distance(player.transform.position, npcChild1.transform.position) < collisionDistance)
+        {
+            TriggerCameraEffect();
+        }
+
+        if (npcChild2 != null && Vector3.Distance(player.transform.position, npcChild2.transform.position) < collisionDistance)
+        {
+            TriggerCameraEffect();
         }
     }
 
@@ -230,6 +249,7 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (currentRotationY > 50f || currentRotationY < -50f)
         {
             TriggerFailState();
+            TriggerCameraEffect();
         }
         else
         {
@@ -271,9 +291,6 @@ public class UncleWalkingMiniGame : MiniGameBase
         player.transform.position = new Vector3(player.transform.position.x, -0.128f, player.transform.position.z);
         playerSprite.transform.position = new Vector3(playerSprite.transform.position.x, -0.456f, playerSprite.transform.position.z);
 
-        // Instantiate and play fail VFX
-        CoroutineUtils.SpawnVFX(this, failVFX, player.transform.position);
-
         player.GetComponent<MonoBehaviour>().StartCoroutine(FallAndReset());
     }
 
@@ -310,9 +327,6 @@ public class UncleWalkingMiniGame : MiniGameBase
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         currentRotationY = 0f;
         lastDirection = 0;
-
-        // Instantiate win VFX
-        CoroutineUtils.SpawnVFX(this, winVFX, new Vector3(12.73918f, -0.197f, -3.443f));
 
         // Re-enable SpriteAnimator rotation when reaching end trigger
         if (playerSpriteAnimator != null)
@@ -354,6 +368,13 @@ public class UncleWalkingMiniGame : MiniGameBase
     }
 
     private IEnumerator CameraFallEffect()
+    {
+        yield return StartCoroutine(CameraFall());
+        yield return new WaitForSeconds(cameraFallDuration);
+        yield return StartCoroutine(CameraGetUp());
+    }
+
+    private IEnumerator CameraFall()
     {
         // Store original values
         originalCameraOffset = cameraOffset;
@@ -411,12 +432,21 @@ public class UncleWalkingMiniGame : MiniGameBase
             Vector3 currentOffset = minigameCameraFollow.FollowOffset;
             minigameCameraFollow.FollowOffset = new Vector3(currentOffset.x, targetFollowOffsetY, currentOffset.z);
         }
+    }
 
-        // Wait for tunable duration
-        yield return new WaitForSeconds(cameraFallDuration);
+    private IEnumerator CameraGetUp()
+    {
+        // Store original Cinemachine Follow offset
+        Vector3 originalFollowOffset = Vector3.zero;
+        if (minigameCameraFollow != null)
+        {
+            originalFollowOffset = minigameCameraFollow.FollowOffset;
+        }
+
+        float rotationDuration = 0.3f; // Fast rotation
 
         // Revert to original rotation and Follow offset quickly
-        elapsedTime = 0f;
+        float elapsedTime = 0f;
         while (elapsedTime < rotationDuration)
         {
             elapsedTime += Time.deltaTime;
@@ -446,8 +476,5 @@ public class UncleWalkingMiniGame : MiniGameBase
         {
             minigameCameraFollow.FollowOffset = originalFollowOffset;
         }
-
-        // End the minigame
-        EndMinigame();
     }
 }
