@@ -724,9 +724,6 @@ MonoBehaviour:
   joystick: {fileID: 1216390903}
   arrivalThreshold: 0.5
   characterSprite: {fileID: 1922319884}
-  npcChild1: {fileID: 0}
-  npcChild2: {fileID: 0}
-  uncleWalkingMiniGame: {fileID: 0}
   canMove: 1
   externalControl: 0
 --- !u!195 &329180083
@@ -8111,7 +8108,6 @@ MonoBehaviour:
   gameTime: 30
   miniGameCanvas: {fileID: 1283081808}
   timerText: {fileID: 666102262}
-  minigameCameraIndex: 1
   playerSprite: {fileID: 1922319884}
   holdLeftIcon: {fileID: 734305661}
   holdRightIcon: {fileID: 936678600}
@@ -8123,6 +8119,9 @@ MonoBehaviour:
   directionChangeInterval: 5
   fallPosition: {x: -0.11399997, y: -0.478, z: -0.001}
   fallDuration: 2
+  onMinigameEnd:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &1611071576
 GameObject:
   m_ObjectHideFlags: 0
@@ -8644,6 +8643,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1922319888}
   - component: {fileID: 1922319889}
+  - component: {fileID: 1922319890}
   m_Layer: 7
   m_Name: Character Sprite
   m_TagString: Player
@@ -8725,6 +8725,28 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!95 &1922319890
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1922319884}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: e49c3f0e381763e4488473afd6da287b, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1935174507
 GameObject:
   m_ObjectHideFlags: 0
@@ -8769,6 +8791,7 @@ MonoBehaviour:
   worldSpaceChoiceButtonPrefab: {fileID: 6761993531462430861, guid: 7c6020e73b7fc584f87e2ae2dd1c5235, type: 3}
   worldSpaceChoicePanelPrefab: {fileID: 3185260428729057180, guid: fbe1c175f44065543a8972260099ab80, type: 3}
   typingSound: {fileID: 0}
+  skipKey: 32
   textEffectManager: {fileID: 0}
   popupManager: {fileID: 0}
   variableOverrides: []
