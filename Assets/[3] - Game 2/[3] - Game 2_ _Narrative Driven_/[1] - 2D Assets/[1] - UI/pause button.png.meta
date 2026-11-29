@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 95f41e4701a5d1f4ca13df8aadfdded4
+guid: 760787a052b54744992fb59c771e418c
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1624618171913359435
-    second: pause button_0
+      213: 3643419794548232310
+    second: Pause Button_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -97,19 +97,6 @@ TextureImporter:
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
-    buildTarget: Android
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
     buildTarget: WebGL
     maxTextureSize: 2048
     resizeAlgorithm: 0
@@ -126,13 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: pause button_0
+      name: Pause Button_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 145
-        height: 123
+        width: 240
+        height: 240
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 5bfa57751623479e0800000000000000
-      internalID: -1624618171913359435
+      spriteID: 6709caddff6009230800000000000000
+      internalID: 3643419794548232310
       vertices: []
       indices: 
       edges: []

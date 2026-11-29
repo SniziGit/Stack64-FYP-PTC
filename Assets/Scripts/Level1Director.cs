@@ -18,6 +18,7 @@ public class Level1Director : LevelDirectors
 
     [Header("References")]
     [SerializeField] private BoolTracker boolTracker;
+    [SerializeField] private BusPassengerManager busPassengerManager;
 
     public override void PlayEndingCutscene()
     {
@@ -116,6 +117,9 @@ public class Level1Director : LevelDirectors
                 // Actor not at a known position, go directly to bus
                 yield return StartCoroutine(MoveCharacterToPosition(actor, busBoardingPoint.position));
             }
+
+            // Parent the character to the bus
+            busPassengerManager?.BoardCharacter(actor);
         }
 
         Debug.Log("Level1Director: All actors boarded the bus");
