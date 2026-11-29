@@ -6,11 +6,12 @@ using TypewriterDialoguePackage.VisualEditor;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-public class BalancingMiniGameManager : MiniGameBase
+using Unity.Cinemachine;
+using UnityEngine.Events;
+
+public class BalancingMiniGameManager : MiniGameBase, IPointerDownHandler, IPointerUpHandler
 {
-    [Header("Camera Indices")]
-    [Tooltip("Index of minigame camera in CinemachineCameraManager")]
-    [SerializeField] private int minigameCameraIndex = 1;
+    [Header("Mini Game Specific References")]
     [SerializeField] private GameObject playerSprite;
 
     [Header("Mini Game Specific References")]
@@ -40,6 +41,10 @@ public class BalancingMiniGameManager : MiniGameBase
     [Tooltip("Duration in seconds to stay fallen before getting back up")]
     [SerializeField] private float fallDuration = 2f;
 
+    [Header("Events")]
+    [Tooltip("Invoked when the minigame ends. Configure in Inspector to call LevelDirector.ExecuteNextScene or other methods.")]
+    [SerializeField] private UnityEvent onMinigameEnd;
+
 
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
@@ -51,6 +56,9 @@ public class BalancingMiniGameManager : MiniGameBase
     private float currentRotationY = 0f;
     private Collider triggerCollider;
     private int lastDirection = 0; // 0 = none, 1 = left, -1 = right
+
+    private CinemachineBrain cinemachineBrain;
+    private CinemachineBlendDefinition originalBlendDefinition;
 
     private float currentRotationZ = 0f;
     private int balanceDirection = 0; // 1 = rotate right (positive), -1 = rotate left (negative)
@@ -66,32 +74,55 @@ public class BalancingMiniGameManager : MiniGameBase
         base.Start();
         shouldKeepPlayerActive = true;
 
-        // Setup button hold listeners
+        // Get CinemachineBrain reference and save original blend settings
+        cinemachineBrain = FindAnyObjectByType<CinemachineBrain>();
+        if (cinemachineBrain != null)
+        {
+            originalBlendDefinition = cinemachineBrain.DefaultBlend;
+        }
+
+        // Add pointer handlers to icons
         if (holdLeftIcon != null)
         {
-            EventTrigger trigger = holdLeftIcon.gameObject.GetComponent<EventTrigger>() ?? holdLeftIcon.gameObject.AddComponent<EventTrigger>();
-            EventTrigger.Entry pointerDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
-            pointerDown.callback.AddListener((data) => { isHoldingLeft = true; });
-            trigger.triggers.Add(pointerDown);
+            // Remove any existing handlers
+            var existingHandler = holdLeftIcon.gameObject.GetComponent<PointerHandler>();
+            if (existingHandler != null) Destroy(existingHandler);
 
-            EventTrigger.Entry pointerUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
-            pointerUp.callback.AddListener((data) => { isHoldingLeft = false; });
-            trigger.triggers.Add(pointerUp);
+            // Add new handler
+            holdLeftIcon.gameObject.AddComponent<PointerHandler>().Initialize(this, true);
         }
 
         if (holdRightIcon != null)
         {
-            EventTrigger trigger = holdRightIcon.gameObject.GetComponent<EventTrigger>() ?? holdRightIcon.gameObject.AddComponent<EventTrigger>();
-            EventTrigger.Entry pointerDown = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
-            pointerDown.callback.AddListener((data) => { isHoldingRight = true; });
-            trigger.triggers.Add(pointerDown);
+            // Remove any existing handlers
+            var existingHandler = holdRightIcon.gameObject.GetComponent<PointerHandler>();
+            if (existingHandler != null) Destroy(existingHandler);
 
-            EventTrigger.Entry pointerUp = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
-            pointerUp.callback.AddListener((data) => { isHoldingRight = false; });
-            trigger.triggers.Add(pointerUp);
+            // Add new handler
+            holdRightIcon.gameObject.AddComponent<PointerHandler>().Initialize(this, false);
         }
+    }
 
-        //StartMinigame();
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        // This will be called by the PointerHandler component
+    }
+
+    public void OnPointerUp(PointerEventData eventData)
+    {
+        // This will be called by the PointerHandler component
+    }
+
+    // Called by PointerHandler for left button
+    public void SetHoldingLeft(bool holding)
+    {
+        isHoldingLeft = holding;
+    }
+
+    // Called by PointerHandler for right button
+    public void SetHoldingRight(bool holding)
+    {
+        isHoldingRight = holding;
     }
 
     protected override void Update()
@@ -101,6 +132,12 @@ public class BalancingMiniGameManager : MiniGameBase
 
     protected override void OnMinigameStart()
     {
+        // Set camera blend to Cut (instant snap)
+        if (cinemachineBrain != null)
+        {
+            cinemachineBrain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.HardIn, 0f);
+        }
+
         if (shouldKeepPlayerActive && player != null)
         {
             player.SetActive(true);
@@ -144,6 +181,12 @@ public class BalancingMiniGameManager : MiniGameBase
 
     protected override void OnMinigameEnd()
     {
+        // Restore original camera blend settings
+        if (cinemachineBrain != null)
+        {
+            cinemachineBrain.DefaultBlend = originalBlendDefinition;
+        }
+
         holdLeftIcon.gameObject.SetActive(false);
         holdRightIcon.gameObject.SetActive(false);
 
@@ -170,6 +213,9 @@ public class BalancingMiniGameManager : MiniGameBase
         {
             winVFX.SetActive(true);
         }
+
+        // Invoke the end event
+        onMinigameEnd?.Invoke();
     }
 
     protected override void OnMinigameUpdate()
@@ -299,6 +345,35 @@ public class BalancingMiniGameManager : MiniGameBase
     private void OnDestroy()
     {
         OnTimeUp -= HandleTimeUp;
+    }
+}
+
+// Helper class to handle pointer events for individual buttons
+class PointerHandler : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+{
+    private BalancingMiniGameManager manager;
+    private bool isLeftButton;
+
+    public void Initialize(BalancingMiniGameManager manager, bool isLeftButton)
+    {
+        this.manager = manager;
+        this.isLeftButton = isLeftButton;
+    }
+
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        if (isLeftButton)
+            manager?.SetHoldingLeft(true);
+        else
+            manager?.SetHoldingRight(true);
+    }
+
+    public void OnPointerUp(PointerEventData eventData)
+    {
+        if (isLeftButton)
+            manager?.SetHoldingLeft(false);
+        else
+            manager?.SetHoldingRight(false);
     }
 }
 
