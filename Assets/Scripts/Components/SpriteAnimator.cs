@@ -48,8 +48,8 @@ public class SpriteAnimator : MonoBehaviour
     [Tooltip("Sprite shown while walking. Falls back to the idle sprite when empty")]
     [SerializeField] private Sprite walkSprite;
 
-    [Tooltip("Optional profile whose idle/walk sprites override the fields above")]
-    [SerializeField] private CharacterVisualProfile profile;
+    //[Tooltip("Optional profile whose idle/walk sprites override the fields above")]
+    //[SerializeField] private CharacterVisualProfile profile;
 
     [Header("Animator (optional)")]
     [Tooltip("Bool parameter set while walking. Only used when an Animator is present")]
@@ -215,10 +215,10 @@ public class SpriteAnimator : MonoBehaviour
             if (hasWalkBoolParam)
                 animator.SetBool(walkBoolHash, moving);
         }
-        else
-        {
-            ApplySprite(moving);
-        }
+        //else
+        //{
+        //    ApplySprite(moving);
+        //}
     }
 
     /// <summary>
@@ -235,36 +235,36 @@ public class SpriteAnimator : MonoBehaviour
     /// Profile sprites take priority, then the serialized fields,
     /// then the sprite captured at startup.
     /// </summary>
-    private Sprite ResolveStateSprite(bool walking)
-    {
-        if (profile != null)
-        {
-            CharacterVisualState state = profile.GetState(walking);
-            if (state != null && state.sprite != null)
-                return state.sprite;
-        }
+    //private Sprite ResolveStateSprite(bool walking)
+    //{
+    //    if (profile != null)
+    //    {
+    //        CharacterVisualState state = profile.GetState(walking);
+    //        if (state != null && state.sprite != null)
+    //            return state.sprite;
+    //    }
 
-        Sprite sprite = walking ? walkSprite : idleSprite;
+    //    Sprite sprite = walking ? walkSprite : idleSprite;
 
-        // No dedicated walk sprite → keep showing the idle look while walking
-        if (sprite == null && walking)
-            sprite = idleSprite;
+    //    // No dedicated walk sprite → keep showing the idle look while walking
+    //    if (sprite == null && walking)
+    //        sprite = idleSprite;
 
-        return sprite != null ? sprite : defaultSprite;
-    }
+    //    return sprite != null ? sprite : defaultSprite;
+    //}
 
     /// <summary>
     /// Swaps the SpriteRenderer's sprite for the given movement state.
     /// </summary>
-    private void ApplySprite(bool walking)
-    {
-        if (spriteRenderer == null)
-            return;
+    //private void ApplySprite(bool walking)
+    //{
+    //    if (spriteRenderer == null)
+    //        return;
 
-        Sprite sprite = ResolveStateSprite(walking);
-        if (sprite != null)
-            spriteRenderer.sprite = sprite;
-    }
+    //    Sprite sprite = ResolveStateSprite(walking);
+    //    if (sprite != null)
+    //        spriteRenderer.sprite = sprite;
+    //}
 
     private void Update()
     {

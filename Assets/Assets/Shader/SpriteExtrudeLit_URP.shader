@@ -14,7 +14,7 @@ Shader "Sprites/SpriteExtrudeLit_URP"
     {
         Tags
         {
-            "RenderType"="Opaque"
+            "RenderType"="Transparent"
             "Queue"="Geometry"
             "RenderPipeline" = "UniversalPipeline"
             "IgnoreProjector"="True"

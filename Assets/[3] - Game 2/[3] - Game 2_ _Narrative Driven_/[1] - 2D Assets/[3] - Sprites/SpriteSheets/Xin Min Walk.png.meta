@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 7f6dd94c2d66e7e4ebba0b81f3578510
+guid: 85da88eeccdfa244d882797128b5a9e4
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7185293825645257514
-    second: WALK ANIM EDIE MAIN FRAMES_0
+      213: 4553851780090632697
+    second: Xin Min Walk_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -37,7 +37,7 @@ TextureImporter:
   maxTextureSize: 2048
   textureSettings:
     serializedVersion: 2
-    filterMode: 0
+    filterMode: 1
     aniso: 1
     mipBias: 0
     wrapU: 1
@@ -75,7 +75,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 0
+    textureCompression: 1
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -109,30 +109,17 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
-  - serializedVersion: 4
-    buildTarget: Android
-    maxTextureSize: 2048
-    resizeAlgorithm: 0
-    textureFormat: -1
-    textureCompression: 1
-    compressionQuality: 50
-    crunchedCompression: 0
-    allowsAlphaSplitting: 0
-    overridden: 0
-    ignorePlatformSupport: 0
-    androidETC2FallbackOverride: 0
-    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: WALK ANIM EDIE MAIN FRAMES_0
+      name: Xin Min Walk_0
       rect:
         serializedVersion: 2
-        x: 964
-        y: 6692
-        width: 360
-        height: 784
+        x: 0
+        y: 2560
+        width: 1280
+        height: 1280
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -141,20 +128,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 6dc5b9bb555b84c90800000000000000
-      internalID: -7185293825645257514
+      spriteID: 9f915101118823f30800000000000000
+      internalID: 4553851780090632697
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: WALK ANIM EDIE MAIN FRAMES_1
+      name: Xin Min Walk_1
       rect:
         serializedVersion: 2
-        x: 3376
-        y: 6688
-        width: 364
-        height: 788
+        x: 1280
+        y: 2560
+        width: 1280
+        height: 1280
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -163,20 +150,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 8aa86d275e28ebf45bb743880fb85e04
-      internalID: 786537084
+      spriteID: 34454e791aaf5bb4aaa9f3c994c48325
+      internalID: -1154588003
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: WALK ANIM EDIE MAIN FRAMES_2
+      name: Xin Min Walk_2
       rect:
         serializedVersion: 2
-        x: 5788
-        y: 6688
-        width: 364
-        height: 792
+        x: 2560
+        y: 2560
+        width: 1280
+        height: 1280
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -185,20 +172,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 72991576bcae4df47b85b15d0d70bf80
-      internalID: -1300926773
+      spriteID: 7b5c1fe737538fb4f9b1ad1bbb8d7481
+      internalID: -1613819616
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: WALK ANIM EDIE MAIN FRAMES_3
+      name: Xin Min Walk_3
       rect:
         serializedVersion: 2
-        x: 964
-        y: 4544
-        width: 360
-        height: 788
+        x: 3840
+        y: 2560
+        width: 1280
+        height: 1280
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -207,20 +194,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: f1fff237591451241ba863aa7b4ab9dc
-      internalID: -2052288700
+      spriteID: c47b3b9d051be0048b804f46bc723d35
+      internalID: 1063658399
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: WALK ANIM EDIE MAIN FRAMES_4
+      name: Xin Min Walk_4
       rect:
         serializedVersion: 2
-        x: 3376
-        y: 4540
-        width: 364
-        height: 788
+        x: 0
+        y: 1280
+        width: 1280
+        height: 1280
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -229,20 +216,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: bdc88fccb22140b4e9a5451db9c9a47b
-      internalID: 767975145
+      spriteID: c02cb92a00e8d2a44af084ac9129a7ed
+      internalID: -2061332047
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: WALK ANIM EDIE MAIN FRAMES_5
+      name: Xin Min Walk_5
       rect:
         serializedVersion: 2
-        x: 5792
-        y: 4536
-        width: 360
-        height: 796
+        x: 1280
+        y: 1280
+        width: 1280
+        height: 1280
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -251,20 +238,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: e27fe93b1bd42d34184136bc153a0d08
-      internalID: 55413283
+      spriteID: d5d0370aa824ce449b9f07864d9d524c
+      internalID: -573814398
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: WALK ANIM EDIE MAIN FRAMES_6
+      name: Xin Min Walk_6
       rect:
         serializedVersion: 2
-        x: 964
-        y: 2392
-        width: 360
-        height: 792
+        x: 2560
+        y: 1280
+        width: 1280
+        height: 1280
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -273,20 +260,20 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 2c1f64e6b51436b479491e269fbc90f7
-      internalID: 2119444779
+      spriteID: c0bd61c3d1583b640b46d83324b40752
+      internalID: -619985317
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: WALK ANIM EDIE MAIN FRAMES_7
+      name: Xin Min Walk_7
       rect:
         serializedVersion: 2
-        x: 3376
-        y: 2388
-        width: 364
-        height: 796
+        x: 3840
+        y: 1280
+        width: 1280
+        height: 1280
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -295,8 +282,96 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 3fdfa8422dd144c44836e66a5f08f996
-      internalID: 1963125748
+      spriteID: b6104d22830664341a5af62beeab725f
+      internalID: 1850628524
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Xin Min Walk_8
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1280
+        height: 1280
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 64e037a9990db6c458db4739ef09cd32
+      internalID: -480032856
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Xin Min Walk_9
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 0
+        width: 1280
+        height: 1280
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 90811256475fa134794e42d3b65d7007
+      internalID: 302993337
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Xin Min Walk_10
+      rect:
+        serializedVersion: 2
+        x: 2560
+        y: 0
+        width: 1280
+        height: 1280
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6d9fe006958e7eb408bba7dab7a554a2
+      internalID: 1035175908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Xin Min Walk_11
+      rect:
+        serializedVersion: 2
+        x: 3840
+        y: 0
+        width: 1280
+        height: 1280
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 526f910b9e0e13646b2c7a64388fa20d
+      internalID: 843086917
       vertices: []
       indices: 
       edges: []
@@ -305,7 +380,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: fbdb482e2e8a2d14d956b0f7d11d4aec
+    spriteID: a2f47f686c504534a84ae9348a8616d6
     internalID: 0
     vertices: []
     indices: 
@@ -315,16 +390,20 @@ TextureImporter:
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":64.0,"y":64.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":0,"keepEmptyRects":false,"isAlternate":false}'
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":1280.0,"y":1280.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
-      WALK ANIM EDIE MAIN FRAMES_0: -7185293825645257514
-      WALK ANIM EDIE MAIN FRAMES_1: 786537084
-      WALK ANIM EDIE MAIN FRAMES_2: -1300926773
-      WALK ANIM EDIE MAIN FRAMES_3: -2052288700
-      WALK ANIM EDIE MAIN FRAMES_4: 767975145
-      WALK ANIM EDIE MAIN FRAMES_5: 55413283
-      WALK ANIM EDIE MAIN FRAMES_6: 2119444779
-      WALK ANIM EDIE MAIN FRAMES_7: 1963125748
+      Xin Min Walk_0: 4553851780090632697
+      Xin Min Walk_1: -1154588003
+      Xin Min Walk_10: 1035175908
+      Xin Min Walk_11: 843086917
+      Xin Min Walk_2: -1613819616
+      Xin Min Walk_3: 1063658399
+      Xin Min Walk_4: -2061332047
+      Xin Min Walk_5: -573814398
+      Xin Min Walk_6: -619985317
+      Xin Min Walk_7: 1850628524
+      Xin Min Walk_8: -480032856
+      Xin Min Walk_9: 302993337
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

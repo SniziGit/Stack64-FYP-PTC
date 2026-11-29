@@ -10,9 +10,8 @@ using System.Linq;
 
 public class UncleWalkingMiniGame : MiniGameBase
 {
-    [Header("Camera Indices")]
-    [Tooltip("Index of minigame camera in CinemachineCameraManager")]
-    [SerializeField] private int minigameCameraIndex = 1;
+    [Header("Camera Settings")]
+    [SerializeField] private UncleMinigameCameraController cameraController;
     [SerializeField] private GameObject playerSprite;
 
     [Header("Mini Game Specific References")]
@@ -23,7 +22,6 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] GameObject endTrigger;
     [SerializeField] private Level1Director level1Director;
-    [SerializeField] private float cameraFallDuration = 2f;
 
     [Header("Events")]
     [SerializeField] private UnityEvent onMinigameEnd;
@@ -33,18 +31,10 @@ public class UncleWalkingMiniGame : MiniGameBase
     private Player playerScript;
     private SpriteAnimator playerSpriteAnimator;
     private UnityEngine.AI.NavMeshAgent playerAgent;
-    private GameObject minigameCameraObj;
-    public CinemachineCamera minigameCamera;
-    private CinemachineFollow minigameCameraFollow;
-    private Vector3 cameraOffset;
-    private Vector3 originalCameraOffset;
-    private Quaternion originalCameraRotation;
     private float currentRotationY = 0f;
     private Collider triggerCollider;
     private int lastDirection = 0; // 0 = none, 1 = left, -1 = right
-    private bool cameraEffectTriggered = false;
     private bool skipCameraRestore = false;
-    private Vector3 originalFollowOffset;
 
     private void OnTriggerEnter(Collider other)
     {
@@ -57,7 +47,6 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     protected override void OnMinigameStart()
     {
-        cameraEffectTriggered = false;
         skipCameraRestore = false;
 
         if (shouldKeepPlayerActive && player != null)
@@ -91,23 +80,10 @@ public class UncleWalkingMiniGame : MiniGameBase
             if (timerText != null)
                 timerText.gameObject.SetActive(false);
 
-            // Get minigame camera from CinemachineCameraManager
-            if (CinemachineCameraManager.Instance != null)
+            // Initialize camera controller
+            if (cameraController != null)
             {
-                var camera = CinemachineCameraManager.Instance.GetCamera(minigameCameraIndex);
-                if (camera != null)
-                {
-                    minigameCameraObj = camera.gameObject;
-                    minigameCamera = camera.GetComponent<CinemachineCamera>();
-                    minigameCameraFollow = camera.GetComponent<CinemachineFollow>();
-                    cameraOffset = minigameCameraObj.transform.position - player.transform.position;
-                    originalCameraOffset = cameraOffset;
-                    originalCameraRotation = minigameCameraObj.transform.rotation;
-                    if (minigameCameraFollow != null)
-                    {
-                        originalFollowOffset = minigameCameraFollow.FollowOffset;
-                    }
-                }
+                cameraController.Initialize(player);
             }
 
             if (triggerCollider != null)
@@ -146,7 +122,7 @@ public class UncleWalkingMiniGame : MiniGameBase
         // Invoke UnityEvent
         onMinigameEnd?.Invoke();
 
-        // Don't set GameObject inactive so external scripts can still call methods
+        gameObject.SetActive(false);
     }
 
     /// <summary>
@@ -210,10 +186,10 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     protected override void OnMinigameUpdate()
     {
-        // Skip camera position update during camera effect
-        if (!cameraEffectTriggered && minigameCameraObj != null && player != null)
+        // Update camera position via camera controller
+        if (cameraController != null)
         {
-            minigameCameraObj.transform.position = player.transform.position + cameraOffset;
+            cameraController.UpdateCameraPosition(player);
         }
 
         // Drive bounce animation and idle/walk sprite swaps while the
@@ -278,7 +254,10 @@ public class UncleWalkingMiniGame : MiniGameBase
             if (distance1 < collisionDistance)
             {
                 Debug.Log($"Kid 1 collision detected! Distance: {distance1}");
-                TriggerCameraEffect(getBackUp: false);
+                if (cameraController != null)
+                {
+                    cameraController.TriggerCameraEffect(getBackUp: false);
+                }
                 StartCoroutine(EndMinigameAfterCameraEffect());
                 return;
             }
@@ -291,7 +270,10 @@ public class UncleWalkingMiniGame : MiniGameBase
             if (distance2 < collisionDistance)
             {
                 Debug.Log($"Kid 2 collision detected! Distance: {distance2}");
-                TriggerCameraEffect(getBackUp: false);
+                if (cameraController != null)
+                {
+                    cameraController.TriggerCameraEffect(getBackUp: false);
+                }
                 StartCoroutine(EndMinigameAfterCameraEffect());
                 return;
             }
@@ -301,7 +283,8 @@ public class UncleWalkingMiniGame : MiniGameBase
     private IEnumerator EndMinigameAfterCameraEffect()
     {
         // Wait for camera fall to complete
-        yield return new WaitForSeconds(cameraFallDuration + 0.5f);
+        float waitTime = cameraController != null ? 2.5f : 2.5f;
+        yield return new WaitForSeconds(waitTime);
         EndMinigameWithKnockout();
     }
 
@@ -345,7 +328,10 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (currentRotationY > 50f || currentRotationY < -50f)
         {
             TriggerFailState();
-            TriggerCameraEffect(getBackUp: true);
+            if (cameraController != null)
+            {
+                cameraController.TriggerCameraEffect(getBackUp: true);
+            }
         }
         else
         {
@@ -362,9 +348,9 @@ public class UncleWalkingMiniGame : MiniGameBase
             }
         }
 
-        if (minigameCameraObj != null)
+        if (cameraController != null && cameraController.MinigameCameraObj != null)
         {
-            minigameCameraObj.transform.position = player.transform.position + cameraOffset;
+            cameraController.MinigameCameraObj.transform.position = player.transform.position + cameraController.CameraOffset;
         }
     }
 
@@ -425,13 +411,9 @@ public class UncleWalkingMiniGame : MiniGameBase
         lastDirection = 0;
 
         // Restore camera before ending
-        if (minigameCameraObj != null)
+        if (cameraController != null)
         {
-            minigameCameraObj.transform.rotation = originalCameraRotation;
-        }
-        if (minigameCameraFollow != null)
-        {
-            minigameCameraFollow.FollowOffset = originalFollowOffset;
+            cameraController.RestoreCamera();
         }
 
         // Re-enable SpriteAnimator rotation when reaching end trigger
@@ -462,120 +444,5 @@ public class UncleWalkingMiniGame : MiniGameBase
         }
 
         EndMinigame();
-    }
-
-    public void TriggerCameraEffect(bool getBackUp = true)
-    {
-        if (!cameraEffectTriggered)
-        {
-            cameraEffectTriggered = true;
-            StartCoroutine(CameraFallEffect(getBackUp));
-        }
-    }
-
-    private IEnumerator CameraFallEffect(bool getBackUp)
-    {
-        yield return StartCoroutine(CameraFall());
-        yield return new WaitForSeconds(cameraFallDuration);
-        if (getBackUp)
-        {
-            yield return StartCoroutine(CameraGetUp());
-        }
-    }
-
-    private IEnumerator CameraFall()
-    {
-        // Store original values
-        originalCameraOffset = cameraOffset;
-        Vector3 originalCameraPosition = minigameCameraObj != null ? minigameCameraObj.transform.position : Vector3.zero;
-        if (minigameCameraObj != null)
-        {
-            originalCameraRotation = minigameCameraObj.transform.rotation;
-        }
-
-        // Store original Cinemachine Follow offset
-        if (minigameCameraFollow != null)
-        {
-            originalFollowOffset = minigameCameraFollow.FollowOffset;
-        }
-
-        // Rotate camera X to 90 quickly and set Follow offset Y to -0.15
-        float targetRotationX = 90f;
-        float targetFollowOffsetY = -0.15f;
-        float rotationDuration = 0.3f; // Fast rotation
-
-        float elapsedTime = 0f;
-        while (elapsedTime < rotationDuration)
-        {
-            elapsedTime += Time.deltaTime;
-            float t = elapsedTime / rotationDuration;
-
-            if (minigameCameraObj != null)
-            {
-                Quaternion currentRot = minigameCameraObj.transform.rotation;
-                Quaternion targetRot = Quaternion.Euler(targetRotationX, currentRot.eulerAngles.y, currentRot.eulerAngles.z);
-                minigameCameraObj.transform.rotation = Quaternion.Slerp(currentRot, targetRot, t);
-            }
-
-            // Lerp Cinemachine Follow offset Y to -0.15
-            if (minigameCameraFollow != null)
-            {
-                Vector3 currentOffset = minigameCameraFollow.FollowOffset;
-                Vector3 targetOffset = new Vector3(currentOffset.x, targetFollowOffsetY, currentOffset.z);
-                minigameCameraFollow.FollowOffset = Vector3.Lerp(currentOffset, targetOffset, t);
-            }
-
-            yield return null;
-        }
-
-        // Ensure final values are set
-        if (minigameCameraObj != null)
-        {
-            Quaternion currentRot = minigameCameraObj.transform.rotation;
-            minigameCameraObj.transform.rotation = Quaternion.Euler(targetRotationX, currentRot.eulerAngles.y, currentRot.eulerAngles.z);
-        }
-
-        if (minigameCameraFollow != null)
-        {
-            Vector3 currentOffset = minigameCameraFollow.FollowOffset;
-            minigameCameraFollow.FollowOffset = new Vector3(currentOffset.x, targetFollowOffsetY, currentOffset.z);
-        }
-    }
-
-    private IEnumerator CameraGetUp()
-    {
-        float rotationDuration = 0.3f; // Fast rotation
-
-        // Revert to original rotation and Follow offset quickly
-        float elapsedTime = 0f;
-        while (elapsedTime < rotationDuration)
-        {
-            elapsedTime += Time.deltaTime;
-            float t = elapsedTime / rotationDuration;
-
-            if (minigameCameraObj != null)
-            {
-                minigameCameraObj.transform.rotation = Quaternion.Slerp(minigameCameraObj.transform.rotation, originalCameraRotation, t);
-            }
-
-            // Lerp Follow offset back to original
-            if (minigameCameraFollow != null)
-            {
-                minigameCameraFollow.FollowOffset = Vector3.Lerp(minigameCameraFollow.FollowOffset, this.originalFollowOffset, t);
-            }
-
-            yield return null;
-        }
-
-        // Ensure original values are restored
-        if (minigameCameraObj != null)
-        {
-            minigameCameraObj.transform.rotation = originalCameraRotation;
-        }
-
-        if (minigameCameraFollow != null)
-        {
-            minigameCameraFollow.FollowOffset = this.originalFollowOffset;
-        }
     }
 }
