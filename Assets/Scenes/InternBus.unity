@@ -27776,13 +27776,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1202909884}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.7082602, z: -0, w: -0.70595163}
-  m_LocalPosition: {x: -1.259, y: 0.29310015, z: -0.942}
+  m_LocalRotation: {x: -0, y: 0.7059517, z: -0, w: -0.70826}
+  m_LocalPosition: {x: -4.032, y: 0.29310015, z: -0.933}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 543450651815212510}
-  m_LocalEulerAnglesHint: {x: 0, y: -180, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: -449.813, z: 0}
 --- !u!114 &1202909886
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -47866,7 +47866,7 @@ MonoBehaviour:
       targetTransform: {fileID: 203544593}
       targetRotation: {x: 0, y: 0, z: 0}
       activateOnSceneStart: 1
-      useNavMesh: 0
+      useNavMesh: 1
       overrideY: 0
       arrivalDistance: 0
       waitForPreviousMovement: 0
@@ -47874,7 +47874,7 @@ MonoBehaviour:
       targetTransform: {fileID: 1441764074}
       targetRotation: {x: 0, y: 0, z: 0}
       activateOnSceneStart: 1
-      useNavMesh: 0
+      useNavMesh: 1
       overrideY: 0
       arrivalDistance: 0
       waitForPreviousMovement: 1
@@ -47882,7 +47882,7 @@ MonoBehaviour:
       targetTransform: {fileID: 2067743420}
       targetRotation: {x: 0, y: 0, z: 0}
       activateOnSceneStart: 1
-      useNavMesh: 0
+      useNavMesh: 1
       overrideY: 0
       arrivalDistance: 0
       waitForPreviousMovement: 1
@@ -47890,7 +47890,7 @@ MonoBehaviour:
       targetTransform: {fileID: 1305865219}
       targetRotation: {x: 0, y: 0, z: 0}
       activateOnSceneStart: 1
-      useNavMesh: 0
+      useNavMesh: 1
       overrideY: 0
       arrivalDistance: 0
       waitForPreviousMovement: 1
