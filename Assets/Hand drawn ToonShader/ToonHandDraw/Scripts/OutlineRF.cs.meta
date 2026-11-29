@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 804bf49869d3b4315a850958d8530433
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 293097
+  packageName: Hand Draw Style Toon Shader Rendering
+  packageVersion: 1.0
+  assetPath: Assets/ToonHandDraw/Scripts/OutlineRF.cs
+  uploadId: 684739

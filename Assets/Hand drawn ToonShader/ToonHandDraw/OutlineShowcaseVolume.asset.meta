@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 47832efb2a057f345b32d5b8daaccb22
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 293097
+  packageName: Hand Draw Style Toon Shader Rendering
+  packageVersion: 1.0
+  assetPath: Assets/ToonHandDraw/OutlineShowcaseVolume.asset
+  uploadId: 684739

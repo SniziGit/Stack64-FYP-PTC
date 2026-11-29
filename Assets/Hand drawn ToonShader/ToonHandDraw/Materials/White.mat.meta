@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: b36894c0b8b3a3b4085febedc908c43b
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 293097
+  packageName: Hand Draw Style Toon Shader Rendering
+  packageVersion: 1.0
+  assetPath: Assets/ToonHandDraw/Materials/White.mat
+  uploadId: 684739

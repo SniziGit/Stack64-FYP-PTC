@@ -35,10 +35,14 @@ Shader "Sprites/SpriteExtrudeLit_URP"
             #pragma fragment frag
             #pragma geometry geom_standard
             #pragma multi_compile_fog
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile _ _SHADOWS_SOFT
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
 
             struct appdata
             {
@@ -60,6 +64,7 @@ Shader "Sprites/SpriteExtrudeLit_URP"
                 float3 uv : TEXCOORD0;
                 float3 normal : NORMAL;
                 float3 worldPos : TEXCOORD1;
+                float4 shadowCoord : TEXCOORD2;
             };
 
             TEXTURE2D(_MainTex);
@@ -120,18 +125,21 @@ Shader "Sprites/SpriteExtrudeLit_URP"
                 o.uv = float3(IN[0].uv, 0);
                 o.normal = frontNormal;
                 o.worldPos = TransformObjectToWorld(v0);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v1);
                 o.uv = float3(IN[1].uv, 0);
                 o.normal = frontNormal;
                 o.worldPos = TransformObjectToWorld(v1);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v2);
                 o.uv = float3(IN[2].uv, 0);
                 o.normal = frontNormal;
                 o.worldPos = TransformObjectToWorld(v2);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
                 triStream.RestartStrip();
 
@@ -140,18 +148,21 @@ Shader "Sprites/SpriteExtrudeLit_URP"
                 o.uv = float3(IN[1].uv, 0);
                 o.normal = backNormal;
                 o.worldPos = TransformObjectToWorld(v1 + normal);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v0 + normal);
                 o.uv = float3(IN[0].uv, 0);
                 o.normal = backNormal;
                 o.worldPos = TransformObjectToWorld(v0 + normal);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v2 + normal);
                 o.uv = float3(IN[2].uv, 0);
                 o.normal = backNormal;
                 o.worldPos = TransformObjectToWorld(v2 + normal);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
                 triStream.RestartStrip();
 
@@ -163,18 +174,21 @@ Shader "Sprites/SpriteExtrudeLit_URP"
                 o.uv = float3(v0dtex0, 1);
                 o.normal = sideNormal1;
                 o.worldPos = TransformObjectToWorld(v0);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v2);
                 o.uv = float3(v2dtex0, 1);
                 o.normal = sideNormal1;
                 o.worldPos = TransformObjectToWorld(v2);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v0 + normal);
                 o.uv = float3(v0dtex1, 1);
                 o.normal = sideNormal1;
                 o.worldPos = TransformObjectToWorld(v0 + normal);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
                 triStream.RestartStrip();
 
@@ -182,18 +196,21 @@ Shader "Sprites/SpriteExtrudeLit_URP"
                 o.uv = float3(v2dtex1, 1);
                 o.normal = sideNormal1;
                 o.worldPos = TransformObjectToWorld(v2 + normal);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v0 + normal);
                 o.uv = float3(v0dtex1, 1);
                 o.normal = sideNormal1;
                 o.worldPos = TransformObjectToWorld(v0 + normal);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v2);
                 o.uv = float3(v2dtex0, 1);
                 o.normal = sideNormal1;
                 o.worldPos = TransformObjectToWorld(v2);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
                 triStream.RestartStrip();
 
@@ -205,18 +222,21 @@ Shader "Sprites/SpriteExtrudeLit_URP"
                 o.uv = float3(v1dtex0, 1);
                 o.normal = sideNormal2;
                 o.worldPos = TransformObjectToWorld(v1);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v0);
                 o.uv = float3(v0dtex0, 1);
                 o.normal = sideNormal2;
                 o.worldPos = TransformObjectToWorld(v0);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v0 + normal);
                 o.uv = float3(v0dtex1, 1);
                 o.normal = sideNormal2;
                 o.worldPos = TransformObjectToWorld(v0 + normal);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
                 triStream.RestartStrip();
 
@@ -224,18 +244,21 @@ Shader "Sprites/SpriteExtrudeLit_URP"
                 o.uv = float3(v0dtex1, 1);
                 o.normal = sideNormal2;
                 o.worldPos = TransformObjectToWorld(v0 + normal);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v1 + normal);
                 o.uv = float3(v1dtex1, 1);
                 o.normal = sideNormal2;
                 o.worldPos = TransformObjectToWorld(v1 + normal);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
 
                 o.vertex = TransformObjectToHClip(v1);
                 o.uv = float3(v1dtex0, 1);
                 o.normal = sideNormal2;
                 o.worldPos = TransformObjectToWorld(v1);
+                o.shadowCoord = TransformWorldToShadowCoord(o.worldPos);
                 triStream.Append(o);
                 triStream.RestartStrip();
             }
@@ -254,11 +277,14 @@ Shader "Sprites/SpriteExtrudeLit_URP"
                 float3 normal = normalize(i.normal);
 
                 // URP Lighting
-                Light mainLight = GetMainLight();
+                Light mainLight = GetMainLight(i.shadowCoord);
                 float3 lightDir = normalize(mainLight.direction);
                 float NdotL = saturate(dot(normal, lightDir));
 
-                float3 diffuse = albedo.rgb * mainLight.color * NdotL;
+                // Sample shadow
+                float shadowAttenuation = mainLight.shadowAttenuation;
+
+                float3 diffuse = albedo.rgb * mainLight.color * NdotL * shadowAttenuation;
                 float3 ambient = albedo.rgb * 0.3; // Simple ambient
 
                 float3 finalColor = diffuse + ambient;

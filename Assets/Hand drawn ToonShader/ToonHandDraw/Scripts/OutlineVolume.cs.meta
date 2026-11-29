@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: c56bcb3996fb0614487e8490882c690b
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 293097
+  packageName: Hand Draw Style Toon Shader Rendering
+  packageVersion: 1.0
+  assetPath: Assets/ToonHandDraw/Scripts/OutlineVolume.cs
+  uploadId: 684739

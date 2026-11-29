@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 using TMPro;
 using TypewriterDialoguePackage.VisualEditor;
@@ -21,10 +22,11 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] private Image tapRightIcon;
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] GameObject endTrigger;
-    [SerializeField] GameObject failVFX;
-    [SerializeField] GameObject winVFX;
     [SerializeField] private Level1Director level1Director;
     [SerializeField] private float cameraFallDuration = 2f;
+
+    [Header("Events")]
+    [SerializeField] private UnityEvent onMinigameEnd;
 
 
     private bool shouldKeepPlayerActive = false;
@@ -41,6 +43,8 @@ public class UncleWalkingMiniGame : MiniGameBase
     private Collider triggerCollider;
     private int lastDirection = 0; // 0 = none, 1 = left, -1 = right
     private bool cameraEffectTriggered = false;
+    private bool skipCameraRestore = false;
+    private Vector3 originalFollowOffset;
 
     private void OnTriggerEnter(Collider other)
     {
@@ -54,6 +58,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     protected override void OnMinigameStart()
     {
         cameraEffectTriggered = false;
+        skipCameraRestore = false;
 
         if (shouldKeepPlayerActive && player != null)
         {
@@ -98,6 +103,10 @@ public class UncleWalkingMiniGame : MiniGameBase
                     cameraOffset = minigameCameraObj.transform.position - player.transform.position;
                     originalCameraOffset = cameraOffset;
                     originalCameraRotation = minigameCameraObj.transform.rotation;
+                    if (minigameCameraFollow != null)
+                    {
+                        originalFollowOffset = minigameCameraFollow.FollowOffset;
+                    }
                 }
             }
 
@@ -134,7 +143,69 @@ public class UncleWalkingMiniGame : MiniGameBase
             triggerCollider.enabled = true;
         }
 
-        gameObject.SetActive(false);
+        // Invoke UnityEvent
+        onMinigameEnd?.Invoke();
+
+        // Don't set GameObject inactive so external scripts can still call methods
+    }
+
+    /// <summary>
+    /// Override to skip camera restoration when kids knock the player over
+    /// </summary>
+    public new void EndMinigame()
+    {
+        gameActive = false;
+
+        if (!skipCameraRestore)
+        {
+            // Normal camera restoration
+            if (CinemachineCameraManager.Instance != null)
+            {
+                CinemachineCameraManager.Instance.SwitchToCamera(0);
+            }
+
+            if (player != null)
+            {
+                player.SetActive(true);
+                Player playerScript = player.GetComponent<Player>();
+                if (playerScript != null)
+                {
+                    playerScript.canMove = true;
+                    playerScript.externalControl = false;
+                }
+            }
+
+            if (interactionIndicator != null) interactionIndicator.SetActive(true);
+            if (miniGameCanvas != null) miniGameCanvas.SetActive(false);
+        }
+        else
+        {
+            // Skip camera restoration but restore everything else
+            if (player != null)
+            {
+                player.SetActive(true);
+                Player playerScript = player.GetComponent<Player>();
+                if (playerScript != null)
+                {
+                    playerScript.canMove = true;
+                    playerScript.externalControl = false;
+                }
+            }
+
+            if (interactionIndicator != null) interactionIndicator.SetActive(true);
+            if (miniGameCanvas != null) miniGameCanvas.SetActive(false);
+        }
+
+        OnMinigameEnd();
+    }
+
+    /// <summary>
+    /// Public method to end minigame and invoke UnityEvent without restoring camera
+    /// </summary>
+    public void EndMinigameWithKnockout()
+    {
+        skipCameraRestore = true;
+        EndMinigame();
     }
 
     protected override void OnMinigameUpdate()
@@ -177,6 +248,9 @@ public class UncleWalkingMiniGame : MiniGameBase
         // Skip base.Update() to disable timer
         OnMinigameUpdate();
 
+        // Check for kid collisions
+        CheckKidCollisions();
+
         if (endTrigger != null && player != null)
         {
             Collider endTriggerCollider = endTrigger.GetComponent<Collider>();
@@ -188,6 +262,47 @@ public class UncleWalkingMiniGame : MiniGameBase
                 endTrigger = null;
             }
         }
+    }
+
+    private void CheckKidCollisions()
+    {
+        if (!IsGameActive || player == null)
+            return;
+
+        float collisionDistance = 3f;
+
+        // Check child 1
+        if (npcChild1 != null)
+        {
+            float distance1 = Vector3.Distance(player.transform.position, npcChild1.transform.position);
+            if (distance1 < collisionDistance)
+            {
+                Debug.Log($"Kid 1 collision detected! Distance: {distance1}");
+                TriggerCameraEffect(getBackUp: false);
+                StartCoroutine(EndMinigameAfterCameraEffect());
+                return;
+            }
+        }
+
+        // Check child 2
+        if (npcChild2 != null)
+        {
+            float distance2 = Vector3.Distance(player.transform.position, npcChild2.transform.position);
+            if (distance2 < collisionDistance)
+            {
+                Debug.Log($"Kid 2 collision detected! Distance: {distance2}");
+                TriggerCameraEffect(getBackUp: false);
+                StartCoroutine(EndMinigameAfterCameraEffect());
+                return;
+            }
+        }
+    }
+
+    private IEnumerator EndMinigameAfterCameraEffect()
+    {
+        // Wait for camera fall to complete
+        yield return new WaitForSeconds(cameraFallDuration + 0.5f);
+        EndMinigameWithKnockout();
     }
 
     private void OnTapLeftIconClicked()
@@ -230,6 +345,7 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (currentRotationY > 50f || currentRotationY < -50f)
         {
             TriggerFailState();
+            TriggerCameraEffect(getBackUp: true);
         }
         else
         {
@@ -271,9 +387,6 @@ public class UncleWalkingMiniGame : MiniGameBase
         player.transform.position = new Vector3(player.transform.position.x, -0.128f, player.transform.position.z);
         playerSprite.transform.position = new Vector3(playerSprite.transform.position.x, -0.456f, playerSprite.transform.position.z);
 
-        // Instantiate and play fail VFX
-        CoroutineUtils.SpawnVFX(this, failVFX, player.transform.position);
-
         player.GetComponent<MonoBehaviour>().StartCoroutine(FallAndReset());
     }
 
@@ -311,8 +424,15 @@ public class UncleWalkingMiniGame : MiniGameBase
         currentRotationY = 0f;
         lastDirection = 0;
 
-        // Instantiate win VFX
-        CoroutineUtils.SpawnVFX(this, winVFX, new Vector3(12.73918f, -0.197f, -3.443f));
+        // Restore camera before ending
+        if (minigameCameraObj != null)
+        {
+            minigameCameraObj.transform.rotation = originalCameraRotation;
+        }
+        if (minigameCameraFollow != null)
+        {
+            minigameCameraFollow.FollowOffset = originalFollowOffset;
+        }
 
         // Re-enable SpriteAnimator rotation when reaching end trigger
         if (playerSpriteAnimator != null)
@@ -344,16 +464,26 @@ public class UncleWalkingMiniGame : MiniGameBase
         EndMinigame();
     }
 
-    public void TriggerCameraEffect()
+    public void TriggerCameraEffect(bool getBackUp = true)
     {
         if (!cameraEffectTriggered)
         {
             cameraEffectTriggered = true;
-            StartCoroutine(CameraFallEffect());
+            StartCoroutine(CameraFallEffect(getBackUp));
         }
     }
 
-    private IEnumerator CameraFallEffect()
+    private IEnumerator CameraFallEffect(bool getBackUp)
+    {
+        yield return StartCoroutine(CameraFall());
+        yield return new WaitForSeconds(cameraFallDuration);
+        if (getBackUp)
+        {
+            yield return StartCoroutine(CameraGetUp());
+        }
+    }
+
+    private IEnumerator CameraFall()
     {
         // Store original values
         originalCameraOffset = cameraOffset;
@@ -364,7 +494,6 @@ public class UncleWalkingMiniGame : MiniGameBase
         }
 
         // Store original Cinemachine Follow offset
-        Vector3 originalFollowOffset = Vector3.zero;
         if (minigameCameraFollow != null)
         {
             originalFollowOffset = minigameCameraFollow.FollowOffset;
@@ -411,12 +540,14 @@ public class UncleWalkingMiniGame : MiniGameBase
             Vector3 currentOffset = minigameCameraFollow.FollowOffset;
             minigameCameraFollow.FollowOffset = new Vector3(currentOffset.x, targetFollowOffsetY, currentOffset.z);
         }
+    }
 
-        // Wait for tunable duration
-        yield return new WaitForSeconds(cameraFallDuration);
+    private IEnumerator CameraGetUp()
+    {
+        float rotationDuration = 0.3f; // Fast rotation
 
         // Revert to original rotation and Follow offset quickly
-        elapsedTime = 0f;
+        float elapsedTime = 0f;
         while (elapsedTime < rotationDuration)
         {
             elapsedTime += Time.deltaTime;
@@ -430,7 +561,7 @@ public class UncleWalkingMiniGame : MiniGameBase
             // Lerp Follow offset back to original
             if (minigameCameraFollow != null)
             {
-                minigameCameraFollow.FollowOffset = Vector3.Lerp(minigameCameraFollow.FollowOffset, originalFollowOffset, t);
+                minigameCameraFollow.FollowOffset = Vector3.Lerp(minigameCameraFollow.FollowOffset, this.originalFollowOffset, t);
             }
 
             yield return null;
@@ -444,10 +575,7 @@ public class UncleWalkingMiniGame : MiniGameBase
 
         if (minigameCameraFollow != null)
         {
-            minigameCameraFollow.FollowOffset = originalFollowOffset;
+            minigameCameraFollow.FollowOffset = this.originalFollowOffset;
         }
-
-        // End the minigame
-        EndMinigame();
     }
 }

@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 591d081b1c216ff49bd661a18bc38c5a
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures: []
+  nonModifiableTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 293097
+  packageName: Hand Draw Style Toon Shader Rendering
+  packageVersion: 1.0
+  assetPath: Assets/ToonHandDraw/Shaders/OutlinePostProcessing.shader
+  uploadId: 684739

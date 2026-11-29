@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6cf4a93ff5baab4b88703ab6c09d6ec, type: 3}
+  m_Name: Stand Here
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraph
+  nodes:
+  - rid: 5725386311241040046
+  - rid: 8533685317808422990
+  - rid: 8533685317808423016
+  - rid: 8533685317808423017
+  - rid: 8533685317808423018
+  - rid: 8533685317808423019
+  startNodeGuid: 33b0e4cd-2ecc-4642-a92a-429682597c9b
+  variables: []
+  functionNames:
+  - swapCameraStandHere()
+  - nextScene()
+  buttonInputNames: []
+  speakerNames: []
+  references:
+    version: 2
+    RefIds:
+    - rid: 5725386311241040046
+      type: {class: StartNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 33b0e4cd-2ecc-4642-a92a-429682597c9b
+        nodeName: Start
+        nodePosition: {x: 433.3333, y: 268}
+        connectedNodeGuids:
+        - 60b10c3e-ed56-4513-b971-b46f48a8c265
+    - rid: 8533685317808422990
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 60b10c3e-ed56-4513-b971-b46f48a8c265
+        nodeName: Event
+        nodePosition: {x: 544.6667, y: 268}
+        connectedNodeGuids:
+        - 8e5b05a3-eb3b-4720-9079-af39725d0838
+        eventName: swapCameraStandHere()
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
+    - rid: 8533685317808423016
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 8e5b05a3-eb3b-4720-9079-af39725d0838
+        nodeName: Text
+        nodePosition: {x: 978.6667, y: 267.33334}
+        connectedNodeGuids:
+        - 53836d77-0569-41bc-80af-8a2136ebb239
+        dialogueText: Stand here?
+        speakerName: 
+        speakerSprite: {fileID: 0}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 8533685317808423017
+      type: {class: ChoiceNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 53836d77-0569-41bc-80af-8a2136ebb239
+        nodeName: Choice
+        nodePosition: {x: 1226, y: 267.33334}
+        connectedNodeGuids: []
+        choices:
+        - choiceText: Yes
+          conditionVariable: 
+          conditionValue: 
+          requireCondition: 0
+          connectedNodeGuid: 8aa9de84-d518-47bc-a994-936f6226a50e
+        - choiceText: Continue exploring
+          conditionVariable: 
+          conditionValue: 
+          requireCondition: 0
+          connectedNodeGuid: d00f6e03-47dd-4b5c-afde-6732eef30338
+        speakerName: 
+        displayInWorldSpace: 1
+    - rid: 8533685317808423018
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 8aa9de84-d518-47bc-a994-936f6226a50e
+        nodeName: Event
+        nodePosition: {x: 1497.3333, y: 112.66667}
+        connectedNodeGuids:
+        - d00f6e03-47dd-4b5c-afde-6732eef30338
+        eventName: nextScene()
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
+    - rid: 8533685317808423019
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: d00f6e03-47dd-4b5c-afde-6732eef30338
+        nodeName: End
+        nodePosition: {x: 1990.6666, y: 298}
+        connectedNodeGuids: []
+        endReason: Dialogue Complete

@@ -19,10 +19,14 @@ MonoBehaviour:
   - rid: 5725386311241040049
   - rid: 5725386311241040056
   - rid: 5725386311241040095
+  - rid: 8533685317808422990
+  - rid: 8533685317808422993
+  - rid: 8533685317808422997
   startNodeGuid: 33b0e4cd-2ecc-4642-a92a-429682597c9b
   variables: []
   functionNames:
-  - startChildSnatchSeat()
+  - nextScene()
+  - swapCameraKidsSteal()
   buttonInputNames: []
   speakerNames:
   - Bobby
@@ -36,7 +40,7 @@ MonoBehaviour:
       data:
         nodeGuid: 33b0e4cd-2ecc-4642-a92a-429682597c9b
         nodeName: Start
-        nodePosition: {x: 433.33334, y: 266.66666}
+        nodePosition: {x: 433.3333, y: 266.66666}
         connectedNodeGuids:
         - f6c727cc-b1e1-4985-8e2d-c53d1eb36233
     - rid: 5725386311241040047
@@ -44,9 +48,9 @@ MonoBehaviour:
       data:
         nodeGuid: 0f6c5486-ac71-46eb-baf8-a0d1dee52d6a
         nodeName: Text
-        nodePosition: {x: 1426.6666, y: 250.66666}
+        nodePosition: {x: 1214, y: 252.66666}
         connectedNodeGuids:
-        - e60b2ac8-6fb6-45ad-86f5-dea57f96834c
+        - 60b10c3e-ed56-4513-b971-b46f48a8c265
         dialogueText: Lets sit here!!
         speakerName: Bobby
         speakerSprite: {fileID: 21300000, guid: dda319970b03fbd4ca0487ad68ebe930, type: 3}
@@ -76,7 +80,7 @@ MonoBehaviour:
       data:
         nodeGuid: 7bfb52ff-ef4d-42be-9c4e-337295f530b8
         nodeName: Text
-        nodePosition: {x: 1062, y: 263.33334}
+        nodePosition: {x: 961.3334, y: 252.66666}
         connectedNodeGuids:
         - 0f6c5486-ac71-46eb-baf8-a0d1dee52d6a
         dialogueText: Ah thank you!
@@ -92,7 +96,7 @@ MonoBehaviour:
       data:
         nodeGuid: 528a6f8b-f4bc-47be-b667-b96df249802e
         nodeName: End
-        nodePosition: {x: 2235.3333, y: 308}
+        nodePosition: {x: 2766.6667, y: 256.66666}
         connectedNodeGuids: []
         endReason: Dialogue Complete
     - rid: 5725386311241040095
@@ -100,10 +104,44 @@ MonoBehaviour:
       data:
         nodeGuid: e60b2ac8-6fb6-45ad-86f5-dea57f96834c
         nodeName: Event
-        nodePosition: {x: 1788.6666, y: 308}
+        nodePosition: {x: 2152, y: 254}
         connectedNodeGuids:
-        - 528a6f8b-f4bc-47be-b667-b96df249802e
-        eventName: startChildSnatchSeat()
+        - 99cecf3c-35b3-4d96-a0b4-52247ec6aa46
+        eventName: nextScene()
         customEvent:
           m_PersistentCalls:
             m_Calls: []
+    - rid: 8533685317808422990
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 60b10c3e-ed56-4513-b971-b46f48a8c265
+        nodeName: Event
+        nodePosition: {x: 1508, y: 254.66666}
+        connectedNodeGuids:
+        - dd555b28-6439-4f01-a469-d614149cc63c
+        eventName: swapCameraKidsSteal()
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
+    - rid: 8533685317808422993
+      type: {class: WaitNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: dd555b28-6439-4f01-a469-d614149cc63c
+        nodeName: Wait
+        nodePosition: {x: 1951.3333, y: 252.66666}
+        connectedNodeGuids:
+        - e60b2ac8-6fb6-45ad-86f5-dea57f96834c
+        waitType: 0
+        waitDuration: 1
+        buttonInputName: 
+    - rid: 8533685317808422997
+      type: {class: WaitNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 99cecf3c-35b3-4d96-a0b4-52247ec6aa46
+        nodeName: Wait
+        nodePosition: {x: 2574, y: 254.66666}
+        connectedNodeGuids:
+        - 528a6f8b-f4bc-47be-b667-b96df249802e
+        waitType: 0
+        waitDuration: 2
+        buttonInputName: 

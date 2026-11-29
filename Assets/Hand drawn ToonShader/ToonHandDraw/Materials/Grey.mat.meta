@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: e90ebfe1dc6aa7d4ea7b6c0b456e4570
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 293097
+  packageName: Hand Draw Style Toon Shader Rendering
+  packageVersion: 1.0
+  assetPath: Assets/ToonHandDraw/Materials/Grey.mat
+  uploadId: 684739
