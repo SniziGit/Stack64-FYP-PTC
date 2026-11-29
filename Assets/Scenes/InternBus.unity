@@ -3054,7 +3054,7 @@ Transform:
   m_GameObject: {fileID: 203544592}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.68, y: 0.426, z: 5.091}
+  m_LocalPosition: {x: 1.134, y: 0.426, z: 5.594}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -24986,6 +24986,7 @@ GameObject:
   - component: {fileID: 891402747}
   - component: {fileID: 891402746}
   - component: {fileID: 891402745}
+  - component: {fileID: 891402751}
   m_Layer: 3
   m_Name: Cube
   m_TagString: Untagged
@@ -25329,6 +25330,38 @@ Transform:
   m_Children: []
   m_Father: {fileID: 576460820}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &891402751
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 891402744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 2
+  m_Size: {x: 10, y: 10, z: 10}
+  m_Center: {x: 0, y: 2, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_UseGeometry: 0
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 0
+  m_VoxelSize: 0.06666667
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 23800000, guid: 8d4745bb097ce8c4c9b56c9748d70f7c, type: 2}
+  m_BuildHeightMesh: 0
 --- !u!43 &914967420
 Mesh:
   m_ObjectHideFlags: 0
@@ -25532,7 +25565,7 @@ Transform:
   m_GameObject: {fileID: 915630867}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.68, y: 0.688, z: 1.656}
+  m_LocalPosition: {x: 1.462, y: 0.688, z: 0.584}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -27743,12 +27776,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1202909884}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.99999875, z: -0, w: 0.0016323326}
-  m_LocalPosition: {x: 43.332, y: 0.353, z: 5.051}
+  m_LocalRotation: {x: -0, y: -0.7082602, z: -0, w: -0.70595163}
+  m_LocalPosition: {x: -1.259, y: 0.29310015, z: -0.942}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1972134818}
+  m_Father: {fileID: 543450651815212510}
   m_LocalEulerAnglesHint: {x: 0, y: -180, z: 0}
 --- !u!114 &1202909886
 MonoBehaviour:
@@ -27764,7 +27797,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshLink
   m_SerializedVersion: 1
   m_AgentTypeID: 0
-  m_StartPoint: {x: 0, y: 0, z: -2.5}
+  m_StartPoint: {x: -0.000000096343655, y: 0, z: -2.9334624}
   m_EndPoint: {x: -0.0000003404492, y: 0, z: 0.20142235}
   m_StartTransform: {fileID: 0}
   m_EndTransform: {fileID: 0}
@@ -32550,7 +32583,7 @@ Transform:
   m_GameObject: {fileID: 1422141557}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.68, y: 0.688, z: 1.045}
+  m_LocalPosition: {x: 1.68, y: 0.688, z: 0.252}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -32967,7 +33000,7 @@ Transform:
   m_GameObject: {fileID: 1441764073}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.68, y: 0.426, z: 4.12}
+  m_LocalPosition: {x: 1.748, y: 0.426, z: 5.598}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50871,7 +50904,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1202909885}
   - {fileID: 1796466123}
   - {fileID: 1770827551}
   - {fileID: 2084458475}
@@ -54261,6 +54293,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4951313197898246764}
+  - {fileID: 1202909885}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!4 &554845126969998848
