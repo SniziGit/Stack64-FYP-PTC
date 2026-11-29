@@ -50,6 +50,9 @@ public class MovementAssignment
 
     [Tooltip("Distance threshold to consider movement complete")]
     public float arrivalDistance = 0.25f;
+
+    [Tooltip("Wait for all previous movements to complete before executing this one")]
+    public bool waitForPreviousMovement = false;
 }
 
 [Serializable]
@@ -82,6 +85,15 @@ public class SceneData
     [Header("Movement Assignments")]
     [Tooltip("NPCs that need to move to specific positions in this scene")]
     public MovementAssignment[] movementAssignments;
+
+    [Tooltip("Force all movements to execute in parallel, ignoring individual waitForPreviousMovement settings")]
+    public bool forceParallelMovements = false;
+
+    [Tooltip("Automatically execute the next scene after this one completes")]
+    public bool autoExecuteNextScene = false;
+
+    [Tooltip("Delay in seconds before auto-executing the next scene")]
+    public float autoExecuteDelay = 0f;
 
     [Header("Scene Events")]
     [Tooltip("UnityEvents to execute for this scene")]
@@ -380,9 +392,29 @@ public class LevelDirector : MonoBehaviour
             {
                 if (movementAssignment != null && movementAssignment.npcCharacter != null)
                 {
-                    Debug.Log($"[LevelDirector] Starting movement assignment for NPC: {movementAssignment.npcCharacter.name}");
-                    var coroutine = StartCoroutine(MovementRoutine(movementAssignment));
-                    movementCoroutines.Add(coroutine);
+                    Coroutine movementCoroutine;
+
+                    if (!sceneData.forceParallelMovements && movementAssignment.waitForPreviousMovement)
+                    {
+                        // Wait for all previous movement coroutines to complete
+                        foreach (var prevCoroutine in movementCoroutines)
+                        {
+                            yield return prevCoroutine;
+                        }
+                        movementCoroutines.Clear();
+
+                        // Execute this movement sequentially
+                        Debug.Log($"[LevelDirector] Starting movement assignment sequentially for NPC: {movementAssignment.npcCharacter.name}");
+                        movementCoroutine = StartCoroutine(MovementRoutine(movementAssignment));
+                        movementCoroutines.Add(movementCoroutine);
+                    }
+                    else
+                    {
+                        // Execute this movement in parallel
+                        Debug.Log($"[LevelDirector] Starting movement assignment in parallel for NPC: {movementAssignment.npcCharacter.name}");
+                        movementCoroutine = StartCoroutine(MovementRoutine(movementAssignment));
+                        movementCoroutines.Add(movementCoroutine);
+                    }
                 }
                 else if (movementAssignment != null)
                 {
@@ -419,6 +451,31 @@ public class LevelDirector : MonoBehaviour
         }
 
         Debug.Log($"[LevelDirector] Scene '{sceneData.sceneName}' completed.");
+
+        // Auto-execute next scene if enabled
+        if (sceneData.autoExecuteNextScene)
+        {
+            int nextIndex = activeSceneIndex + 1;
+            if (nextIndex < sceneDataList.Count)
+            {
+                if (sceneData.autoExecuteDelay > 0)
+                {
+                    Debug.Log($"[LevelDirector] Waiting {sceneData.autoExecuteDelay} seconds before auto-executing next scene");
+                    yield return new WaitForSeconds(sceneData.autoExecuteDelay);
+                }
+
+                Debug.Log($"[LevelDirector] Auto-executing next scene (index {nextIndex})");
+                isSceneExecuting = false; // Reset to allow next scene to start
+                yield return null; // Wait one frame to ensure clean state
+                ExecuteNextScene(); // This will increment activeSceneIndex and start the next scene
+                yield break; // Exit this coroutine without setting isSceneExecuting to false again
+            }
+            else
+            {
+                Debug.LogWarning($"[LevelDirector] No next scene available for auto-execution (current index: {activeSceneIndex})");
+            }
+        }
+
         isSceneExecuting = false;
     }
 
@@ -663,7 +720,7 @@ public class LevelDirector : MonoBehaviour
     {
         float moveSpeed = 3f; // Default speed for direct movement
         float startTime = Time.time;
-        float timeout = 10f; // Timeout after 10 seconds
+        float timeout = 2f; // Timeout after 2 seconds
 
         while (Vector3.Distance(npc.transform.position, targetPos) > movementAssignment.arrivalDistance)
         {
