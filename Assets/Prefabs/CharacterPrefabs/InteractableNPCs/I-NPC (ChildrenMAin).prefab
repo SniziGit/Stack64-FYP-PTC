@@ -197,7 +197,6 @@ MonoBehaviour:
   flipThreshold: 0.01
   idleSprite: {fileID: 0}
   walkSprite: {fileID: 0}
-  profile: {fileID: 0}
   walkBoolParam: IsWalking
   speedFloatParam: Speed
   targetSprite: {fileID: 1389678202895973983}
@@ -585,7 +584,6 @@ MonoBehaviour:
   flipThreshold: 0.01
   idleSprite: {fileID: 0}
   walkSprite: {fileID: 0}
-  profile: {fileID: 0}
   walkBoolParam: IsWalking
   speedFloatParam: Speed
   targetSprite: {fileID: 5401816744311472635}
