@@ -20,11 +20,13 @@ MonoBehaviour:
   - rid: 27554423160176775
   - rid: 27554423160176776
   - rid: 27554423160176777
+  - rid: 27554445687259221
   - rid: 27554423160176778
   startNodeGuid: 374a2b8b-de4d-463c-85ca-2c36aea535b6
   variables: []
   functionNames:
   - LookUp
+  - TakeoverToDirector
   buttonInputNames: []
   speakerNames:
   - Ah Hock
@@ -46,7 +48,7 @@ MonoBehaviour:
       data:
         nodeGuid: ca497752-949f-4818-80ed-c1efb42ea549
         nodeName: Text
-        nodePosition: {x: 407, y: 132}
+        nodePosition: {x: 407.1111, y: 132}
         connectedNodeGuids:
         - bc351475-4bbc-4ff2-b887-8cd579e45e5d
         dialogueText: OUGH!!
@@ -62,7 +64,7 @@ MonoBehaviour:
       data:
         nodeGuid: bc351475-4bbc-4ff2-b887-8cd579e45e5d
         nodeName: Text
-        nodePosition: {x: 707, y: 132}
+        nodePosition: {x: 707.1111, y: 132}
         connectedNodeGuids:
         - 9a49bf3b-f3e4-4f31-93ff-f24e20dbe340
         dialogueText: Ahhh... That hurts...
@@ -78,7 +80,7 @@ MonoBehaviour:
       data:
         nodeGuid: 9a49bf3b-f3e4-4f31-93ff-f24e20dbe340
         nodeName: Event
-        nodePosition: {x: 986, y: 132}
+        nodePosition: {x: 986.22217, y: 132}
         connectedNodeGuids:
         - cae06b95-f575-4be7-9d44-87dd5b2e6ded
         eventName: LookUp
@@ -90,7 +92,7 @@ MonoBehaviour:
       data:
         nodeGuid: cae06b95-f575-4be7-9d44-87dd5b2e6ded
         nodeName: Text
-        nodePosition: {x: 1425, y: 132}
+        nodePosition: {x: 1425.3333, y: 132}
         connectedNodeGuids:
         - 3cdc57dd-4176-496e-9936-7fa89008dd96
         dialogueText: HAHAHA can't catch me!
@@ -106,7 +108,7 @@ MonoBehaviour:
       data:
         nodeGuid: 3cdc57dd-4176-496e-9936-7fa89008dd96
         nodeName: Text
-        nodePosition: {x: 1713, y: 138}
+        nodePosition: {x: 1713.3333, y: 138.22223}
         connectedNodeGuids:
         - d38f9666-acc2-41ad-9c14-b2f9c576948a
         dialogueText: HEY!
@@ -122,9 +124,9 @@ MonoBehaviour:
       data:
         nodeGuid: d38f9666-acc2-41ad-9c14-b2f9c576948a
         nodeName: Text
-        nodePosition: {x: 1969, y: 138}
+        nodePosition: {x: 1969.3333, y: 138.22223}
         connectedNodeGuids:
-        - 7a02a4d4-e9c6-4bcd-ae86-28c1439f75f1
+        - a53fead8-b691-4983-98cc-e862940c7dd8
         dialogueText: Last one up the bus is a rotten egg!
         speakerName: Timmy
         speakerSprite: {fileID: 0}
@@ -138,6 +140,18 @@ MonoBehaviour:
       data:
         nodeGuid: 7a02a4d4-e9c6-4bcd-ae86-28c1439f75f1
         nodeName: End
-        nodePosition: {x: 2373, y: 142}
+        nodePosition: {x: 2634.2222, y: 311.55554}
         connectedNodeGuids: []
-        endReason: Dialogue Complete
+        endReason: Done
+    - rid: 27554445687259221
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: a53fead8-b691-4983-98cc-e862940c7dd8
+        nodeName: Event
+        nodePosition: {x: 2359.5554, y: 84.44444}
+        connectedNodeGuids:
+        - 7a02a4d4-e9c6-4bcd-ae86-28c1439f75f1
+        eventName: TakeoverToDirector
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []

@@ -37,8 +37,15 @@ public class Level1Director : LevelDirectors
 
     private IEnumerator StartCameraDolly()
     {
-        var cutsceneDolly = CinemachineCameraManager.Instance.GetCamera(endingCameraIndex).gameObject.GetComponent<CinemachineSplineDolly>();
-        
+        var camera = CinemachineCameraManager.Instance?.GetCamera(endingCameraIndex);
+        if (camera == null)
+        {
+            Debug.LogWarning("Level1Director: Ending camera not found or CinemachineCameraManager not available");
+            yield break;
+        }
+
+        var cutsceneDolly = camera.gameObject.GetComponent<CinemachineSplineDolly>();
+
         if (cutsceneDolly == null)
         {
             Debug.LogWarning("Level1Director: CinemachineSplineDolly component not found on ending camera");
@@ -67,7 +74,7 @@ public class Level1Director : LevelDirectors
         OnAnimationComplete();
     }
 
-    private void OnAnimationComplete()
+    public void OnAnimationComplete()
     {
         StartCoroutine(BoardActorsToBus());
     }
@@ -121,10 +128,6 @@ public class Level1Director : LevelDirectors
             // Parent the character to the bus
             busPassengerManager?.BoardCharacter(actor);
         }
-
-        Debug.Log("Level1Director: All actors boarded the bus");
-        SceneSwitching sceneSwitching = FindAnyObjectByType<SceneSwitching>();
-        sceneSwitching?.SwitchScene("InternBusStop");
     }
 
     private int FindActorPositionIndex(GameObject actor)
