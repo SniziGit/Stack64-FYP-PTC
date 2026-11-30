@@ -18,7 +18,7 @@ public class Level1Director : LevelDirectors
 
     [Header("References")]
     [SerializeField] private BoolTracker boolTracker;
-    [SerializeField] private BusPassengerManager busPassengerManager;
+    [SerializeField] private PassengerManager busPassengerManager;
 
     public override void PlayEndingCutscene()
     {
