@@ -29679,6 +29679,59 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 304215104}
   m_Mesh: {fileID: 3186219164752994728, guid: 94f38734d267f51439239a67803d9922, type: 3}
+--- !u!1 &304406056
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 304406057}
+  - component: {fileID: 304406058}
+  m_Layer: 6
+  m_Name: BusSeat3
+  m_TagString: Seat
+  m_Icon: {fileID: -5487077368411116049, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &304406057
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 304406056}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.70710576, z: -0, w: 0.70710784}
+  m_LocalPosition: {x: -1.9338617, y: 1.459, z: -0.86554337}
+  m_LocalScale: {x: 0.58960915, y: 0.58960915, z: 0.475508}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1651615957}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &304406058
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 304406056}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &307094353
 GameObject:
   m_ObjectHideFlags: 0
@@ -46077,15 +46130,16 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 504800190}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ed937f6021da0a3459119aa37578dde4, type: 3}
+  m_Script: {fileID: 11500000, guid: fb295ddfab976644d986620873cd339a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BusPassengerManager
-  busObject: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::PassengerManager
+  vehicleObject: {fileID: 1277300752}
   passengerHolder: {fileID: 0}
   boardingPosition: {fileID: 926359674}
-  hidePassengersOnBoard: 1
+  platformManager: {fileID: 1277300755}
+  hidePassengersOnBoard: 0
   disableNavMeshOnBoard: 0
 --- !u!1 &507474634
 GameObject:
@@ -91994,7 +92048,7 @@ Transform:
   m_GameObject: {fileID: 1202909884}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.7059514, z: -0, w: -0.7082603}
-  m_LocalPosition: {x: -2.496, y: 0.2942501, z: -0.853}
+  m_LocalPosition: {x: -2.496, y: 0.201, z: -0.853}
   m_LocalScale: {x: 1, y: 0.83333325, z: 0.6666691}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -96324,6 +96378,10 @@ PrefabInstance:
       value: 0.16
       objectReference: {fileID: 0}
     - target: {fileID: 8578450446040874015, guid: ec4de38adfbccc24bba0d9eba7cefbca, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8578450446040874015, guid: ec4de38adfbccc24bba0d9eba7cefbca, type: 3}
       propertyPath: m_AngularSpeed
       value: 120
       objectReference: {fileID: 0}
@@ -97314,8 +97372,8 @@ PrefabInstance:
       value: 2
       objectReference: {fileID: 0}
     m_RemovedComponents:
-    - {fileID: 8794612679898302152, guid: 5cd71341e4e35a541a425cf2dc2c34c3, type: 3}
     - {fileID: 7045708848283112775, guid: 5cd71341e4e35a541a425cf2dc2c34c3, type: 3}
+    - {fileID: 8794612679898302152, guid: 5cd71341e4e35a541a425cf2dc2c34c3, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects:
     - targetCorrespondingSourceObject: {fileID: 2838175085793262904, guid: 5cd71341e4e35a541a425cf2dc2c34c3, type: 3}
@@ -97444,6 +97502,11 @@ MonoBehaviour:
   dialogues:
   - Wah.. my legs pain..
   - '*Groans*'
+--- !u!195 &1274632868 stripped
+NavMeshAgent:
+  m_CorrespondingSourceObject: {fileID: 4291288920491455442, guid: 5cd71341e4e35a541a425cf2dc2c34c3, type: 3}
+  m_PrefabInstance: {fileID: 1274632849}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1274701850
 GameObject:
   m_ObjectHideFlags: 0
@@ -97724,6 +97787,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1277300754}
   - component: {fileID: 1277300753}
+  - component: {fileID: 1277300755}
   m_Layer: 0
   m_Name: BUSHOLDER
   m_TagString: Untagged
@@ -97766,6 +97830,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 1651615957}
   - {fileID: 355337085}
   - {fileID: 926359674}
   - {fileID: 892457116}
@@ -97774,6 +97839,24 @@ Transform:
   - {fileID: 413065805}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1277300755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1277300752}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 854476cd502ab4342af27c46bc01584c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlatformManager
+  platform: {fileID: 1277300752}
+  passengerHolder: {fileID: 504800191}
+  syncAgents: 1
+  agentLayer:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &1277389791
 GameObject:
   m_ObjectHideFlags: 0
@@ -109123,7 +109206,7 @@ MonoBehaviour:
   interactionIndicator: {fileID: 0}
   miniGameTrigger: {fileID: 0}
   miniGameCameraIndex: 3
-  gameTime: 30
+  gameTime: 20
   miniGameCanvas: {fileID: 1741907304}
   timerText: {fileID: 455627351}
   playerSprite: {fileID: 1274632851}
@@ -128510,6 +128593,59 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1651376521}
   m_Mesh: {fileID: -5321260103611251441, guid: 94f38734d267f51439239a67803d9922, type: 3}
+--- !u!1 &1651615956
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1651615957}
+  - component: {fileID: 1651615958}
+  m_Layer: 6
+  m_Name: Player Sittables
+  m_TagString: Seat
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &1651615957
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1651615956}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 304406057}
+  m_Father: {fileID: 1277300754}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1651615958
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1651615956}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc29d5354fe77b444bedf892c440a29a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SitInteraction
+  seatPositions:
+  - {fileID: 304406057}
+  autoCollectSeatPositions: 1
+  seatPositionTag: Seat
+  seatHeightOffset: 0
+  sitAnimationDuration: 0.4
+  standAnimationDuration: 0.4
+  hopHeight: 0.5
 --- !u!1 &1653147055
 GameObject:
   m_ObjectHideFlags: 0
@@ -140373,6 +140509,18 @@ MonoBehaviour:
     - onExecute:
         m_PersistentCalls:
           m_Calls:
+          - m_Target: {fileID: 1594534335}
+            m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
+            m_MethodName: SetActive
+            m_Mode: 6
+            m_Arguments:
+              m_ObjectArgument: {fileID: 0}
+              m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+              m_IntArgument: 0
+              m_FloatArgument: 0
+              m_StringArgument: 
+              m_BoolArgument: 0
+            m_CallState: 2
           - m_Target: {fileID: 1277300753}
             m_TargetAssemblyTypeName: UnityEngine.Animator, UnityEngine
             m_MethodName: set_enabled
@@ -140409,9 +140557,9 @@ MonoBehaviour:
               m_StringArgument: 
               m_BoolArgument: 0
             m_CallState: 2
-          - m_Target: {fileID: 0}
-            m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
-            m_MethodName: SetActive
+          - m_Target: {fileID: 1274632868}
+            m_TargetAssemblyTypeName: UnityEngine.AI.NavMeshAgent, UnityEngine
+            m_MethodName: set_enabled
             m_Mode: 6
             m_Arguments:
               m_ObjectArgument: {fileID: 0}
@@ -140419,7 +140567,7 @@ MonoBehaviour:
               m_IntArgument: 0
               m_FloatArgument: 0
               m_StringArgument: 
-              m_BoolArgument: 1
+              m_BoolArgument: 0
             m_CallState: 2
       waitForPrevious: 0
       completionWait: 0
@@ -140440,11 +140588,48 @@ MonoBehaviour:
       seatOffset: {x: 0, y: 0, z: 0}
       activateOnSceneStart: 0
       exitAfterInteraction: 1
-    movementAssignments: []
+    movementAssignments:
+    - npcCharacter: {fileID: 1594534335}
+      targetTransform: {fileID: 707087669}
+      targetRotation: {x: 0, y: 0, z: 0}
+      activateOnSceneStart: 1
+      useNavMesh: 0
+      overrideY: 0
+      arrivalDistance: 0
+      waitForPreviousMovement: 0
     forceParallelMovements: 0
     autoExecuteNextScene: 1
     autoExecuteDelay: 0
-    sceneEvents: []
+    sceneEvents:
+    - onExecute:
+        m_PersistentCalls:
+          m_Calls:
+          - m_Target: {fileID: 1594534335}
+            m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
+            m_MethodName: SetActive
+            m_Mode: 6
+            m_Arguments:
+              m_ObjectArgument: {fileID: 0}
+              m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+              m_IntArgument: 0
+              m_FloatArgument: 0
+              m_StringArgument: 
+              m_BoolArgument: 1
+            m_CallState: 2
+          - m_Target: {fileID: 1274632868}
+            m_TargetAssemblyTypeName: UnityEngine.AI.NavMeshAgent, UnityEngine
+            m_MethodName: set_enabled
+            m_Mode: 6
+            m_Arguments:
+              m_ObjectArgument: {fileID: 0}
+              m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+              m_IntArgument: 0
+              m_FloatArgument: 0
+              m_StringArgument: 
+              m_BoolArgument: 1
+            m_CallState: 2
+      waitForPrevious: 0
+      completionWait: 0
   - sceneName: Kids move to exit
     characterReferences:
     - {fileID: 1594534335}
@@ -140514,9 +140699,76 @@ MonoBehaviour:
       arrivalDistance: 0
       waitForPreviousMovement: 1
     forceParallelMovements: 0
-    autoExecuteNextScene: 0
+    autoExecuteNextScene: 1
     autoExecuteDelay: 0
     sceneEvents: []
+  - sceneName: Gramps takes a seat
+    characterReferences:
+    - {fileID: 1594534335}
+    - {fileID: 75538117}
+    - {fileID: 7372392048407640642}
+    - {fileID: 440701145892408342}
+    seatAssignments:
+    - npcCharacter: {fileID: 75538117}
+      seatObject: {fileID: 1063423999}
+      seatOffset: {x: 0, y: 0, z: 0}
+      activateOnSceneStart: 1
+      exitAfterInteraction: 0
+    movementAssignments:
+    - npcCharacter: {fileID: 440701145892408342}
+      targetTransform: {fileID: 203544593}
+      targetRotation: {x: 0, y: 0, z: 0}
+      activateOnSceneStart: 1
+      useNavMesh: 1
+      overrideY: 0
+      arrivalDistance: 0
+      waitForPreviousMovement: 0
+    - npcCharacter: {fileID: 7372392048407640642}
+      targetTransform: {fileID: 1441764074}
+      targetRotation: {x: 0, y: 0, z: 0}
+      activateOnSceneStart: 1
+      useNavMesh: 1
+      overrideY: 0
+      arrivalDistance: 0
+      waitForPreviousMovement: 1
+    - npcCharacter: {fileID: 440701145892408342}
+      targetTransform: {fileID: 2067743420}
+      targetRotation: {x: 0, y: 0, z: 0}
+      activateOnSceneStart: 1
+      useNavMesh: 1
+      overrideY: 0
+      arrivalDistance: 0
+      waitForPreviousMovement: 1
+    - npcCharacter: {fileID: 7372392048407640642}
+      targetTransform: {fileID: 1305865219}
+      targetRotation: {x: 0, y: 0, z: 0}
+      activateOnSceneStart: 1
+      useNavMesh: 1
+      overrideY: 0
+      arrivalDistance: 0
+      waitForPreviousMovement: 1
+    forceParallelMovements: 0
+    autoExecuteNextScene: 0
+    autoExecuteDelay: 0
+    sceneEvents:
+    - onExecute:
+        m_PersistentCalls:
+          m_Calls:
+          - m_Target: {fileID: 1966247740}
+            m_TargetAssemblyTypeName: TypewriterDialoguePackage.VisualEditor.DialogueGraphRunner,
+              Assembly-CSharp
+            m_MethodName: StartDialogue
+            m_Mode: 3
+            m_Arguments:
+              m_ObjectArgument: {fileID: 0}
+              m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+              m_IntArgument: 4
+              m_FloatArgument: 0
+              m_StringArgument: 
+              m_BoolArgument: 0
+            m_CallState: 2
+      waitForPrevious: 0
+      completionWait: 0
   activeSceneIndex: 0
   playFirstSceneOnStart: 1
   dialogueGraphRunner: {fileID: 1966247740}
@@ -155327,11 +155579,11 @@ PrefabInstance:
       objectReference: {fileID: 81315343}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: dialogueGraphs.Array.size
-      value: 4
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.size
-      value: 3
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: 'dialogueGraphs.Array.data[0]'
@@ -155350,12 +155602,16 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 11400000, guid: 15e21b50ab6d7fa47ad0789c1a2d7135, type: 2}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: 'dialogueGraphs.Array.data[4]'
+      value: 
+      objectReference: {fileID: 11400000, guid: 6f83eaccf8821574bb66a5da388dda7d, type: 2}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: speakerCameraBindings.Array.size
-      value: 5
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: speakerTransformBindings.Array.size
-      value: 5
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[0].functionName
@@ -155368,6 +155624,10 @@ PrefabInstance:
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[2].functionName
       value: swapCameraStandHere()
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[3].functionName
+      value: SleepytimeXinMin
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: speakerCameraBindings.Array.data[1].speakerName
@@ -155384,6 +155644,10 @@ PrefabInstance:
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: speakerCameraBindings.Array.data[4].speakerName
       value: Timmy
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: speakerCameraBindings.Array.data[5].speakerName
+      value: Ah Hock
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: speakerCameraBindings.Array.data[0].speakerCamera
@@ -155418,6 +155682,10 @@ PrefabInstance:
       value: Timmy
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: speakerTransformBindings.Array.data[5].speakerName
+      value: Ah Hock
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: speakerTransformBindings.Array.data[0].speakerTransform
       value: 
       objectReference: {fileID: 816805494}
@@ -155446,6 +155714,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[0].function.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
       value: 1
       objectReference: {fileID: 0}
@@ -155464,6 +155736,10 @@ PrefabInstance:
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[2].function.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
       value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[0].function.m_PersistentCalls.m_Calls.Array.data[0].m_Target
@@ -155486,6 +155762,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1862692395}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 2131657928}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[0].function.m_PersistentCalls.m_Calls.Array.data[1].m_CallState
       value: 2
       objectReference: {fileID: 0}
@@ -155495,6 +155775,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[2].function.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
@@ -155518,6 +155802,10 @@ PrefabInstance:
       value: SwitchToCamera
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: ExecuteFirstScene
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[0].function.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
       value: LevelDirector, Assembly-CSharp
       objectReference: {fileID: 0}
@@ -155536,6 +155824,10 @@ PrefabInstance:
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[2].function.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
       value: CinemachineCameraManager, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: LevelDirector, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[0].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_IntArgument
@@ -155596,6 +155888,10 @@ PrefabInstance:
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[2].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
       value: Unity.Cinemachine.CinemachineCamera, Unity.Cinemachine
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
       objectReference: {fileID: 0}
     - target: {fileID: 8928339779885018311, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: m_Name
@@ -166001,11 +166297,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelDirector
   sceneDataList:
-  - sceneName: Offer Gramps Seat
-    characterReferences:
-    - {fileID: 75538117}
-    - {fileID: 7372392048407640642}
-    - {fileID: 440701145892408342}
+  - sceneName: SeatableSeat
+    characterReferences: []
     seatAssignments: []
     movementAssignments: []
     forceParallelMovements: 0
@@ -166015,7 +166308,7 @@ MonoBehaviour:
     - onExecute:
         m_PersistentCalls:
           m_Calls:
-          - m_Target: {fileID: 1895310719}
+          - m_Target: {fileID: 1651615956}
             m_TargetAssemblyTypeName: UnityEngine.GameObject, UnityEngine
             m_MethodName: SetActive
             m_Mode: 6

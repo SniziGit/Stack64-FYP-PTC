@@ -3,13 +3,16 @@ using System.Collections.Generic;
 
 /// <summary>
 /// Manages passengers boarding and disembarking from a vehicle (bus, train, etc.).
-/// Characters stay in world space; PlatformManager handles synchronization with moving platform.
+/// Handles parenting characters to the vehicle and unparenting them when needed.
 /// </summary>
 public class PassengerManager : MonoBehaviour
 {
     [Header("Vehicle References")]
     [Tooltip("The vehicle GameObject (bus, train, etc.)")]
     [SerializeField] private GameObject vehicleObject;
+
+    [Tooltip("The GameObject under the vehicle where passengers will be parented (e.g., 'PassengerHolder')")]
+    [SerializeField] private Transform passengerHolder;
 
     [Tooltip("Transform where characters should be positioned when boarding")]
     [SerializeField] private Transform boardingPosition;
@@ -18,17 +21,19 @@ public class PassengerManager : MonoBehaviour
     [SerializeField] private PlatformManager platformManager;
 
     [Header("Settings")]
-    [Tooltip("Characters that are already boarded when scene starts (will be auto-registered)")]
-    [SerializeField] private GameObject[] preBoardedCharacters;
-
     [Tooltip("Whether to hide passengers after boarding")]
     [SerializeField] private bool hidePassengersOnBoard = true;
 
     [Tooltip("Whether to disable NavMeshAgent after boarding (set to false to allow movement on bus)")]
     [SerializeField] private bool disableNavMeshOnBoard = false;
 
-    // Track all passengers currently on the vehicle
-    private Dictionary<GameObject, Vector3> boardedPassengers = new Dictionary<GameObject, Vector3>();
+    // Track all passengers currently on the bus
+    public Dictionary<GameObject, Vector3> boardedPassengers = new Dictionary<GameObject, Vector3>();
+
+    /// <summary>
+    /// Reference to the passenger holder transform
+    /// </summary>
+    public Transform PassengerHolder => passengerHolder;
 
     /// <summary>
     /// Reference to the boarding position
@@ -37,45 +42,28 @@ public class PassengerManager : MonoBehaviour
 
     private void Awake()
     {
-        // Auto-register pre-boarded characters
-        if (preBoardedCharacters != null && preBoardedCharacters.Length > 0)
+        // If passengerHolder is not assigned, try to find/create it under the vehicle
+        if (passengerHolder == null && vehicleObject != null)
         {
-            foreach (var character in preBoardedCharacters)
+            passengerHolder = vehicleObject.transform.Find("PassengerHolder");
+            if (passengerHolder == null)
             {
-                if (character != null)
-                {
-                    boardedPassengers[character] = character.transform.position;
-
-                    // Handle NavMeshAgent
-                    UnityEngine.AI.NavMeshAgent agent = character.GetComponent<UnityEngine.AI.NavMeshAgent>();
-                    if (agent != null)
-                    {
-                        if (disableNavMeshOnBoard)
-                        {
-                            agent.enabled = false;
-                        }
-                        else if (platformManager != null)
-                        {
-                            platformManager.RegisterAgent(agent);
-                        }
-                    }
-
-                    // Hide if setting is enabled
-                    if (hidePassengersOnBoard)
-                    {
-                        character.SetActive(false);
-                    }
-                }
+                // Create a new holder under the vehicle
+                GameObject holder = new GameObject("PassengerHolder");
+                holder.transform.SetParent(vehicleObject.transform);
+                holder.transform.localPosition = Vector3.zero;
+                passengerHolder = holder.transform;
+                Debug.Log("PassengerManager: Created PassengerHolder under vehicle");
             }
         }
     }
 
     /// <summary>
-    /// Boards a character onto the vehicle (characters are NOT parented, movement handled by PlatformManager)
+    /// Boards a character onto the vehicle by parenting them to the passenger holder
     /// </summary>
     /// <param name="character">The character GameObject to board</param>
-    /// <param name="worldPosition">Optional world position to place the character at (relative to vehicle)</param>
-    public void BoardCharacter(GameObject character, Vector3? worldPosition = null)
+    /// <param name="localPosition">Optional local position relative to passenger holder</param>
+    public void BoardCharacter(GameObject character, Vector3? localPosition = null)
     {
         if (character == null)
         {
@@ -83,23 +71,30 @@ public class PassengerManager : MonoBehaviour
             return;
         }
 
-        if (vehicleObject == null)
+        if (passengerHolder == null)
         {
-            Debug.LogError("PassengerManager: Vehicle object not assigned");
+            Debug.LogError("PassengerManager: Passenger holder not assigned");
             return;
         }
 
-        // Store the character for tracking
+        // Store original world position for later reference
         boardedPassengers[character] = character.transform.position;
 
-        // Set world position if provided, otherwise use current position
-        if (worldPosition.HasValue)
+        // Parent the character to the passenger holder
+        character.transform.SetParent(passengerHolder);
+
+        // Set local position if provided, otherwise use current world position converted to local
+        if (localPosition.HasValue)
         {
-            character.transform.position = worldPosition.Value;
+            character.transform.localPosition = localPosition.Value;
+        }
+        else
+        {
+            character.transform.localPosition = Vector3.zero;
         }
 
-        // Keep character in world space (no parenting)
-        // PlatformManager will handle moving them with the vehicle
+        // Reset rotation to match vehicle
+        character.transform.localRotation = Quaternion.identity;
 
         // Hide passenger if setting is enabled
         if (hidePassengersOnBoard)
@@ -129,7 +124,7 @@ public class PassengerManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Disembarks a character from the vehicle
+    /// Disembarks a character from the vehicle by unparenting them
     /// </summary>
     /// <param name="character">The character GameObject to disembark</param>
     /// <param name="worldPosition">Optional world position to place the character at</param>
@@ -148,7 +143,8 @@ public class PassengerManager : MonoBehaviour
             return;
         }
 
-        // Character is already in world space (no unparenting needed)
+        // Unparent from the vehicle (move to scene root)
+        character.transform.SetParent(null);
 
         // Set world position
         if (worldPosition.HasValue)
@@ -219,20 +215,20 @@ public class PassengerManager : MonoBehaviour
     /// Boards multiple characters at once
     /// </summary>
     /// <param name="characters">Array of characters to board</param>
-    /// <param name="worldPositions">Optional array of world positions (must match characters length)</param>
-    public void BoardCharacters(GameObject[] characters, Vector3[] worldPositions = null)
+    /// <param name="localPositions">Optional array of local positions (must match characters length)</param>
+    public void BoardCharacters(GameObject[] characters, Vector3[] localPositions = null)
     {
         if (characters == null || characters.Length == 0)
             return;
 
         for (int i = 0; i < characters.Length; i++)
         {
-            Vector3? worldPos = null;
-            if (worldPositions != null && i < worldPositions.Length)
+            Vector3? localPos = null;
+            if (localPositions != null && i < localPositions.Length)
             {
-                worldPos = worldPositions[i];
+                localPos = localPositions[i];
             }
-            BoardCharacter(characters[i], worldPos);
+            BoardCharacter(characters[i], localPos);
         }
     }
 
