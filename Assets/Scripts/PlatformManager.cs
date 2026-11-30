@@ -13,6 +13,9 @@ public class PlatformManager : MonoBehaviour
     [Tooltip("The moving platform (bus, train, etc.) GameObject")]
     [SerializeField] private GameObject platform;
 
+    [Tooltip("Transform that holds passengers (same as PassengerManager's passengerHolder)")]
+    [SerializeField] private Transform passengerHolder;
+
     [Header("Settings")]
     [Tooltip("Whether to synchronize agents on the platform")]
     [SerializeField] private bool syncAgents = true;
@@ -45,7 +48,7 @@ public class PlatformManager : MonoBehaviour
         previousPlatformRotation = platform.transform.rotation;
     }
 
-    private void FixedUpdate()
+    private void LateUpdate()
     {
         if (!syncAgents || platform == null)
             return;
@@ -56,12 +59,6 @@ public class PlatformManager : MonoBehaviour
 
         Vector3 deltaPosition = currentPosition - previousPlatformPosition;
         Quaternion deltaRotation = currentRotation * Quaternion.Inverse(previousPlatformRotation);
-
-        // Debug: Always log agent count
-        if (platformAgents.Count > 0)
-        {
-            Debug.Log($"PlatformManager: Tracking {platformAgents.Count} agents, delta: {deltaPosition}");
-        }
 
         // Update tracked agents only if platform moved significantly
         if (deltaPosition.sqrMagnitude > 0.0001f || deltaRotation != Quaternion.identity)
@@ -83,12 +80,6 @@ public class PlatformManager : MonoBehaviour
         if (deltaPosition.sqrMagnitude < 0.0001f && deltaRotation == Quaternion.identity)
             return;
 
-        // Debug: Log platform movement
-        if (deltaPosition.sqrMagnitude > 0.0001f)
-        {
-            Debug.Log($"PlatformManager: Platform moved by {deltaPosition}");
-        }
-
         List<NavMeshAgent> agentsToRemove = new List<NavMeshAgent>();
 
         foreach (var kvp in platformAgents)
@@ -97,6 +88,13 @@ public class PlatformManager : MonoBehaviour
 
             // Check if agent still exists and is valid
             if (agent == null || !agent.enabled || !agent.gameObject.activeInHierarchy)
+            {
+                agentsToRemove.Add(agent);
+                continue;
+            }
+
+            // Check if agent is still on the platform (child of passengerHolder)
+            if (passengerHolder != null && agent.transform.parent != passengerHolder)
             {
                 agentsToRemove.Add(agent);
                 continue;
@@ -135,43 +133,16 @@ public class PlatformManager : MonoBehaviour
             agent.transform.rotation = deltaRotation * agent.transform.rotation;
         }
 
-        // Store current destination if agent has one
-        bool hasDestination = agent.hasPath;
-        Vector3? oldDestination = hasDestination ? (Vector3?)agent.destination : null;
-
-        // Stop agent temporarily to prevent fighting the warp
-        bool wasStopped = agent.isStopped;
-        agent.isStopped = true;
-
         // Warp agent to new position
         if (agent.isOnNavMesh)
         {
             agent.Warp(newPos);
-
-            // Update destination if agent had one
-            if (hasDestination && oldDestination.HasValue)
-            {
-                Vector3 newDestination = oldDestination.Value + deltaPosition;
-                if (deltaRotation != Quaternion.identity)
-                {
-                    Vector3 relativeDest = oldDestination.Value - platform.transform.position;
-                    Vector3 rotatedDest = deltaRotation * relativeDest;
-                    newDestination = platform.transform.position + rotatedDest;
-                }
-                agent.SetDestination(newDestination);
-            }
-
-            Debug.Log($"PlatformManager: Warped {agent.gameObject.name} from {currentPos} to {newPos}");
         }
         else
         {
             // If not on NavMesh, just move transform
             agent.transform.position = newPos;
-            Debug.Log($"PlatformManager: Moved {agent.gameObject.name} (not on NavMesh) from {currentPos} to {newPos}");
         }
-
-        // Restore stopped state (keep it stopped to prevent auto-movement fighting)
-        // If the agent needs to move, external code should call agent.isStopped = false
     }
 
     /// <summary>
@@ -205,6 +176,22 @@ public class PlatformManager : MonoBehaviour
         {
             platformAgents.Remove(agent);
             Debug.Log($"PlatformManager: Unregistered {agent.gameObject.name}");
+        }
+    }
+
+    /// <summary>
+    /// Automatically registers all NavMeshAgents that are children of passengerHolder
+    /// </summary>
+    public void RegisterAllPassengerAgents()
+    {
+        if (passengerHolder == null)
+            return;
+
+        NavMeshAgent[] allAgents = passengerHolder.GetComponentsInChildren<NavMeshAgent>();
+
+        foreach (var agent in allAgents)
+        {
+            RegisterAgent(agent);
         }
     }
 

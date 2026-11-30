@@ -28,6 +28,7 @@ public class SitInteraction : MonoBehaviour
     private Coroutine[] standCoroutines;
     private Vector3[] originalPositions;
     private Quaternion[] originalRotations;
+    private Vector3[] originalScales;
 
     private SitInteraction benchRoot;
 
@@ -56,6 +57,7 @@ public class SitInteraction : MonoBehaviour
         standCoroutines = new Coroutine[seatCount];
         originalPositions = new Vector3[seatCount];
         originalRotations = new Quaternion[seatCount];
+        originalScales = new Vector3[seatCount];
     }
 
     private SitInteraction FindBenchRoot()
@@ -245,12 +247,22 @@ public class SitInteraction : MonoBehaviour
             standCoroutines[seatIndex] != null)
             return false;
 
-        // Save original position and rotation
+        // Save original position, rotation, and scale
         originalPositions[seatIndex] = character.transform.position;
         originalRotations[seatIndex] = character.transform.rotation;
+        originalScales[seatIndex] = character.transform.localScale;
 
         // Disable movement and physics
         MovementLock.GetOrAdd(character).Lock();
+
+        // Disable SpriteAnimator to prevent scale modification while sitting
+        SpriteAnimator spriteAnimator = character.GetComponent<SpriteAnimator>();
+        if (spriteAnimator != null)
+        {
+            spriteAnimator.enabled = false;
+            // Force reset scale immediately to prevent squash/stretch from persisting
+            spriteAnimator.ForceReset();
+        }
 
         sitCoroutines[seatIndex] =
             StartCoroutine(HopToSeatAnimation(character, seatIndex));
@@ -274,7 +286,8 @@ public class SitInteraction : MonoBehaviour
             {
                 sitCoroutines[seatIndex] = null;
                 Debug.Log("Character successfully sat on bench!");
-            }
+            },
+            originalScales[seatIndex] // Restore original scale
         );
     }
 
@@ -311,8 +324,19 @@ public class SitInteraction : MonoBehaviour
             standAnimationDuration,
             () =>
             {
+                // Restore original scale
+                character.transform.localScale = originalScales[seatIndex];
+
                 // Restore physics and movement AFTER landing
                 character.GetComponent<MovementLock>()?.Unlock();
+
+                // Re-enable SpriteAnimator after standing up
+                SpriteAnimator spriteAnimator = character.GetComponent<SpriteAnimator>();
+                if (spriteAnimator != null)
+                {
+                    spriteAnimator.enabled = true;
+                    spriteAnimator.ForceReset(); // Reset to base scale
+                }
 
                 standCoroutines[seatIndex] = null;
                 onComplete?.Invoke();
@@ -333,10 +357,12 @@ public class SitInteraction : MonoBehaviour
         Vector3 targetPosition,
         Quaternion? targetRotation,
         float duration,
-        System.Action onComplete)
+        System.Action onComplete,
+        Vector3? targetScale = null)
     {
         Vector3 startPosition = character.transform.position;
         Quaternion startRotation = character.transform.rotation;
+        Vector3 startScale = character.transform.localScale;
         float elapsedTime = 0f;
 
         while (elapsedTime < duration)
@@ -370,14 +396,28 @@ public class SitInteraction : MonoBehaviour
                 );
             }
 
+            // Restore scale if a target scale was given
+            if (targetScale.HasValue)
+            {
+                character.transform.localScale = Vector3.Lerp(
+                    startScale,
+                    targetScale.Value,
+                    smoothT
+                );
+            }
+
             yield return null;
         }
 
-        // Ensure exact landing position and rotation
+        // Ensure exact landing position, rotation, and scale
         character.transform.position = targetPosition;
         if (targetRotation.HasValue)
         {
             character.transform.rotation = targetRotation.Value;
+        }
+        if (targetScale.HasValue)
+        {
+            character.transform.localScale = targetScale.Value;
         }
 
         onComplete?.Invoke();
