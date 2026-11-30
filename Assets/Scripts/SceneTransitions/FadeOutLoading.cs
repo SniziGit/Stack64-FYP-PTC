@@ -197,4 +197,11 @@ public class FadeOutLoading : Singleton<FadeOutLoading>
             FadeCoroutine(1f, 0f)
         );
     }
+
+    public void FadeOut()
+    {
+        StartCoroutine(
+            FadeCoroutine(0f, 1f)
+        );
+    }
 }
