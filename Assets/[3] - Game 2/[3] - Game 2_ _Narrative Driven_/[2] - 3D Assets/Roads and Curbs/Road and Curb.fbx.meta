@@ -5,6 +5,11 @@ ModelImporter:
   internalIDToNameTable: []
   externalObjects:
   - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Roads_and_Curbs
+    second: {fileID: 2100000, guid: 3814d647fc4c11c49ad278debddad685, type: 2}
+  - first:
       type: UnityEngine:Texture2D
       assembly: UnityEngine.CoreModule
       name: Roads_and_Curbs_Base_color
