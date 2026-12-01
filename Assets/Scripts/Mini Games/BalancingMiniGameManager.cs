@@ -233,17 +233,17 @@ public class BalancingMiniGameManager : MiniGameBase, IPointerDownHandler, IPoin
         float rotationSpeed = grandpasBalance;
         int rotationDirection = balanceDirection;
 
-        // Left icon turns sprite right (positive Z), Right icon turns sprite left (negative Z)
+        // Right icon turns sprite right (positive Z), Left icon turns sprite left (negative Z)
         // If player is holding, override natural balance direction
         if (isHoldingLeft)
         {
             rotationSpeed = regainBalance;
-            rotationDirection = 1;
+            rotationDirection = -1;
         }
         else if (isHoldingRight)
         {
             rotationSpeed = regainBalance;
-            rotationDirection = -1;
+            rotationDirection = 1;
         }
 
         // Apply rotation
