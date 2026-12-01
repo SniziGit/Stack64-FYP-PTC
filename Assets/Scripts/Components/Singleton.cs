@@ -27,6 +27,12 @@ public abstract class Singleton<T> : MonoBehaviour where T : Singleton<T>
 
     protected virtual void Awake()
     {
+        // Check if existing instance is destroyed (stale reference from previous scene)
+        if (Instance != null && !Instance.gameObject)
+        {
+            Instance = null;
+        }
+
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -43,8 +49,8 @@ public abstract class Singleton<T> : MonoBehaviour where T : Singleton<T>
 
     protected virtual void OnDestroy()
     {
-        // Only clear if we are still the registered instance
-        // (a new scene's instance may already have taken over)
+        // Always clear the instance if this is the one being destroyed
+        // This ensures scene-specific singletons don't leave stale references
         if (Instance == this)
         {
             Instance = null;

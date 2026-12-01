@@ -1,0 +1,125 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6cf4a93ff5baab4b88703ab6c09d6ec, type: 3}
+  m_Name: So thats how it is...
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraph
+  nodes:
+  - rid: 8375727301917933635
+  - rid: 8375727301917933640
+  - rid: 53375817871261911
+  - rid: 53375817871261912
+  - rid: 53375817871261913
+  - rid: 53375817871261914
+  - rid: 53375817871261916
+  startNodeGuid: 68ec7573-414c-47ae-bd42-c6bd0d69c285
+  variables: []
+  functionNames:
+  - Swap unc to some random banter
+  buttonInputNames: []
+  speakerNames:
+  - Xin Min
+  - Ah Hock
+  references:
+    version: 2
+    RefIds:
+    - rid: 53375817871261911
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 7b50ae18-d256-4fd1-9dfa-4cdfdc1fa4a5
+        nodeName: Text
+        nodePosition: {x: 852, y: 508}
+        connectedNodeGuids:
+        - e7527970-3b13-4f43-aabf-34c2ae66b5db
+        dialogueText: Ah so that's what happened.
+        speakerName: Xin Min
+        speakerSprite: {fileID: 0}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 53375817871261912
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: e7527970-3b13-4f43-aabf-34c2ae66b5db
+        nodeName: Text
+        nodePosition: {x: 1166, y: 508}
+        connectedNodeGuids:
+        - dc3e481f-872f-49a8-abcc-e303b7789ab5
+        dialogueText: Haih it's whatever now. No point hoping that they will even
+          listen
+        speakerName: Ah Hock
+        speakerSprite: {fileID: 0}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 53375817871261913
+      type: {class: ChoiceNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: dc3e481f-872f-49a8-abcc-e303b7789ab5
+        nodeName: Choice
+        nodePosition: {x: 1660, y: 507.3333}
+        connectedNodeGuids: []
+        choices:
+        - choiceText: Go talk to the kids.
+          conditionVariable: 
+          conditionValue: 
+          requireCondition: 0
+          connectedNodeGuid: 01c9d35c-c9f4-4da6-8667-8877cfab15b3
+        speakerName: Xin Min
+        displayInWorldSpace: 0
+    - rid: 53375817871261914
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 01c9d35c-c9f4-4da6-8667-8877cfab15b3
+        nodeName: Text
+        nodePosition: {x: 1906.6666, y: 508}
+        connectedNodeGuids:
+        - 1f6b1505-fb74-45c0-9ae2-b99bd33d841e
+        dialogueText: I'll see if I can talk to them
+        speakerName: Xin Min
+        speakerSprite: {fileID: 0}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 53375817871261916
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 1f6b1505-fb74-45c0-9ae2-b99bd33d841e
+        nodeName: Event
+        nodePosition: {x: 2118, y: 289.33334}
+        connectedNodeGuids:
+        - 35d08e84-0508-4ad9-9af2-5061ce46b8f2
+        eventName: Swap unc to some random banter
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
+    - rid: 8375727301917933635
+      type: {class: StartNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 68ec7573-414c-47ae-bd42-c6bd0d69c285
+        nodeName: Start
+        nodePosition: {x: 758, y: 508}
+        connectedNodeGuids:
+        - 7b50ae18-d256-4fd1-9dfa-4cdfdc1fa4a5
+    - rid: 8375727301917933640
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 35d08e84-0508-4ad9-9af2-5061ce46b8f2
+        nodeName: End
+        nodePosition: {x: 2483.3335, y: 507.3333}
+        connectedNodeGuids: []
+        endReason: Minigame

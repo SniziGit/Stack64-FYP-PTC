@@ -6,10 +6,10 @@ using Storyline;
 using System.Collections;
 
 /// <summary>
-/// LevelManager is a singleton class that manages level-specific settings including timer duration, UI references, storyline configuration, and NPC registration.
+/// LevelManager manages level-specific settings including timer duration, UI references, storyline configuration, and NPC registration.
 /// <para>Level-specific fields are configured here and read by GameManager during runtime.</para>
 /// </summary>
-public class LevelManager : Singleton<LevelManager>
+public class LevelManager : MonoBehaviour
 {
     [Header("Timer Settings")]
     [Tooltip("Total time in minutes")]
@@ -50,11 +50,19 @@ public class LevelManager : Singleton<LevelManager>
     public NPCStorylineController[] NPCControllers => npcControllers;
     public bool IsLevelConcluded => isLevelConcluded;
 
+    /// <summary>
+    /// Find the LevelManager in the current scene
+    /// </summary>
+    public static LevelManager Find()
+    {
+        return FindFirstObjectByType<LevelManager>();
+    }
+
     private void Start()
     {
         // Reset per-level flags for this level
         GameStateTracker.Instance?.ClearFlags();
-        BoolTracker.Instance?.ResetLocalFlags();
+        BoolTracker.Find()?.ResetLocalFlags();
 
         // Subscribe to GameManager events
         if (GameManager.Instance != null)
@@ -64,10 +72,8 @@ public class LevelManager : Singleton<LevelManager>
         }
     }
 
-    protected override void OnDestroy()
+    private void OnDestroy()
     {
-        base.OnDestroy();
-
         // Unsubscribe from GameManager events
         if (GameManager.Instance != null)
         {

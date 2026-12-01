@@ -135,9 +135,10 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (!skipCameraRestore)
         {
             // Normal camera restoration
-            if (CinemachineCameraManager.Instance != null)
+            var cameraManager = CinemachineCameraManager.Find();
+            if (cameraManager != null)
             {
-                CinemachineCameraManager.Instance.SwitchToCamera(0);
+                cameraManager.SwitchToCamera(0);
             }
 
             if (player != null)
@@ -300,6 +301,10 @@ public class UncleWalkingMiniGame : MiniGameBase
             {
                 MovePlayer(moveSpeed, 40f);
                 lastDirection = 1;
+                if (cameraController != null)
+                {
+                    cameraController.RotateCameraLeft();
+                }
             }
         }
     }
@@ -316,6 +321,10 @@ public class UncleWalkingMiniGame : MiniGameBase
             {
                 MovePlayer(moveSpeed, -40f);
                 lastDirection = -1;
+                if (cameraController != null)
+                {
+                    cameraController.RotateCameraRight();
+                }
             }
         }
     }
@@ -385,6 +394,12 @@ public class UncleWalkingMiniGame : MiniGameBase
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         playerSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
 
+        // Reset camera rotation
+        if (cameraController != null)
+        {
+            cameraController.ResetCameraRotation();
+        }
+
         // Re-enable SpriteAnimator after reset
         if (playerSpriteAnimator != null)
         {
@@ -434,9 +449,10 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (rb != null) rb.isKinematic = false;
 
         // Call LevelManager to conclude the level (same as when timer runs out)
-        if (LevelManager.Instance != null)
+        var levelManager = LevelManager.Find();
+        if (levelManager != null)
         {
-            LevelManager.Instance.ConcludeLevel();
+            levelManager.ConcludeLevel();
         }
         else
         {

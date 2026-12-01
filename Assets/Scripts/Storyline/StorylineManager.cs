@@ -9,7 +9,7 @@ namespace Storyline
     /// Central manager for coordinating multiple NPC storylines and scene transitions
     /// Use this to trigger scene changes based on storyline progression
     /// </summary>
-    public class StorylineManager : Singleton<StorylineManager>
+    public class StorylineManager : MonoBehaviour
     {
 
         [Header("NPC Controllers")]
@@ -30,17 +30,19 @@ namespace Storyline
 
         private Dictionary<NPCStorylineController, bool> npcCompletionStatus;
 
-        protected override void Awake()
+        private void Awake()
         {
-            base.Awake();
-
-            // Destroyed as a duplicate instance
-            if (Instance != this)
-                return;
-
             // Initialize NPC tracking
             npcControllers ??= new List<NPCStorylineController>();
             npcCompletionStatus = new Dictionary<NPCStorylineController, bool>();
+        }
+
+        /// <summary>
+        /// Find the StorylineManager in the current scene
+        /// </summary>
+        public static StorylineManager Find()
+        {
+            return FindFirstObjectByType<StorylineManager>();
         }
 
         private void Start()

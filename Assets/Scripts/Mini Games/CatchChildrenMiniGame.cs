@@ -240,7 +240,11 @@ public class CatchChildrenMiniGame : MiniGameBase
         if (gameWon)
         {
             benches.ForEach(b => b.SetActive(false));
-            BoolTracker.Instance.BusStation_stoppedBoys = true;
+            var boolTracker = BoolTracker.Find();
+            if (boolTracker != null)
+            {
+                boolTracker.BusStation_stoppedBoys = true;
+            }
         }
         else
         {

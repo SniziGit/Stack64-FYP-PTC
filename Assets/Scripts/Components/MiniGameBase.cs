@@ -108,9 +108,11 @@ public abstract class   MiniGameBase : MonoBehaviour
             dialogueRunner.SuppressCameraReset();
         }
 
-        CinemachineCameraManager.Instance.SwitchToCamera(miniGameCameraIndex);
+        var cameraManager = CinemachineCameraManager.Find();
+        cameraManager?.SwitchToCamera(miniGameCameraIndex);
         // Check if level has concluded (timer ran out)
-        if (LevelManager.Instance != null && LevelManager.Instance.IsLevelConcluded)
+        var levelManager = LevelManager.Find();
+        if (levelManager != null && levelManager.IsLevelConcluded)
         {
             Debug.LogWarning("Cannot start minigame: Level timer has run out!");
             return;
@@ -140,9 +142,10 @@ public abstract class   MiniGameBase : MonoBehaviour
         gameWon = false;
 
         // Switch to minigame camera using CinemachineCameraManager
-        if (CinemachineCameraManager.Instance != null)
+        var cameraManager = CinemachineCameraManager.Find();
+        if (cameraManager != null)
         {
-            CinemachineCameraManager.Instance.SwitchToCamera(miniGameCameraIndex);
+            cameraManager.SwitchToCamera(miniGameCameraIndex);
         }
         else
         {
@@ -175,9 +178,10 @@ public abstract class   MiniGameBase : MonoBehaviour
     private void RestoreGameState()
     {
         // Switch back to main camera using CinemachineCameraManager
-        if (CinemachineCameraManager.Instance != null)
+        var cameraManager = CinemachineCameraManager.Find();
+        if (cameraManager != null)
         {
-            CinemachineCameraManager.Instance.SwitchToCamera(0);
+            cameraManager.SwitchToCamera(0);
         }
         else
         {

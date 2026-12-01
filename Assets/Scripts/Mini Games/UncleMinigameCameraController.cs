@@ -7,6 +7,7 @@ public class UncleMinigameCameraController : MonoBehaviour
     [Header("Camera Settings")]
     [SerializeField] private int minigameCameraIndex = 1;
     [SerializeField] private float cameraFallDuration = 2f;
+    [SerializeField] private float cameraRotationAmount = 2f;
 
     private GameObject minigameCameraObj;
     private CinemachineCamera minigameCamera;
@@ -16,6 +17,7 @@ public class UncleMinigameCameraController : MonoBehaviour
     private Quaternion originalCameraRotation;
     private Vector3 originalFollowOffset;
     private bool cameraEffectTriggered = false;
+    private float currentCameraRotationZ = 0f;
 
     public bool CameraEffectTriggered => cameraEffectTriggered;
     public GameObject MinigameCameraObj => minigameCameraObj;
@@ -24,10 +26,12 @@ public class UncleMinigameCameraController : MonoBehaviour
     public void Initialize(GameObject player)
     {
         cameraEffectTriggered = false;
+        currentCameraRotationZ = 0f;
 
-        if (CinemachineCameraManager.Instance != null)
+        var cameraManager = CinemachineCameraManager.Find();
+        if (cameraManager != null)
         {
-            var camera = CinemachineCameraManager.Instance.GetCamera(minigameCameraIndex);
+            var camera = cameraManager.GetCamera(minigameCameraIndex);
             if (camera != null)
             {
                 minigameCameraObj = camera.gameObject;
@@ -54,6 +58,7 @@ public class UncleMinigameCameraController : MonoBehaviour
 
     public void RestoreCamera()
     {
+        currentCameraRotationZ = 0f;
         if (minigameCameraObj != null)
         {
             minigameCameraObj.transform.rotation = originalCameraRotation;
@@ -61,6 +66,45 @@ public class UncleMinigameCameraController : MonoBehaviour
         if (minigameCameraFollow != null)
         {
             minigameCameraFollow.FollowOffset = originalFollowOffset;
+        }
+    }
+
+    public void ResetCameraRotation()
+    {
+        currentCameraRotationZ = 0f;
+        if (minigameCameraObj != null)
+        {
+            minigameCameraObj.transform.rotation = Quaternion.Euler(
+                minigameCameraObj.transform.rotation.eulerAngles.x,
+                minigameCameraObj.transform.rotation.eulerAngles.y,
+                0f
+            );
+        }
+    }
+
+    public void RotateCameraLeft()
+    {
+        currentCameraRotationZ -= cameraRotationAmount;
+        if (minigameCameraObj != null)
+        {
+            minigameCameraObj.transform.rotation = Quaternion.Euler(
+                minigameCameraObj.transform.rotation.eulerAngles.x,
+                minigameCameraObj.transform.rotation.eulerAngles.y,
+                currentCameraRotationZ
+            );
+        }
+    }
+
+    public void RotateCameraRight()
+    {
+        currentCameraRotationZ += cameraRotationAmount;
+        if (minigameCameraObj != null)
+        {
+            minigameCameraObj.transform.rotation = Quaternion.Euler(
+                minigameCameraObj.transform.rotation.eulerAngles.x,
+                minigameCameraObj.transform.rotation.eulerAngles.y,
+                currentCameraRotationZ
+            );
         }
     }
 

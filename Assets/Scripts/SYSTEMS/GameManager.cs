@@ -25,7 +25,8 @@ public class GameManager : Singleton<GameManager>
     private void Start()
     {
         // Get total minutes from LevelManager
-        float totalMinutes = LevelManager.Instance != null ? LevelManager.Instance.TotalMinutes : 10f;
+        var levelManager = LevelManager.Find();
+        float totalMinutes = levelManager != null ? levelManager.TotalMinutes : 10f;
         totalTime = totalMinutes * 60f; // Convert to seconds
         elapsedTime = 0f;
         isTimerRunning = true;
@@ -84,29 +85,29 @@ public class GameManager : Singleton<GameManager>
             Debug.Log("GameStateTracker created");
         }
 
-        // Ensure StorylineManager exists
-        if (StorylineManager.Instance == null)
+        // Find StorylineManager in scene (should be pre-placed)
+        var storylineManager = StorylineManager.Find();
+        if (storylineManager == null)
         {
-            GameObject managerObj = new GameObject("StorylineManager");
-            managerObj.AddComponent<StorylineManager>();
-            Debug.Log("StorylineManager created");
+            Debug.LogWarning("GameManager: StorylineManager not found in scene!");
         }
 
         // Register NPC controllers from LevelManager
-        if (LevelManager.Instance != null && LevelManager.Instance.NPCControllers != null && StorylineManager.Instance != null)
+        var levelManager = LevelManager.Find();
+        if (levelManager != null && levelManager.NPCControllers != null && storylineManager != null)
         {
-            foreach (var npc in LevelManager.Instance.NPCControllers)
+            foreach (var npc in levelManager.NPCControllers)
             {
                 if (npc != null)
                 {
-                    StorylineManager.Instance.RegisterNPC(npc);
+                    storylineManager.RegisterNPC(npc);
                     Debug.Log($"Registered NPC: {npc.name}");
                 }
             }
         }
 
         // Auto-start storylines if enabled
-        if (LevelManager.Instance != null && LevelManager.Instance.AutoStartStorylines)
+        if (levelManager != null && levelManager.AutoStartStorylines)
         {
             StartCoroutine(StartStorylinesWithDelay());
         }
@@ -114,19 +115,21 @@ public class GameManager : Singleton<GameManager>
 
     private System.Collections.IEnumerator StartStorylinesWithDelay()
     {
-        float delay = LevelManager.Instance != null ? LevelManager.Instance.StorylineStartDelay : 1f;
+        var levelManager = LevelManager.Find();
+        float delay = levelManager != null ? levelManager.StorylineStartDelay : 1f;
         yield return new WaitForSeconds(delay);
 
-        Debug.Log("Delay completed, checking StorylineManager.Instance...");
-        if (StorylineManager.Instance != null)
+        Debug.Log("Delay completed, checking StorylineManager...");
+        var storylineManager = StorylineManager.Find();
+        if (storylineManager != null)
         {
-            Debug.Log("StorylineManager.Instance found, calling StartAllStorylines()");
-            StorylineManager.Instance.StartAllStorylines();
+            Debug.Log("StorylineManager found, calling StartAllStorylines()");
+            storylineManager.StartAllStorylines();
             Debug.Log("All NPC storylines started");
         }
         else
         {
-            Debug.LogError("StorylineManager.Instance is NULL!");
+            Debug.LogError("StorylineManager is NULL!");
         }
     }
 

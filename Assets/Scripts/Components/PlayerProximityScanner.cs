@@ -298,6 +298,16 @@ public class PlayerProximityScanner : MonoBehaviour
         return Mathf.Sqrt(dx * dx + dz * dz);
     }
 
+    /// <summary>
+    /// Forces an immediate scan of the area around the player.
+    /// Call this after changing collider states (e.g., after scene transitions).
+    /// </summary>
+    public void ForceScan()
+    {
+        scanTimer = scanInterval; // Reset timer to ensure immediate scan
+        Scan();
+    }
+
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.cyan;

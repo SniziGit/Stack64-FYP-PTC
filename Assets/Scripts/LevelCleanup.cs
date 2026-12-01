@@ -114,10 +114,11 @@ public static class LevelCleanup
     /// </summary>
     public static void DisableAllStorylines()
     {
-        if (StorylineManager.Instance == null)
+        var storylineManager = StorylineManager.Find();
+        if (storylineManager == null)
             return;
 
-        var controllers = StorylineManager.Instance.GetAllNPCControllers();
+        var controllers = storylineManager.GetAllNPCControllers();
         foreach (var controller in controllers)
         {
             if (controller != null)
