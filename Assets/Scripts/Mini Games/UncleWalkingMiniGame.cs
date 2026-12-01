@@ -300,6 +300,10 @@ public class UncleWalkingMiniGame : MiniGameBase
             {
                 MovePlayer(moveSpeed, 40f);
                 lastDirection = 1;
+                if (cameraController != null)
+                {
+                    cameraController.RotateCameraLeft();
+                }
             }
         }
     }
@@ -316,6 +320,10 @@ public class UncleWalkingMiniGame : MiniGameBase
             {
                 MovePlayer(moveSpeed, -40f);
                 lastDirection = -1;
+                if (cameraController != null)
+                {
+                    cameraController.RotateCameraRight();
+                }
             }
         }
     }
@@ -384,6 +392,12 @@ public class UncleWalkingMiniGame : MiniGameBase
         lastDirection = 0;
         player.transform.rotation = Quaternion.Euler(0, 0, 0);
         playerSprite.transform.rotation = Quaternion.Euler(0, 0, 0);
+
+        // Reset camera rotation
+        if (cameraController != null)
+        {
+            cameraController.ResetCameraRotation();
+        }
 
         // Re-enable SpriteAnimator after reset
         if (playerSpriteAnimator != null)
