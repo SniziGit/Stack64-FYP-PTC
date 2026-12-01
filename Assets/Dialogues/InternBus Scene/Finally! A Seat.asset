@@ -16,12 +16,10 @@ MonoBehaviour:
   - rid: 27554445687259297
   - rid: 27554445687259298
   - rid: 27554445687259299
-  - rid: 27554445687259300
   - rid: 27554445687259301
   startNodeGuid: 9c92b317-a8a8-4155-8ccd-af706237167a
   variables: []
-  functionNames:
-  - SleepytimeXinMin
+  functionNames: []
   buttonInputNames: []
   speakerNames:
   - Xin Min
@@ -34,7 +32,7 @@ MonoBehaviour:
       data:
         nodeGuid: 9c92b317-a8a8-4155-8ccd-af706237167a
         nodeName: Start
-        nodePosition: {x: 278, y: 307}
+        nodePosition: {x: 278, y: 307.33334}
         connectedNodeGuids:
         - d1754647-6001-40da-a13c-09ed16797604
     - rid: 27554445687259298
@@ -42,9 +40,9 @@ MonoBehaviour:
       data:
         nodeGuid: d57e279f-bf77-4c7e-b89f-5f2806bb1e56
         nodeName: Text
-        nodePosition: {x: 673, y: 307}
+        nodePosition: {x: 672.6667, y: 307.33334}
         connectedNodeGuids:
-        - 08eeac87-993f-4f6a-ab37-60e7cae83ae5
+        - 02dda997-c29a-4ce2-b9a5-092a72dd08bd
         dialogueText: I should probably find a seat too.
         speakerName: Xin Min
         speakerSprite: {fileID: 0}
@@ -58,7 +56,7 @@ MonoBehaviour:
       data:
         nodeGuid: d1754647-6001-40da-a13c-09ed16797604
         nodeName: Text
-        nodePosition: {x: 388, y: 307}
+        nodePosition: {x: 388, y: 307.33334}
         connectedNodeGuids:
         - d57e279f-bf77-4c7e-b89f-5f2806bb1e56
         dialogueText: Wah! Finally, a seat.
@@ -69,23 +67,11 @@ MonoBehaviour:
         autoAdvanceDelay: 1.5
         enableTypewriterEffect: 1
         displayInWorldSpace: 0
-    - rid: 27554445687259300
-      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
-      data:
-        nodeGuid: 08eeac87-993f-4f6a-ab37-60e7cae83ae5
-        nodeName: Event
-        nodePosition: {x: 1004, y: 307}
-        connectedNodeGuids:
-        - 02dda997-c29a-4ce2-b9a5-092a72dd08bd
-        eventName: SleepytimeXinMin
-        customEvent:
-          m_PersistentCalls:
-            m_Calls: []
     - rid: 27554445687259301
       type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
       data:
         nodeGuid: 02dda997-c29a-4ce2-b9a5-092a72dd08bd
         nodeName: End
-        nodePosition: {x: 1505, y: 320}
+        nodePosition: {x: 1036.6666, y: 307.33334}
         connectedNodeGuids: []
         endReason: Dialogue Complete

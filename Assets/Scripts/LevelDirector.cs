@@ -53,6 +53,9 @@ public class MovementAssignment
 
     [Tooltip("Wait for all previous movements to complete before executing this one")]
     public bool waitForPreviousMovement = false;
+
+    [Tooltip("Snap instantly to position instead of animating movement")]
+    public bool snapToPosition = false;
 }
 
 [Serializable]
@@ -727,6 +730,23 @@ public class LevelDirector : MonoBehaviour
         if (!movementAssignment.overrideY)
         {
             targetPos.y = npc.transform.position.y;
+        }
+
+        // Snap to position if enabled
+        if (movementAssignment.snapToPosition)
+        {
+            Debug.Log($"[LevelDirector] NPC '{npc.name}' snapping to {movementAssignment.targetTransform.name} at {targetPos}");
+            npc.transform.position = targetPos;
+
+            // Set target rotation if specified
+            if (movementAssignment.targetRotation != Vector3.zero)
+            {
+                npc.transform.rotation = Quaternion.Euler(movementAssignment.targetRotation);
+                Debug.Log($"[LevelDirector] NPC '{npc.name}' rotation set to {movementAssignment.targetRotation}");
+            }
+
+            Debug.Log($"[LevelDirector] NPC '{npc.name}' snap completed");
+            yield break;
         }
 
         Debug.Log($"[LevelDirector] NPC '{npc.name}' moving to {movementAssignment.targetTransform.name} at {targetPos} (Y override: {movementAssignment.overrideY})");

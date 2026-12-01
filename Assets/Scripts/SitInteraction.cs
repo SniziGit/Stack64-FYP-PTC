@@ -29,6 +29,7 @@ public class SitInteraction : MonoBehaviour
     private Vector3[] originalPositions;
     private Quaternion[] originalRotations;
     private Vector3[] originalScales;
+    private Vector3[] originalSeatOffsets; // Store offset from seat instead of absolute position
 
     private SitInteraction benchRoot;
 
@@ -58,6 +59,7 @@ public class SitInteraction : MonoBehaviour
         originalPositions = new Vector3[seatCount];
         originalRotations = new Quaternion[seatCount];
         originalScales = new Vector3[seatCount];
+        originalSeatOffsets = new Vector3[seatCount];
     }
 
     private SitInteraction FindBenchRoot()
@@ -251,6 +253,9 @@ public class SitInteraction : MonoBehaviour
         originalPositions[seatIndex] = character.transform.position;
         originalRotations[seatIndex] = character.transform.rotation;
         originalScales[seatIndex] = character.transform.localScale;
+        
+        // Save offset from seat (this handles vehicle relocation)
+        originalSeatOffsets[seatIndex] = character.transform.position - seatPositions[seatIndex].position;
 
         // Disable movement and physics
         MovementLock.GetOrAdd(character).Lock();
@@ -317,10 +322,18 @@ public class SitInteraction : MonoBehaviour
         int seatIndex,
         System.Action onComplete)
     {
+        // Calculate target position using offset from current seat position
+        Vector3 targetPosition = seatPositions[seatIndex].position + originalSeatOffsets[seatIndex];
+        
+        // Force Y rotation to 0 immediately before animation starts
+        Vector3 currentLocalRotation = character.transform.localEulerAngles;
+        character.transform.localEulerAngles = new Vector3(currentLocalRotation.x, 0f, currentLocalRotation.z);
+        
+        // Don't interpolate rotation - just move position
         yield return HopArcRoutine(
             character,
-            originalPositions[seatIndex],
-            originalRotations[seatIndex],
+            targetPosition,
+            null, // No rotation interpolation
             standAnimationDuration,
             () =>
             {

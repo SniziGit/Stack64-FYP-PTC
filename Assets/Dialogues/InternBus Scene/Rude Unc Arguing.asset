@@ -1,0 +1,216 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6cf4a93ff5baab4b88703ab6c09d6ec, type: 3}
+  m_Name: Rude Unc Arguing
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraph
+  nodes:
+  - rid: 5725386311241040046
+  - rid: 8533685317808423019
+  - rid: 3233495500439158948
+  - rid: 3233495500439158949
+  - rid: 3233495500439158950
+  - rid: 3233495500439158951
+  - rid: 3233495500439158952
+  - rid: 3233495500439158953
+  - rid: 3233495500439158954
+  - rid: 3233495500439158955
+  - rid: 3233495500439158956
+  - rid: 3233495500439158960
+  - rid: 3233495500439158961
+  startNodeGuid: 33b0e4cd-2ecc-4642-a92a-429682597c9b
+  variables: []
+  functionNames:
+  - startFlashback()
+  - UncCam
+  - BusDriver
+  - XinMinCam
+  buttonInputNames: []
+  speakerNames:
+  - Bus Driver
+  - Xin Min
+  - Richard Lim
+  references:
+    version: 2
+    RefIds:
+    - rid: 3233495500439158948
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 7025366a-baa5-4460-87b2-184a14e60bef
+        nodeName: Text
+        nodePosition: {x: 1370.6666, y: 268}
+        connectedNodeGuids:
+        - 312ba8dd-3609-484e-9ca3-3ef9a4394c06
+        dialogueText: I couldn't open the door for you, I say so many times already...
+        speakerName: Bus Driver
+        speakerSprite: {fileID: 21300000, guid: df0b85ce1d1ea67488c861cab665edab, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 3233495500439158949
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 053f3501-ecee-4fe7-a662-5a81df4f597b
+        nodeName: Text
+        nodePosition: {x: 2312.6667, y: 268}
+        connectedNodeGuids:
+        - e61de1d9-9844-4a9a-9b96-1c0b4e80fbd5
+        dialogueText: Excuse me, can you stop disturbing the Bus Driver?
+        speakerName: Xin Min
+        speakerSprite: {fileID: -706143457, guid: 42422e5c2523833498268bf889650307, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 3233495500439158950
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: fd3e943c-ca17-4b96-a420-76b6545c0bdf
+        nodeName: Text
+        nodePosition: {x: 1063.3333, y: 268}
+        connectedNodeGuids:
+        - 7025366a-baa5-4460-87b2-184a14e60bef
+        dialogueText: Sir please calm down..
+        speakerName: Bus Driver
+        speakerSprite: {fileID: 21300000, guid: df0b85ce1d1ea67488c861cab665edab, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 3233495500439158951
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 307a2e31-5548-4a82-bb3c-9d9a574d7227
+        nodeName: Text
+        nodePosition: {x: 61.333336, y: 268}
+        connectedNodeGuids:
+        - db8c083b-69db-4036-8176-149eece5dd7e
+        dialogueText: I ask you to open the door so many times already why never
+          open?!
+        speakerName: Richard Lim
+        speakerSprite: {fileID: 21300000, guid: 0380c1f57627b9b4bb1cc5d21cc902ac, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 3233495500439158952
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: a1f1dbd1-5746-42ea-91f9-ab3c9b9a7aab
+        nodeName: Text
+        nodePosition: {x: 3199.3335, y: 268}
+        connectedNodeGuids:
+        - 4f5eaf41-c58d-4425-ae92-6e62ae7ba191
+        dialogueText: Oi! Can you mind your own business?
+        speakerName: Richard Lim
+        speakerSprite: {fileID: 21300000, guid: 0380c1f57627b9b4bb1cc5d21cc902ac, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 3233495500439158953
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 4f5eaf41-c58d-4425-ae92-6e62ae7ba191
+        nodeName: Text
+        nodePosition: {x: 3557.3335, y: 268}
+        connectedNodeGuids:
+        - 9840f93f-0b7b-4170-87ed-494f91a49506
+        dialogueText: Let me tell you ah-
+        speakerName: Richard Lim
+        speakerSprite: {fileID: 21300000, guid: 0380c1f57627b9b4bb1cc5d21cc902ac, type: 3}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 3233495500439158954
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 9840f93f-0b7b-4170-87ed-494f91a49506
+        nodeName: Event
+        nodePosition: {x: 3852.6667, y: 268}
+        connectedNodeGuids:
+        - d00f6e03-47dd-4b5c-afde-6732eef30338
+        eventName: startFlashback()
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
+    - rid: 3233495500439158955
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: ee1f20f8-83be-4195-a510-a14a32c88783
+        nodeName: Event
+        nodePosition: {x: -383.33334, y: 268}
+        connectedNodeGuids:
+        - 307a2e31-5548-4a82-bb3c-9d9a574d7227
+        eventName: UncCam
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
+    - rid: 3233495500439158956
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: db8c083b-69db-4036-8176-149eece5dd7e
+        nodeName: Event
+        nodePosition: {x: 597.3334, y: 268}
+        connectedNodeGuids:
+        - fd3e943c-ca17-4b96-a420-76b6545c0bdf
+        eventName: BusDriver
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
+    - rid: 3233495500439158960
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 312ba8dd-3609-484e-9ca3-3ef9a4394c06
+        nodeName: Event
+        nodePosition: {x: 1873.3333, y: 268}
+        connectedNodeGuids:
+        - 053f3501-ecee-4fe7-a662-5a81df4f597b
+        eventName: XinMinCam
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
+    - rid: 3233495500439158961
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: e61de1d9-9844-4a9a-9b96-1c0b4e80fbd5
+        nodeName: Event
+        nodePosition: {x: 2753.3335, y: 268}
+        connectedNodeGuids:
+        - a1f1dbd1-5746-42ea-91f9-ab3c9b9a7aab
+        eventName: UncCam
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []
+    - rid: 5725386311241040046
+      type: {class: StartNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 33b0e4cd-2ecc-4642-a92a-429682597c9b
+        nodeName: Start
+        nodePosition: {x: -528, y: 268}
+        connectedNodeGuids:
+        - ee1f20f8-83be-4195-a510-a14a32c88783
+    - rid: 8533685317808423019
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: d00f6e03-47dd-4b5c-afde-6732eef30338
+        nodeName: End
+        nodePosition: {x: 4296.6665, y: 268}
+        connectedNodeGuids: []
+        endReason: Dialogue Complete
