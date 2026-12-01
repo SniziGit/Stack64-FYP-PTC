@@ -16494,6 +16494,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 239561820}
   m_Mesh: {fileID: 3186219164752994728, guid: 94f38734d267f51439239a67803d9922, type: 3}
+--- !u!1 &240703006
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 240703008}
+  - component: {fileID: 240703007}
+  m_Layer: 0
+  m_Name: FlashbackEntryTrigger
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &240703007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 240703006}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0efb76d453db58d4da725111475d9329, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FlashbackEntryTrigger
+  flashbackSceneName: ElderlyBusStop
+  enterOnClick: 0
+  enterOnTriggerEnter: 0
+  playerTag: Player
+--- !u!4 &240703008
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 240703006}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 118.62118, y: 0.8758, z: 142.3466}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &244411182
 GameObject:
   m_ObjectHideFlags: 0
@@ -83543,7 +83591,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 30
+  field of view: 31.6
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -83569,8 +83617,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1061534923}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.049329426, z: 0, w: 0.9987826}
-  m_LocalPosition: {x: -65.674, y: -42.54, z: 20.282}
+  m_LocalRotation: {x: 0.21185867, y: 0.20282814, z: -0.04430033, w: 0.9549943}
+  m_LocalPosition: {x: -69.13187, y: -41.49219, z: 23.872581}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -157102,7 +157150,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.size
-      value: 8
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: 'dialogueGraphs.Array.data[0]'
@@ -157150,19 +157198,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[3].functionName
-      value: nextScene2-4()
-      objectReference: {fileID: 0}
-    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
-      propertyPath: functionBindings.Array.data[4].functionName
       value: startFlashback()
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
-      propertyPath: functionBindings.Array.data[5].functionName
+      propertyPath: functionBindings.Array.data[4].functionName
       value: UncCam
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
-      propertyPath: functionBindings.Array.data[6].functionName
+      propertyPath: functionBindings.Array.data[5].functionName
       value: BusDriver
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[6].functionName
+      value: XinMinCam
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[7].functionName
@@ -157262,6 +157310,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[4].function.m_PersistentCalls.m_Calls.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
@@ -157298,7 +157350,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
-      value: 1
+      value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[4].function.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[5].function.m_PersistentCalls.m_Calls.Array.data[0].m_Mode
@@ -157335,7 +157391,11 @@ PrefabInstance:
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 2131657928}
+      objectReference: {fileID: 1064734054}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[4].function.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 1862692395}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[5].function.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
@@ -157362,6 +157422,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[4].function.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
@@ -157398,7 +157462,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
-      value: ExecuteNextScene
+      value: SwitchScene
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[4].function.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: SwitchToCamera
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[5].function.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
@@ -157434,7 +157502,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
-      value: LevelDirector, Assembly-CSharp
+      value: SceneSwitching, Assembly-CSharp
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[4].function.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: CinemachineCameraManager, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[5].function.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
@@ -157489,13 +157561,17 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 789171506}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
-      propertyPath: functionBindings.Array.data[5].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgument
+      propertyPath: functionBindings.Array.data[4].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgument
       value: 
       objectReference: {fileID: 1049024251}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
-      propertyPath: functionBindings.Array.data[6].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgument
+      propertyPath: functionBindings.Array.data[5].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgument
       value: 
       objectReference: {fileID: 250627204}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[6].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgument
+      value: 
+      objectReference: {fileID: 1656441905}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[7].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgument
       value: 
@@ -157523,6 +157599,10 @@ PrefabInstance:
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[3].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
       value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
+      propertyPath: functionBindings.Array.data[4].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: Unity.Cinemachine.CinemachineCamera, Unity.Cinemachine
       objectReference: {fileID: 0}
     - target: {fileID: 2678575569208887615, guid: 27ddf7b0c489f4f4bb347cb75f6794fb, type: 3}
       propertyPath: functionBindings.Array.data[5].function.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
@@ -170274,6 +170354,7 @@ SceneRoots:
   - {fileID: 1966247738}
   - {fileID: 1128909919}
   - {fileID: 485941250}
+  - {fileID: 240703008}
   - {fileID: 692066987}
   - {fileID: 531101768}
   - {fileID: 867227875}
