@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 
 /// <summary>
@@ -14,6 +15,10 @@ public class FlashbackManager : Singleton<FlashbackManager>
     [Header("Flashback Configuration")]
     [SerializeField] private float fadeInDelay = 0.5f;
 
+    [Header("Events")]
+    [Tooltip("Invoked after successfully exiting flashback and returning to the original scene")]
+    [SerializeField] private UnityEvent onFlashbackExit;
+
     // Scene tracking
     private Scene originalScene;
     private Scene flashbackScene;
@@ -25,8 +30,21 @@ public class FlashbackManager : Singleton<FlashbackManager>
     private bool[] originalAudioListenerStates;
     private Behaviour[] cameraControlComponents;
     private bool[] cameraControlStates;
+    private Collider[] colliders;
+    private bool[] colliderStates;
+    private DialogueNPCTrigger[] dialogueTriggers;
+    private bool[] dialogueTriggerStates;
+    private bool[] dialogueTriggerInteractableStates;
+    private TypewriterDialoguePackage.VisualEditor.DialogueGraphRunner[] dialogueRunners;
+    private bool[] dialogueRunnerStates;
     private bool isInFlashback = false;
     private bool isTransitioning = false;
+
+    /// <summary>
+    /// Event fired after exiting flashback and returning to the original scene.
+    /// Use this to restore NPC interactability or reset scene state.
+    /// </summary>
+    public UnityEvent OnFlashbackExit => onFlashbackExit;
 
     #region Public Methods (UnityEvent Friendly)
 
@@ -131,6 +149,43 @@ public class FlashbackManager : Singleton<FlashbackManager>
         cameraControlComponents = cameraControlList.ToArray();
         cameraControlStates = new bool[cameraControlComponents.Length];
 
+        // Find and save colliders in original scene (these handle interactions)
+        var colliderList = new System.Collections.Generic.List<Collider>();
+        foreach (var root in originalSceneRoots)
+        {
+            if (root != null)
+            {
+                colliderList.AddRange(root.GetComponentsInChildren<Collider>(true));
+            }
+        }
+        colliders = colliderList.ToArray();
+        colliderStates = new bool[colliders.Length];
+
+        // Find and save DialogueNPCTrigger components (important for NPC interactions)
+        var dialogueTriggerList = new System.Collections.Generic.List<DialogueNPCTrigger>();
+        foreach (var root in originalSceneRoots)
+        {
+            if (root != null)
+            {
+                dialogueTriggerList.AddRange(root.GetComponentsInChildren<DialogueNPCTrigger>(true));
+            }
+        }
+        dialogueTriggers = dialogueTriggerList.ToArray();
+        dialogueTriggerStates = new bool[dialogueTriggers.Length];
+        dialogueTriggerInteractableStates = new bool[dialogueTriggers.Length];
+
+        // Find and save DialogueGraphRunner components
+        var dialogueRunnerList = new System.Collections.Generic.List<TypewriterDialoguePackage.VisualEditor.DialogueGraphRunner>();
+        foreach (var root in originalSceneRoots)
+        {
+            if (root != null)
+            {
+                dialogueRunnerList.AddRange(root.GetComponentsInChildren<TypewriterDialoguePackage.VisualEditor.DialogueGraphRunner>(true));
+            }
+        }
+        dialogueRunners = dialogueRunnerList.ToArray();
+        dialogueRunnerStates = new bool[dialogueRunners.Length];
+
         Debug.Log($"FlashbackManager: Entering flashback from '{originalScene.name}' to '{sceneName}'");
 
         // Fade out using existing FadeOutLoading system
@@ -167,6 +222,43 @@ public class FlashbackManager : Singleton<FlashbackManager>
             {
                 cameraControlStates[i] = cameraControlComponents[i].enabled;
                 cameraControlComponents[i].enabled = false;
+            }
+        }
+
+        // Disable colliders from original scene (save their enabled state)
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            if (colliders[i] != null)
+            {
+                colliderStates[i] = colliders[i].enabled;
+                colliders[i].enabled = false;
+            }
+        }
+
+        // Disable DialogueNPCTrigger components (save their enabled state and IsInteractable)
+        for (int i = 0; i < dialogueTriggers.Length; i++)
+        {
+            if (dialogueTriggers[i] != null)
+            {
+                dialogueTriggerStates[i] = dialogueTriggers[i].enabled;
+                dialogueTriggerInteractableStates[i] = dialogueTriggers[i].IsInteractable;
+                dialogueTriggers[i].enabled = false;
+            }
+        }
+
+        // Disable DialogueGraphRunner components (save their enabled state)
+        for (int i = 0; i < dialogueRunners.Length; i++)
+        {
+            if (dialogueRunners[i] != null)
+            {
+                dialogueRunnerStates[i] = dialogueRunners[i].enabled;
+                // Force stop any running dialogue to reset the static counter
+                if (dialogueRunners[i].IsRunning)
+                {
+                    dialogueRunners[i].StopDialogue();
+                    Debug.Log($"FlashbackManager: Force-stopped dialogue in {dialogueRunners[i].name}");
+                }
+                dialogueRunners[i].enabled = false;
             }
         }
 
@@ -272,10 +364,52 @@ public class FlashbackManager : Singleton<FlashbackManager>
             }
         }
 
+        // Restore collider states (important for interactions)
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            if (colliders[i] != null)
+            {
+                colliders[i].enabled = colliderStates[i];
+            }
+        }
+
+        // Restore DialogueNPCTrigger component states (important for NPC interactions)
+        for (int i = 0; i < dialogueTriggers.Length; i++)
+        {
+            if (dialogueTriggers[i] != null)
+            {
+                dialogueTriggers[i].enabled = dialogueTriggerStates[i];
+                dialogueTriggers[i].IsInteractable = dialogueTriggerInteractableStates[i];
+            }
+        }
+
+        // Restore DialogueGraphRunner component states
+        for (int i = 0; i < dialogueRunners.Length; i++)
+        {
+            if (dialogueRunners[i] != null)
+            {
+                dialogueRunners[i].enabled = dialogueRunnerStates[i];
+                Debug.Log($"FlashbackManager: Restored DialogueGraphRunner {dialogueRunners[i].name} enabled={dialogueRunners[i].enabled}");
+            }
+        }
+
+        // Debug: Check if any dialogue is stuck as running
+        Debug.Log($"FlashbackManager: AnyDialogueRunning={TypewriterDialoguePackage.VisualEditor.DialogueGraphRunner.AnyDialogueRunning}");
+
         // Set original scene as active
         if (originalScene.IsValid())
         {
             SceneManager.SetActiveScene(originalScene);
+        }
+
+        // Wait one frame to ensure Unity has processed the collider state changes
+        yield return null;
+
+        // Force PlayerProximityScanner to rescan after restoring colliders
+        var proximityScanner = PlayerProximityScanner.Instance;
+        if (proximityScanner != null)
+        {
+            proximityScanner.ForceScan();
         }
 
         // Wait a moment for scene to initialize
@@ -289,6 +423,9 @@ public class FlashbackManager : Singleton<FlashbackManager>
 
         isInFlashback = false;
         isTransitioning = false;
+
+        // Invoke event after flashback exit is complete
+        onFlashbackExit?.Invoke();
 
         Debug.Log($"FlashbackManager: Returned to original scene successfully");
     }
