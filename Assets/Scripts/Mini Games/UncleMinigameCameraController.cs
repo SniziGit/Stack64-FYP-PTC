@@ -7,7 +7,7 @@ public class UncleMinigameCameraController : MonoBehaviour
     [Header("Camera Settings")]
     [SerializeField] private int minigameCameraIndex = 1;
     [SerializeField] private float cameraFallDuration = 2f;
-    [SerializeField] private float cameraRotationAmount = 2f;
+    [SerializeField] private float cameraRotationLerpDuration = 0.2f;
 
     private GameObject minigameCameraObj;
     private CinemachineCamera minigameCamera;
@@ -18,6 +18,7 @@ public class UncleMinigameCameraController : MonoBehaviour
     private Vector3 originalFollowOffset;
     private bool cameraEffectTriggered = false;
     private float currentCameraRotationZ = 0f;
+    private Coroutine rotationCoroutine;
 
     public bool CameraEffectTriggered => cameraEffectTriggered;
     public GameObject MinigameCameraObj => minigameCameraObj;
@@ -71,6 +72,12 @@ public class UncleMinigameCameraController : MonoBehaviour
 
     public void ResetCameraRotation()
     {
+        if (rotationCoroutine != null)
+        {
+            StopCoroutine(rotationCoroutine);
+            rotationCoroutine = null;
+        }
+
         currentCameraRotationZ = 0f;
         if (minigameCameraObj != null)
         {
@@ -84,28 +91,50 @@ public class UncleMinigameCameraController : MonoBehaviour
 
     public void RotateCameraLeft()
     {
-        currentCameraRotationZ -= cameraRotationAmount;
-        if (minigameCameraObj != null)
+        if (rotationCoroutine != null)
         {
-            minigameCameraObj.transform.rotation = Quaternion.Euler(
-                minigameCameraObj.transform.rotation.eulerAngles.x,
-                minigameCameraObj.transform.rotation.eulerAngles.y,
-                currentCameraRotationZ
-            );
+            StopCoroutine(rotationCoroutine);
         }
+        rotationCoroutine = StartCoroutine(LerpCameraRotation(-2f));
     }
 
     public void RotateCameraRight()
     {
-        currentCameraRotationZ += cameraRotationAmount;
-        if (minigameCameraObj != null)
+        if (rotationCoroutine != null)
         {
+            StopCoroutine(rotationCoroutine);
+        }
+        rotationCoroutine = StartCoroutine(LerpCameraRotation(2f));
+    }
+
+    private IEnumerator LerpCameraRotation(float targetRotationZ)
+    {
+        if (minigameCameraObj == null) yield break;
+
+        float startRotationZ = currentCameraRotationZ;
+        float elapsedTime = 0f;
+
+        while (elapsedTime < cameraRotationLerpDuration)
+        {
+            elapsedTime += Time.deltaTime;
+            float t = elapsedTime / cameraRotationLerpDuration;
+            currentCameraRotationZ = Mathf.Lerp(startRotationZ, targetRotationZ, t);
+
             minigameCameraObj.transform.rotation = Quaternion.Euler(
                 minigameCameraObj.transform.rotation.eulerAngles.x,
                 minigameCameraObj.transform.rotation.eulerAngles.y,
                 currentCameraRotationZ
             );
+
+            yield return null;
         }
+
+        currentCameraRotationZ = targetRotationZ;
+        minigameCameraObj.transform.rotation = Quaternion.Euler(
+            minigameCameraObj.transform.rotation.eulerAngles.x,
+            minigameCameraObj.transform.rotation.eulerAngles.y,
+            currentCameraRotationZ
+        );
     }
 
     public void TriggerCameraEffect(bool getBackUp = true)

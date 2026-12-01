@@ -41,11 +41,6 @@ public class BalancingMiniGameManager : MiniGameBase, IPointerDownHandler, IPoin
     [Tooltip("Duration in seconds to stay fallen before getting back up")]
     [SerializeField] private float fallDuration = 2f;
 
-    [Header("Events")]
-    [Tooltip("Invoked when the minigame ends. Configure in Inspector to call LevelDirector.ExecuteNextScene or other methods.")]
-    [SerializeField] private UnityEvent onMinigameEnd;
-
-
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
     private SpriteAnimator playerSpriteAnimator;
@@ -213,9 +208,6 @@ public class BalancingMiniGameManager : MiniGameBase, IPointerDownHandler, IPoin
         {
             winVFX.SetActive(true);
         }
-
-        // Invoke the end event
-        onMinigameEnd?.Invoke();
     }
 
     protected override void OnMinigameUpdate()
