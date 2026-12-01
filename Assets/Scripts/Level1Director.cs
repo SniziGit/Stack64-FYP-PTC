@@ -37,7 +37,8 @@ public class Level1Director : LevelDirectors
 
     private IEnumerator StartCameraDolly()
     {
-        var camera = CinemachineCameraManager.Instance?.GetCamera(endingCameraIndex);
+        var cameraManager = CinemachineCameraManager.Find();
+        var camera = cameraManager?.GetCamera(endingCameraIndex);
         if (camera == null)
         {
             Debug.LogWarning("Level1Director: Ending camera not found or CinemachineCameraManager not available");

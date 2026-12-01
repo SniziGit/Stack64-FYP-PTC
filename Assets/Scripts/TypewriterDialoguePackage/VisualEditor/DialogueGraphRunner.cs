@@ -672,7 +672,7 @@ namespace TypewriterDialoguePackage.VisualEditor
             CinemachineCamera speakerCamera = GetSpeakerCamera(speakerName);
             if (speakerCamera != null)
             {
-                CinemachineCameraManager cameraManager = CinemachineCameraManager.Instance;
+                CinemachineCameraManager cameraManager = CinemachineCameraManager.Find();
                 if (cameraManager != null)
                 {
                     cameraManager.SwitchToCamera(speakerCamera);
@@ -1310,7 +1310,7 @@ namespace TypewriterDialoguePackage.VisualEditor
             // Switch camera back to index 0 when dialogue ends (if enabled and not suppressed)
             if (autoswapCamToSpeaker && resetCameraOnDialogueEnd && !suppressCameraReset)
             {
-                CinemachineCameraManager cameraManager = CinemachineCameraManager.Instance;
+                CinemachineCameraManager cameraManager = CinemachineCameraManager.Find();
                 if (cameraManager != null)
                 {
                     cameraManager.SwitchToCamera(0);

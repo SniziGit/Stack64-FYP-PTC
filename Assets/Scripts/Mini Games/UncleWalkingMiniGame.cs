@@ -135,9 +135,10 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (!skipCameraRestore)
         {
             // Normal camera restoration
-            if (CinemachineCameraManager.Instance != null)
+            var cameraManager = CinemachineCameraManager.Find();
+            if (cameraManager != null)
             {
-                CinemachineCameraManager.Instance.SwitchToCamera(0);
+                cameraManager.SwitchToCamera(0);
             }
 
             if (player != null)
@@ -448,9 +449,10 @@ public class UncleWalkingMiniGame : MiniGameBase
         if (rb != null) rb.isKinematic = false;
 
         // Call LevelManager to conclude the level (same as when timer runs out)
-        if (LevelManager.Instance != null)
+        var levelManager = LevelManager.Find();
+        if (levelManager != null)
         {
-            LevelManager.Instance.ConcludeLevel();
+            levelManager.ConcludeLevel();
         }
         else
         {

@@ -6,7 +6,7 @@ using UnityEngine;
 /// Provides easy camera switching through priority-based system.
 /// Any script that needs to switch cameras should use this manager.
 /// </summary>
-public class CinemachineCameraManager : Singleton<CinemachineCameraManager>
+public class CinemachineCameraManager : MonoBehaviour
 {
     [Header("Camera Configuration")]
     [Tooltip("All Cinemachine cameras in the scene")]
@@ -20,16 +20,17 @@ public class CinemachineCameraManager : Singleton<CinemachineCameraManager>
 
     private CinemachineCamera currentActiveCamera;
 
-    protected override void Awake()
+    private void Awake()
     {
-        base.Awake();
-
-        // Destroyed as a duplicate instance
-        if (Instance != this)
-            return;
-
-        // Initialize cameras
         InitializeCameras();
+    }
+
+    /// <summary>
+    /// Find the CinemachineCameraManager in the current scene
+    /// </summary>
+    public static CinemachineCameraManager Find()
+    {
+        return FindFirstObjectByType<CinemachineCameraManager>();
     }
 
     private void InitializeCameras()

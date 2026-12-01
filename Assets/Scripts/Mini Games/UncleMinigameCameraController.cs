@@ -28,9 +28,10 @@ public class UncleMinigameCameraController : MonoBehaviour
         cameraEffectTriggered = false;
         currentCameraRotationZ = 0f;
 
-        if (CinemachineCameraManager.Instance != null)
+        var cameraManager = CinemachineCameraManager.Find();
+        if (cameraManager != null)
         {
-            var camera = CinemachineCameraManager.Instance.GetCamera(minigameCameraIndex);
+            var camera = cameraManager.GetCamera(minigameCameraIndex);
             if (camera != null)
             {
                 minigameCameraObj = camera.gameObject;

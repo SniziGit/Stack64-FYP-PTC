@@ -93,9 +93,10 @@ public class LevelDirectors : MonoBehaviour
     /// </summary>
     protected void SwitchToCamera(int cameraIndex)
     {
-        if (CinemachineCameraManager.Instance != null)
+        var cameraManager = CinemachineCameraManager.Find();
+        if (cameraManager != null)
         {
-            CinemachineCameraManager.Instance.SwitchToCamera(cameraIndex);
+            cameraManager.SwitchToCamera(cameraIndex);
         }
         else
         {
@@ -108,9 +109,10 @@ public class LevelDirectors : MonoBehaviour
     /// </summary>
     protected void SwitchToCamera(string cameraName)
     {
-        if (CinemachineCameraManager.Instance != null)
+        var cameraManager = CinemachineCameraManager.Find();
+        if (cameraManager != null)
         {
-            CinemachineCameraManager.Instance.SwitchToCamera(cameraName);
+            cameraManager.SwitchToCamera(cameraName);
         }
         else
         {
@@ -123,9 +125,10 @@ public class LevelDirectors : MonoBehaviour
     /// </summary>
     protected void SwitchToCamera(CinemachineCamera camera)
     {
-        if (CinemachineCameraManager.Instance != null)
+        var cameraManager = CinemachineCameraManager.Find();
+        if (cameraManager != null)
         {
-            CinemachineCameraManager.Instance.SwitchToCamera(camera);
+            cameraManager.SwitchToCamera(camera);
         }
         else
         {

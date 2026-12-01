@@ -5,15 +5,23 @@ using System.Collections.Generic;
 /// <summary>
 /// Per-level boolean flags (e.g. BusStation_stoppedBoys).
 /// Facade over GameStateTracker's flag store so existing call sites
-/// (BoolTracker.Instance.BusStation_* and serialized references) keep working.
+/// (BoolTracker.BusStation_* and serialized references) keep working.
 /// Falls back to a local store only when GameStateTracker doesn't exist
 /// (e.g. test scenes without GameManager).
 /// LevelManager clears these flags at each level start.
 /// </summary>
-public class BoolTracker : Singleton<BoolTracker>
+public class BoolTracker : MonoBehaviour
 {
     // Fallback store for scenes without GameStateTracker
     private readonly Dictionary<string, bool> localFlags = new Dictionary<string, bool>();
+
+    /// <summary>
+    /// Find the BoolTracker in the current scene
+    /// </summary>
+    public static BoolTracker Find()
+    {
+        return FindFirstObjectByType<BoolTracker>();
+    }
 
     public bool BusStation_helpedElderly
     {
