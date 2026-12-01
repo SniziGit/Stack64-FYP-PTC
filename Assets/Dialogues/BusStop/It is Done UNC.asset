@@ -1,0 +1,110 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6cf4a93ff5baab4b88703ab6c09d6ec, type: 3}
+  m_Name: It is Done UNC
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraph
+  nodes:
+  - rid: 53375817871261917
+  - rid: 53375817871261918
+  - rid: 53375817871261920
+  - rid: 53375817871261921
+  - rid: 53375817871261923
+  - rid: 53375817871261955
+  startNodeGuid: 2a043a73-c043-43ba-9c91-479b930485e7
+  variables: []
+  functionNames:
+  - CueTheDirector!
+  buttonInputNames: []
+  speakerNames:
+  - Xin Min
+  - Ah Hock
+  references:
+    version: 2
+    RefIds:
+    - rid: 53375817871261917
+      type: {class: StartNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 2a043a73-c043-43ba-9c91-479b930485e7
+        nodeName: Start
+        nodePosition: {x: 2313.3335, y: 360}
+        connectedNodeGuids:
+        - e76659ad-b748-45a8-bdd0-1dcf56b34bc7
+    - rid: 53375817871261918
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: e76659ad-b748-45a8-bdd0-1dcf56b34bc7
+        nodeName: Text
+        nodePosition: {x: 2416, y: 327.33334}
+        connectedNodeGuids:
+        - e6c3015e-d4f6-4bf9-9c45-72ea1ce578cf
+        dialogueText: I've gotten the kids to settle down. You can head over to a
+          seat!
+        speakerName: Xin Min
+        speakerSprite: {fileID: 0}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 53375817871261920
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: e6c3015e-d4f6-4bf9-9c45-72ea1ce578cf
+        nodeName: Text
+        nodePosition: {x: 2927.3335, y: 327.33334}
+        connectedNodeGuids:
+        - 0bcf1d3e-c5f5-4f04-828c-6e5f4fa10c40
+        dialogueText: Wah! They actually listened to you? That's amazing! Thanks
+          so much Ah Girl.
+        speakerName: Ah Hock
+        speakerSprite: {fileID: 0}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 53375817871261921
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 0bcf1d3e-c5f5-4f04-828c-6e5f4fa10c40
+        nodeName: Text
+        nodePosition: {x: 3503.3335, y: 327.33334}
+        connectedNodeGuids:
+        - 709885b0-4b6e-49ec-93c0-b9dd81915154
+        dialogueText: No worries!
+        speakerName: Xin Min
+        speakerSprite: {fileID: 0}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 53375817871261923
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: cd511eb4-e1bc-4a88-a1af-edf6168172d0
+        nodeName: End
+        nodePosition: {x: 4234, y: 343.33334}
+        connectedNodeGuids: []
+        endReason: Dialogue Complete
+    - rid: 53375817871261955
+      type: {class: EventNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 709885b0-4b6e-49ec-93c0-b9dd81915154
+        nodeName: Event
+        nodePosition: {x: 3764, y: 343.33334}
+        connectedNodeGuids:
+        - cd511eb4-e1bc-4a88-a1af-edf6168172d0
+        eventName: CueTheDirector!
+        customEvent:
+          m_PersistentCalls:
+            m_Calls: []

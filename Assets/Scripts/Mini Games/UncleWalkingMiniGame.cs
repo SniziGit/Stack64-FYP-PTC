@@ -23,10 +23,6 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] GameObject endTrigger;
     [SerializeField] private Level1Director level1Director;
 
-    [Header("Events")]
-    [SerializeField] private UnityEvent onMinigameEnd;
-
-
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
     private SpriteAnimator playerSpriteAnimator;

@@ -2,6 +2,7 @@ using Unity.Cinemachine;
 using UnityEngine;
 using System.Collections;
 using UnityEngine.AI;
+using UnityEngine.Events;
 
 /// <summary>
 /// LevelDirectors is a base class for managing level-specific cutscenes and object visibility. It provides methods to play starting and ending cutscenes, as well as to hide objects that should not be visible during cutscenes.
@@ -15,9 +16,14 @@ public class LevelDirectors : MonoBehaviour
     [SerializeField] protected GameObject[] cutsceneProps;
     [SerializeField] protected GameObject[] objectsToHideCameraClip;
 
+    [Header("Events")]
+    [Tooltip("Invoked when the ending cutscene completes")]
+    [SerializeField] protected UnityEvent onEndingCutsceneEnd;
+
     public virtual void PlayEndingCutscene()
     {
         // Optional: Initialization logic for the level director
+        onEndingCutsceneEnd?.Invoke();
     }
 
     public virtual void PlayStartingCutscene()

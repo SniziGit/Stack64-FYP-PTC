@@ -15,13 +15,19 @@ public class Level1Director : LevelDirectors
     [SerializeField] private float dollyCamDelay = 1f;
     [Tooltip("Duration of the dolly camera movement in seconds")]
     [SerializeField] private float dollyDuration = 5f;
+    [Tooltip("Force end cutscene after this timeout (seconds)")]
+    [SerializeField] private float cutsceneTimeout = 1f;
 
     [Header("References")]
     [SerializeField] private BoolTracker boolTracker;
     [SerializeField] private PassengerManager busPassengerManager;
 
+    private bool cutsceneCompleted = false;
+
     public override void PlayEndingCutscene()
     {
+        cutsceneCompleted = false;
+
         // Switch to the ending cutscene camera
         SwitchToCamera(endingCameraIndex);
 
@@ -33,6 +39,7 @@ public class Level1Director : LevelDirectors
 
         StartCoroutine(WaitForAnimation(busObject.GetComponent<Animator>()));
         StartCoroutine(StartCameraDolly());
+        StartCoroutine(CutsceneTimeoutCoroutine());
     }
 
     private IEnumerator StartCameraDolly()
@@ -128,6 +135,23 @@ public class Level1Director : LevelDirectors
 
             // Parent the character to the bus
             busPassengerManager?.BoardCharacter(actor);
+        }
+
+        // Invoke the ending cutscene event when all actors have boarded
+        cutsceneCompleted = true;
+        onEndingCutsceneEnd?.Invoke();
+    }
+
+    // Timeout coroutine to force cutscene end if it hangs
+    private IEnumerator CutsceneTimeoutCoroutine()
+    {
+        yield return new WaitForSeconds(cutsceneTimeout);
+
+        if (!cutsceneCompleted)
+        {
+            Debug.LogWarning($"Level1Director: Cutscene timeout ({cutsceneTimeout}s) reached, forcing end");
+            cutsceneCompleted = true;
+            onEndingCutsceneEnd?.Invoke();
         }
     }
 

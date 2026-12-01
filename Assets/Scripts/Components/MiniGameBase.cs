@@ -3,6 +3,7 @@ using TMPro;
 using System;
 using Unity.Cinemachine;
 using TypewriterDialoguePackage.VisualEditor;
+using UnityEngine.Events;
 
 /// <summary>
 /// Base class for all minigames, providing common functionality:
@@ -37,6 +38,10 @@ public abstract class   MiniGameBase : MonoBehaviour
 
     [Tooltip("Text component to display timer")]
     [SerializeField] protected TextMeshProUGUI timerText;
+
+    [Header("Events")]
+    [Tooltip("Invoked when the minigame ends")]
+    [SerializeField] protected UnityEvent onMinigameEnd;
 
     // Internal state
     protected float currentTime;
@@ -128,6 +133,7 @@ public abstract class   MiniGameBase : MonoBehaviour
     public void EndMinigame()
     {
         gameActive = false;
+        onMinigameEnd?.Invoke();
         RestoreGameState();
         OnMinigameEnd();
     }
