@@ -14,13 +14,18 @@ public class TextSizeScaler : MonoBehaviour
 
     private void Start()
     {
+        // 3 snap positions: 0 = min, 1 = middle, 2 = max
+        sizeSlider.minValue = 0f;
+        sizeSlider.maxValue = 2f;
+        sizeSlider.wholeNumbers = true;
+
         sizeSlider.onValueChanged.AddListener(OnSliderChanged);
         OnSliderChanged(sizeSlider.value);
     }
 
     private void OnSliderChanged(float value)
     {
-        float scale = Mathf.Lerp(minScale, maxScale, value);
+        float scale = Mathf.Lerp(minScale, maxScale, value * 0.5f);
 
         foreach (TMP_Text text in Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None))
         {
