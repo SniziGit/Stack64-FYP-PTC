@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.SceneManagement;
 using Storyline;
 using TMPro;
 using UnityEngine.UI;
@@ -19,7 +20,6 @@ public class GameManager : Singleton<GameManager>
 
     [Header("UI Buttons")]
     [SerializeField] public Button pauseButton;
-    [SerializeField] public Button backButton1;
     [SerializeField] public GameObject pausePanel;
     [SerializeField] public Button settingsButton;
     [SerializeField] public Image pausedTitleImage;
@@ -32,7 +32,7 @@ public class GameManager : Singleton<GameManager>
     [SerializeField] public TMPro.TextMeshProUGUI musicVolumeText;
     [SerializeField] public TMPro.TextMeshProUGUI soundEffectsText;
     [SerializeField] public TMPro.TextMeshProUGUI textSizeText;
-    [SerializeField] public Button backButton2;
+    [SerializeField] public Button backButton;
 
 
     public UnityEvent<float> OnTimePercentageChanged => onTimePercentageChanged;
@@ -55,8 +55,16 @@ public class GameManager : Singleton<GameManager>
 
         if (pauseButton != null)
             pauseButton.onClick.AddListener(PauseTimer);
-        if (backButton1 != null)
-            backButton1.onClick.AddListener(ResumeTimer);
+        if (resumeButton != null)
+            resumeButton.onClick.AddListener(ResumeTimer);
+        if (settingsButton != null)
+            settingsButton.onClick.AddListener(ShowSettings);
+        if (backButton != null)
+            backButton.onClick.AddListener(HideSettings);
+        if (restartButton != null)
+            restartButton.onClick.AddListener(RestartCurrentScene);
+        if (quitButton != null)
+            quitButton.onClick.AddListener(QuitToMainMenu);
 
         // Initialize storyline system
         InitializeStorylineSystem();
@@ -186,6 +194,64 @@ public class GameManager : Singleton<GameManager>
         isTimerRunning = true;
         if (pausePanel != null)
             pausePanel.SetActive(false);
+    }
+
+    /// <summary>
+    /// Switches the pause panel from the pause menu to the settings menu.
+    /// </summary>
+    public void ShowSettings()
+    {
+        SetActiveSafe(settingsTitleImage, true);
+        SetActiveSafe(musicVolumeText, true);
+        SetActiveSafe(soundEffectsText, true);
+        SetActiveSafe(textSizeText, true);
+        SetActiveSafe(backButton, true);
+        SetActiveSafe(settingsButton, false);
+        SetActiveSafe(pausedTitleImage, false);
+        SetActiveSafe(buttonHolder, false);
+    }
+
+    /// <summary>
+    /// Switches the pause panel from the settings menu back to the pause menu.
+    /// </summary>
+    public void HideSettings()
+    {
+        SetActiveSafe(backButton, false);
+        SetActiveSafe(textSizeText, false);
+        SetActiveSafe(soundEffectsText, false);
+        SetActiveSafe(musicVolumeText, false);
+        SetActiveSafe(settingsTitleImage, false);
+        SetActiveSafe(pausedTitleImage, true);
+        SetActiveSafe(buttonHolder, true);
+        SetActiveSafe(settingsButton, true);
+    }
+
+    private static void SetActiveSafe(Component component, bool active)
+    {
+        if (component != null)
+            component.gameObject.SetActive(active);
+    }
+
+    private static void SetActiveSafe(GameObject obj, bool active)
+    {
+        if (obj != null)
+            obj.SetActive(active);
+    }
+
+    /// <summary>
+    /// Reloads whichever scene is currently active.
+    /// </summary>
+    public void RestartCurrentScene()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    /// <summary>
+    /// Returns to the main menu scene.
+    /// </summary>
+    public void QuitToMainMenu()
+    {
+        SceneManager.LoadScene("MainMenu");
     }
 
     public float GetRemainingMinutes()

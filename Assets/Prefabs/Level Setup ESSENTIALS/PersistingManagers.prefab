@@ -24,7 +24,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7654496658504730906}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0.64483, y: -1, z: 0.4025}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -83,6 +83,20 @@ MonoBehaviour:
   onTimerComplete:
     m_PersistentCalls:
       m_Calls: []
+  pauseButton: {fileID: 0}
+  pausePanel: {fileID: 0}
+  settingsButton: {fileID: 0}
+  pausedTitleImage: {fileID: 0}
+  buttonHolder: {fileID: 0}
+  resumeButton: {fileID: 0}
+  restartButton: {fileID: 0}
+  saveButton: {fileID: 0}
+  quitButton: {fileID: 0}
+  settingsTitleImage: {fileID: 0}
+  musicVolumeText: {fileID: 0}
+  soundEffectsText: {fileID: 0}
+  textSizeText: {fileID: 0}
+  backButton: {fileID: 0}
 --- !u!1 &8344698534927555885
 GameObject:
   m_ObjectHideFlags: 0
