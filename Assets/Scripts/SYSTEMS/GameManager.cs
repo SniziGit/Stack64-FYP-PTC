@@ -40,6 +40,11 @@ public class GameManager : Singleton<GameManager>
 
         UpdateTimerUI();
 
+        if (pauseButton != null)
+            pauseButton.onClick.AddListener(PauseTimer);
+        if (backButton != null)
+            backButton.onClick.AddListener(ResumeTimer);
+
         // Initialize storyline system
         InitializeStorylineSystem();
     }
@@ -159,11 +164,15 @@ public class GameManager : Singleton<GameManager>
     public void PauseTimer()
     {
         isTimerRunning = false;
+        if (pausePanel != null)
+            pausePanel.SetActive(true);
     }
 
     public void ResumeTimer()
     {
         isTimerRunning = true;
+        if (pausePanel != null)
+            pausePanel.SetActive(false);
     }
 
     public float GetRemainingMinutes()
