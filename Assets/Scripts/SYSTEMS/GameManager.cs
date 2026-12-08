@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.Events;
 using Storyline;
+using TMPro;
+using UnityEngine.UI;
 
 /// <summary>
 /// GameManager is a singleton class that manages the overall game state, including the timer and storyline system initialization. Level-specific settings (NPCs, timer duration, storyline settings) are managed by LevelManager.
@@ -14,6 +16,11 @@ public class GameManager : Singleton<GameManager>
     [Tooltip("Triggered when timer reaches different time thresholds")]
     [SerializeField] private UnityEvent<float> onTimePercentageChanged;
     [SerializeField] private UnityEvent onTimerComplete;
+
+    [Header("UI Buttons")]
+    [SerializeField] public Button pauseButton;
+    [SerializeField] public Button backButton;
+    [SerializeField] public GameObject pausePanel; 
 
     public UnityEvent<float> OnTimePercentageChanged => onTimePercentageChanged;
     public UnityEvent OnTimerComplete => onTimerComplete;
