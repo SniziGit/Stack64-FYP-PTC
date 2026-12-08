@@ -18,6 +18,7 @@ public class TextSizeScaler : MonoBehaviour
         sizeSlider.minValue = 0f;
         sizeSlider.maxValue = 2f;
         sizeSlider.wholeNumbers = true;
+        sizeSlider.value = sizeSlider.maxValue;
 
         sizeSlider.onValueChanged.AddListener(OnSliderChanged);
         OnSliderChanged(sizeSlider.value);
