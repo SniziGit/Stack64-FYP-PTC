@@ -19,8 +19,21 @@ public class GameManager : Singleton<GameManager>
 
     [Header("UI Buttons")]
     [SerializeField] public Button pauseButton;
-    [SerializeField] public Button backButton;
-    [SerializeField] public GameObject pausePanel; 
+    [SerializeField] public Button backButton1;
+    [SerializeField] public GameObject pausePanel;
+    [SerializeField] public Button settingsButton;
+    [SerializeField] public Image pausedTitleImage;
+    [SerializeField] public GameObject buttonHolder;
+    [SerializeField] public Button resumeButton;
+    [SerializeField] public Button restartButton;
+    [SerializeField] public Button saveButton;
+    [SerializeField] public Button quitButton;
+    [SerializeField] public Image settingsTitleImage;
+    [SerializeField] public TMPro.TextMeshProUGUI musicVolumeText;
+    [SerializeField] public TMPro.TextMeshProUGUI soundEffectsText;
+    [SerializeField] public TMPro.TextMeshProUGUI textSizeText;
+    [SerializeField] public Button backButton2;
+
 
     public UnityEvent<float> OnTimePercentageChanged => onTimePercentageChanged;
     public UnityEvent OnTimerComplete => onTimerComplete;
@@ -42,8 +55,8 @@ public class GameManager : Singleton<GameManager>
 
         if (pauseButton != null)
             pauseButton.onClick.AddListener(PauseTimer);
-        if (backButton != null)
-            backButton.onClick.AddListener(ResumeTimer);
+        if (backButton1 != null)
+            backButton1.onClick.AddListener(ResumeTimer);
 
         // Initialize storyline system
         InitializeStorylineSystem();
