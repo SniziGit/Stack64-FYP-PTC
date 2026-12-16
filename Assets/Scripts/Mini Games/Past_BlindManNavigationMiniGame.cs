@@ -91,6 +91,11 @@ public class BlindManNavigationMiniGame : MiniGameBase
             originalFollowTarget = cinemachineCamera.Follow;
             cinemachineCamera.Follow = targetCamera.transform;
         }
+
+        if (volumeProfile != null)
+        {
+            volumeProfile.profile.TryGet(out vignetteEffect);
+        }
     }
 
     protected override void OnMinigameUpdate()
@@ -107,6 +112,13 @@ public class BlindManNavigationMiniGame : MiniGameBase
             if (currentZ > 180f) currentZ -= 360f;
             float newZ = Mathf.Lerp(currentZ, targetRotationZ, rotationSpeed * Time.deltaTime);
             blindUncStick.transform.rotation = Quaternion.Euler(currentRotation.x, currentRotation.y, newZ);
+
+            if (vignetteEffect != null)
+            {
+                float normalizedRotation = (newZ + 39f) / 78f;
+                float centerX = 0.7f - normalizedRotation * 0.4f;
+                vignetteEffect.center.value = new Vector2(centerX, 0.29f);
+            }
         }
     }
 
@@ -114,6 +126,11 @@ public class BlindManNavigationMiniGame : MiniGameBase
     {
         if (instructionsText != null)
             instructionsText.gameObject.SetActive(false);
+
+        if (vignetteEffect != null)
+        {
+            vignetteEffect.center.value = new Vector2(0.5f, 0.29f);
+        }
 
         // Restore the original Follow target
         if (cinemachineCamera != null)
