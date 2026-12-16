@@ -20,8 +20,8 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [Header("Mini Game Specific GameObject References/Settings")]
     [SerializeField] private bool isPastBlindManScene;
     [SerializeField] private GameObject targetCamera;
-    [SerializeField] private GameObject blindUncStick;
     [SerializeField] private float targetCameraMoveSpeed = 5f;
+    [SerializeField] private GameObject blindUncStick;
     [SerializeField] private BoxCollider blindUncleStickBoxCollider;
     [SerializeField] private GameObject[] junctionWaypoints;
     private Transform originalFollowTarget;
@@ -39,7 +39,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
     void Start()
     {
         base.Start();
-        isPastBlindManScene = SceneManager.GetActiveScene().name == "Past_Blind Man Mini Game (Past)"; //Check if scene is Past version of Blind Man Scene
+        isPastBlindManScene = SceneManager.GetActiveScene().name == "Past_Blind Man Mini Game (Past)"; //Bool check if scene is Past version of Blind Man Scene (Can rename when scene is created)
         StartCoroutine(StartMinigameSequence());
     }
 
@@ -61,6 +61,9 @@ public class BlindManNavigationMiniGame : MiniGameBase
 
     protected override void OnMinigameStart()
     {
+        gameTime = isPastBlindManScene ? 30f : 90f; //Force set timer to 30s if its past scene, 90s if its present scene
+        SetRemainingTime(gameTime); 
+
         if (tapLeftIcon != null)
             tapLeftIcon.gameObject.SetActive(true);
         if (tapRightIcon != null)
@@ -128,15 +131,13 @@ public class BlindManNavigationMiniGame : MiniGameBase
             instructionsText.gameObject.SetActive(false);
 
         if (vignetteEffect != null)
-        {
-            vignetteEffect.center.value = new Vector2(0.5f, 0.29f);
-        }
+            vignetteEffect.active = false;
 
-        // Restore the original Follow target
+        if (blindUncStick != null)
+            blindUncStick.transform.eulerAngles = new Vector3(19.33f, 0f, 0f); //Reset rotation back to starting values when minigame ends
+
         if (cinemachineCamera != null)
-        {
             cinemachineCamera.Follow = originalFollowTarget;
-        }
     }
 
     private void OnTapLeft()
