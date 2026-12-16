@@ -7,6 +7,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Cinemachine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 public class BlindManNavigationMiniGame : MiniGameBase
 {
     [Header("Mini Game Specific UI References")]
@@ -15,12 +18,15 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private Image tapRightIcon;
 
     [Header("Mini Game Specific GameObject References/Settings")]
+    [SerializeField] private bool isPastBlindManScene;
     [SerializeField] private GameObject blindUncPOV;
     [SerializeField] private float blindUncPOVMoveSpeed = 5f;
     [SerializeField] private BoxCollider blindUncStick;
     [SerializeField] private GameObject[] junctionWaypoints;
 
     [Header("Mini Game Specific VFX")]
+    [SerializeField] private Volume postProcessingVolume;
+    [SerializeField] private Vignette vignetteEffect;
     [SerializeField] private GameObject winVFX;
     [SerializeField] private GameObject loseVFX;
 
@@ -31,6 +37,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
     void Start()
     {
         base.Start();
+        isPastBlindManScene = SceneManager.GetActiveScene().name == "Past_Blind Man Mini Game (Past)"; //Check if scene is Past version of Blind Man Scene
         StartCoroutine(StartMinigameSequence());
     }
 
