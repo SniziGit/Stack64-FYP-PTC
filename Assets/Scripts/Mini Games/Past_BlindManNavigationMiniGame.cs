@@ -19,14 +19,14 @@ public class BlindManNavigationMiniGame : MiniGameBase
 
     [Header("Mini Game Specific GameObject References/Settings")]
     [SerializeField] private bool isPastBlindManScene;
-    [SerializeField] private GameObject blindUncPOV;
+    [SerializeField] private GameObject blindUncStick;
     [SerializeField] private float blindUncPOVMoveSpeed = 5f;
-    [SerializeField] private BoxCollider blindUncStick;
+    [SerializeField] private BoxCollider blindUncleStickBoxCollider;
     [SerializeField] private GameObject[] junctionWaypoints;
 
     [Header("Mini Game Specific VFX")]
-    [SerializeField] private Volume postProcessingVolume;
-    [SerializeField] private Vignette vignetteEffect;
+    [SerializeField] private Volume volumeProfile; 
+    private Vignette vignetteEffect;
     [SerializeField] private GameObject winVFX;
     [SerializeField] private GameObject loseVFX;
 
@@ -64,46 +64,25 @@ public class BlindManNavigationMiniGame : MiniGameBase
         if (tapRightIcon != null)
             tapRightIcon.gameObject.SetActive(true);
 
-        // Get the CinemachineCamera and clear its Follow target to allow manual movement
+        // Get the CinemachineCamera and set its Follow target to blindUncPOV
         var cameraManager = CinemachineCameraManager.Find();
         if (cameraManager != null)
         {
             cinemachineCamera = cameraManager.GetCamera(miniGameCameraIndex);
         }
-        else if (blindUncPOV != null)
-        {
-            cinemachineCamera = blindUncPOV.GetComponent<CinemachineCamera>();
-        }
 
-        if (cinemachineCamera != null)
+        if (cinemachineCamera != null && blindUncStick != null)
         {
             originalFollowTarget = cinemachineCamera.Follow;
-            cinemachineCamera.Follow = null;
+            cinemachineCamera.Follow = blindUncStick.transform;
         }
     }
 
     protected override void OnMinigameUpdate()
     {
-        Transform cameraTransform = null;
-
-        var cameraManager = CinemachineCameraManager.Find();
-        if (cameraManager != null)
+        if (blindUncStick != null)
         {
-            var camera = cameraManager.GetCamera(miniGameCameraIndex);
-            if (camera != null)
-            {
-                cameraTransform = camera.transform;
-            }
-        }
-
-        if (cameraTransform == null && blindUncPOV != null)
-        {
-            cameraTransform = blindUncPOV.transform;
-        }
-
-        if (cameraTransform != null)
-        {
-            cameraTransform.Translate(Vector3.forward * blindUncPOVMoveSpeed * Time.deltaTime, Space.World);
+            blindUncStick.transform.Translate(Vector3.forward * blindUncPOVMoveSpeed * Time.deltaTime, Space.World);
         }
     }
 
