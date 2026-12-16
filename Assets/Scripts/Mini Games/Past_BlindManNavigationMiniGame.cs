@@ -19,19 +19,21 @@ public class BlindManNavigationMiniGame : MiniGameBase
 
     [Header("Mini Game Specific GameObject References/Settings")]
     [SerializeField] private bool isPastBlindManScene;
+    [SerializeField] private GameObject targetCamera;
     [SerializeField] private GameObject blindUncStick;
-    [SerializeField] private float blindUncPOVMoveSpeed = 5f;
+    [SerializeField] private float targetCameraMoveSpeed = 5f;
     [SerializeField] private BoxCollider blindUncleStickBoxCollider;
     [SerializeField] private GameObject[] junctionWaypoints;
+    private Transform originalFollowTarget;
+    private CinemachineCamera cinemachineCamera;
+    [SerializeField] private float targetRotationZ = 0f;
+    [SerializeField] private float rotationSpeed = 90f;
 
     [Header("Mini Game Specific VFX")]
     [SerializeField] private Volume volumeProfile; 
     private Vignette vignetteEffect;
     [SerializeField] private GameObject winVFX;
     [SerializeField] private GameObject loseVFX;
-
-    private Transform originalFollowTarget;
-    private CinemachineCamera cinemachineCamera;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -64,6 +66,19 @@ public class BlindManNavigationMiniGame : MiniGameBase
         if (tapRightIcon != null)
             tapRightIcon.gameObject.SetActive(true);
 
+        if (tapLeftIcon != null)
+        {
+            Button leftButton = tapLeftIcon.GetComponent<Button>();
+            if (leftButton == null) leftButton = tapLeftIcon.gameObject.AddComponent<Button>();
+            leftButton.onClick.AddListener(OnTapLeft);
+        }
+        if (tapRightIcon != null)
+        {
+            Button rightButton = tapRightIcon.GetComponent<Button>();
+            if (rightButton == null) rightButton = tapRightIcon.gameObject.AddComponent<Button>();
+            rightButton.onClick.AddListener(OnTapRight);
+        }
+
         // Get the CinemachineCamera and set its Follow target to blindUncPOV
         var cameraManager = CinemachineCameraManager.Find();
         if (cameraManager != null)
@@ -71,18 +86,27 @@ public class BlindManNavigationMiniGame : MiniGameBase
             cinemachineCamera = cameraManager.GetCamera(miniGameCameraIndex);
         }
 
-        if (cinemachineCamera != null && blindUncStick != null)
+        if (cinemachineCamera != null && targetCamera != null)
         {
             originalFollowTarget = cinemachineCamera.Follow;
-            cinemachineCamera.Follow = blindUncStick.transform;
+            cinemachineCamera.Follow = targetCamera.transform;
         }
     }
 
     protected override void OnMinigameUpdate()
     {
+        if (targetCamera != null)
+        {
+            targetCamera.transform.Translate(Vector3.forward * targetCameraMoveSpeed * Time.deltaTime, Space.World);
+        }
+
         if (blindUncStick != null)
         {
-            blindUncStick.transform.Translate(Vector3.forward * blindUncPOVMoveSpeed * Time.deltaTime, Space.World);
+            Vector3 currentRotation = blindUncStick.transform.rotation.eulerAngles;
+            float currentZ = currentRotation.z;
+            if (currentZ > 180f) currentZ -= 360f;
+            float newZ = Mathf.Lerp(currentZ, targetRotationZ, rotationSpeed * Time.deltaTime);
+            blindUncStick.transform.rotation = Quaternion.Euler(currentRotation.x, currentRotation.y, newZ);
         }
     }
 
@@ -96,5 +120,15 @@ public class BlindManNavigationMiniGame : MiniGameBase
         {
             cinemachineCamera.Follow = originalFollowTarget;
         }
+    }
+
+    private void OnTapLeft()
+    {
+        targetRotationZ = 39f;
+    }
+
+    private void OnTapRight()
+    {
+        targetRotationZ = -39f;
     }
 }
