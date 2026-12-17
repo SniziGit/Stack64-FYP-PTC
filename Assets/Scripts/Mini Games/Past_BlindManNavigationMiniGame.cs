@@ -16,6 +16,9 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private TMP_Text instructionsText;
     [SerializeField] private Image tapLeftIcon;
     [SerializeField] private Image tapRightIcon;
+    [SerializeField] private TMP_Text wrongTurnText;
+    [SerializeField] private Button turnLeftButton;
+    [SerializeField] private Button turnRightButton;
 
     [Header("Mini Game Specific GameObject References/Settings")]
     [SerializeField] private bool isPastBlindManScene;
