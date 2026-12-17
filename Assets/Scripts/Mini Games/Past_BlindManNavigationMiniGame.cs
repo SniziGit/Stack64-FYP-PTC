@@ -207,7 +207,8 @@ public class BlindManNavigationMiniGame : MiniGameBase
             if (distance <= waypointDetectionRadius)
             {
                 isAtWaypoint = true;
-                blindUncStick.transform.eulerAngles = new Vector3(19.33f, 0f, 0f); //Force blindUncStick to upright position when hitting a junction
+                Vector3 stickEuler = blindUncStick.transform.eulerAngles;
+                blindUncStick.transform.eulerAngles = new Vector3(stickEuler.x, stickEuler.y, 0f); //Keep current X/Y rotation, only reset Z swing when hitting a junction
                 targetRotationZ = 0f;
                 if (turnLeftButton != null) turnLeftButton.gameObject.SetActive(true);
                 if (turnRightButton != null) turnRightButton.gameObject.SetActive(true);
