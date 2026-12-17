@@ -14,23 +14,34 @@ public class BlindManNavigationMiniGame : MiniGameBase
 {
     [Header("Mini Game Specific UI References")]
     [SerializeField] private TMP_Text instructionsText;
-    [SerializeField] private Image tapLeftIcon;
-    [SerializeField] private Image tapRightIcon;
+    [SerializeField] private Image pointStickLeft;
+    [SerializeField] private Image pointStickRight;
     [SerializeField] private TMP_Text wrongTurnText;
     [SerializeField] private Button turnLeftButton;
     [SerializeField] private Button turnRightButton;
 
     [Header("Mini Game Specific GameObject References/Settings")]
+    [Tooltip("Check if this current scene is the flashback scene of Blind man, if true, plays a shorter version of Blind Man mini game")]
     [SerializeField] private bool isPastBlindManScene;
     [SerializeField] private GameObject targetCamera;
     [SerializeField] private float targetCameraMoveSpeed = 5f;
     [SerializeField] private GameObject blindUncStick;
     [SerializeField] private BoxCollider blindUncleStickBoxCollider;
     [SerializeField] private GameObject[] junctionWaypoints;
+    [Tooltip("When Checked True, Correct way is Turn Left. When Checked False, Correct way is Turn Right")]
+    [SerializeField] private bool[] correctTurnsLeft;
+    [SerializeField] private float waypointDetectionRadius = 2f;
+    [SerializeField] private float cameraTurnSpeed = 90f;
     private Transform originalFollowTarget;
     private CinemachineCamera cinemachineCamera;
     [SerializeField] private float targetRotationZ = 0f;
     [SerializeField] private float rotationSpeed = 90f;
+    private int currentWaypointIndex = 0;
+    private bool isAtWaypoint = false;
+    private bool isTurningCamera = false;
+    private float targetCameraTurnY = 0f;
+    private float targetCameraStartingY = 0f;
+    private float cinemachineCameraStartingY = 0f;
 
     [Header("Mini Game Specific VFX")]
     [SerializeField] private Volume volumeProfile; 
@@ -65,25 +76,44 @@ public class BlindManNavigationMiniGame : MiniGameBase
     protected override void OnMinigameStart()
     {
         gameTime = isPastBlindManScene ? 30f : 90f; //Force set timer to 30s if its past scene, 90s if its present scene
-        SetRemainingTime(gameTime); 
+        SetRemainingTime(gameTime);
 
-        if (tapLeftIcon != null)
-            tapLeftIcon.gameObject.SetActive(true);
-        if (tapRightIcon != null)
-            tapRightIcon.gameObject.SetActive(true);
+        currentWaypointIndex = 0;
+        isAtWaypoint = false;
+        isTurningCamera = false;
 
-        if (tapLeftIcon != null)
+        if (pointStickLeft != null)
+            pointStickLeft.gameObject.SetActive(true);
+        if (pointStickRight != null)
+            pointStickRight.gameObject.SetActive(true);
+
+        if (pointStickLeft != null)
         {
-            Button leftButton = tapLeftIcon.GetComponent<Button>();
-            if (leftButton == null) leftButton = tapLeftIcon.gameObject.AddComponent<Button>();
+            Button leftButton = pointStickLeft.GetComponent<Button>();
+            if (leftButton == null) leftButton = pointStickLeft.gameObject.AddComponent<Button>();
             leftButton.onClick.AddListener(OnTapLeft);
         }
-        if (tapRightIcon != null)
+        if (pointStickRight != null)
         {
-            Button rightButton = tapRightIcon.GetComponent<Button>();
-            if (rightButton == null) rightButton = tapRightIcon.gameObject.AddComponent<Button>();
+            Button rightButton = pointStickRight.GetComponent<Button>();
+            if (rightButton == null) rightButton = pointStickRight.gameObject.AddComponent<Button>();
             rightButton.onClick.AddListener(OnTapRight);
         }
+
+        if (turnLeftButton != null)
+        {
+            turnLeftButton.onClick.AddListener(OnTurnLeft);
+        }
+        if (turnRightButton != null)
+        {
+            turnRightButton.onClick.AddListener(OnTurnRight);
+        }
+        if (wrongTurnText != null)
+        {
+            wrongTurnText.gameObject.SetActive(false);
+        }
+        if (turnLeftButton != null) turnLeftButton.gameObject.SetActive(false);
+        if (turnRightButton != null) turnRightButton.gameObject.SetActive(false);
 
         // Get the CinemachineCamera and set its Follow target to blindUncPOV
         var cameraManager = CinemachineCameraManager.Find();
@@ -106,9 +136,14 @@ public class BlindManNavigationMiniGame : MiniGameBase
 
     protected override void OnMinigameUpdate()
     {
-        if (targetCamera != null)
+        if (isTurningCamera)
         {
-            targetCamera.transform.Translate(Vector3.forward * targetCameraMoveSpeed * Time.deltaTime, Space.World);
+            TurnCamera();
+        }
+        else if (!isAtWaypoint && targetCamera != null)
+        {
+            targetCamera.transform.Translate(targetCamera.transform.forward * targetCameraMoveSpeed * Time.deltaTime, Space.World);
+            WaypointJunction();
         }
 
         if (blindUncStick != null)
@@ -139,6 +174,14 @@ public class BlindManNavigationMiniGame : MiniGameBase
         if (blindUncStick != null)
             blindUncStick.transform.eulerAngles = new Vector3(19.33f, 0f, 0f); //Reset rotation back to starting values when minigame ends
 
+        if (turnLeftButton != null) turnLeftButton.gameObject.SetActive(false);
+        if (turnRightButton != null) turnRightButton.gameObject.SetActive(false);
+        if (wrongTurnText != null) wrongTurnText.gameObject.SetActive(false);
+
+        currentWaypointIndex = 0;
+        isAtWaypoint = false;
+        isTurningCamera = false;
+
         if (cinemachineCamera != null)
             cinemachineCamera.Follow = originalFollowTarget;
     }
@@ -151,5 +194,134 @@ public class BlindManNavigationMiniGame : MiniGameBase
     private void OnTapRight()
     {
         targetRotationZ = -39f;
+    }
+
+    private void WaypointJunction()
+    {
+        if (junctionWaypoints == null || junctionWaypoints.Length == 0 || currentWaypointIndex >= junctionWaypoints.Length)
+            return;
+
+        if (blindUncStick != null && junctionWaypoints[currentWaypointIndex] != null)
+        {
+            float distance = Vector3.Distance(blindUncStick.transform.position, junctionWaypoints[currentWaypointIndex].transform.position);
+            if (distance <= waypointDetectionRadius)
+            {
+                isAtWaypoint = true;
+                blindUncStick.transform.eulerAngles = new Vector3(19.33f, 0f, 0f); //Force blindUncStick to upright position when hitting a junction
+                targetRotationZ = 0f;
+                if (turnLeftButton != null) turnLeftButton.gameObject.SetActive(true);
+                if (turnRightButton != null) turnRightButton.gameObject.SetActive(true);
+                if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(false);
+                if (pointStickRight != null) pointStickRight.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    private void OnTurnLeft()
+    {
+        bool isCorrect = currentWaypointIndex < correctTurnsLeft.Length && correctTurnsLeft[currentWaypointIndex];
+        if (isCorrect)
+        {
+            StartTurningCamera(-90f);
+        }
+        else
+        {
+            ShowWrongTurnText();
+        }
+    }
+
+    private void OnTurnRight()
+    {
+        bool isCorrect = currentWaypointIndex < correctTurnsLeft.Length && !correctTurnsLeft[currentWaypointIndex];
+        if (isCorrect)
+        {
+            StartTurningCamera(90f);
+        }
+        else
+        {
+            ShowWrongTurnText();
+        }
+    }
+
+    private void StartTurningCamera(float yRotation)
+    {
+        isTurningCamera = true;
+        targetCameraTurnY = yRotation;
+        targetCameraStartingY = targetCamera != null ? targetCamera.transform.eulerAngles.y : 0f;
+        if (cinemachineCamera != null)
+        {
+            cinemachineCameraStartingY = cinemachineCamera.transform.eulerAngles.y;
+            cinemachineCamera.Follow = null;
+        }
+    }
+
+    private void TurnCamera()
+    {
+        if (targetCamera == null) return;
+
+        float targetY = targetCameraStartingY + targetCameraTurnY;
+        float currentY = targetCamera.transform.eulerAngles.y;
+        float rotationStep = cameraTurnSpeed * Time.deltaTime * Mathf.Sign(targetCameraTurnY);
+
+        float yDiff = Mathf.DeltaAngle(currentY, targetY);
+        if (Mathf.Abs(yDiff) > Mathf.Abs(rotationStep))
+        {
+            currentY += rotationStep;
+            targetCamera.transform.eulerAngles = new Vector3(targetCamera.transform.eulerAngles.x, currentY, targetCamera.transform.eulerAngles.z);
+
+            if (cinemachineCamera != null)
+            {
+                float camTargetY = cinemachineCameraStartingY + targetCameraTurnY;
+                float camCurrentY = cinemachineCamera.transform.eulerAngles.y;
+                float camYDiff = Mathf.DeltaAngle(camCurrentY, camTargetY);
+                if (Mathf.Abs(camYDiff) > Mathf.Abs(rotationStep))
+                {
+                    camCurrentY += rotationStep;
+                    cinemachineCamera.transform.eulerAngles = new Vector3(cinemachineCamera.transform.eulerAngles.x, camCurrentY, cinemachineCamera.transform.eulerAngles.z);
+                }
+                else
+                {
+                    cinemachineCamera.transform.eulerAngles = new Vector3(cinemachineCamera.transform.eulerAngles.x, camTargetY, cinemachineCamera.transform.eulerAngles.z);
+                }
+            }
+        }
+        else
+        {
+            targetCamera.transform.eulerAngles = new Vector3(targetCamera.transform.eulerAngles.x, targetY, targetCamera.transform.eulerAngles.z);
+
+            if (cinemachineCamera != null)
+            {
+                float camTargetY = cinemachineCameraStartingY + targetCameraTurnY;
+                cinemachineCamera.transform.eulerAngles = new Vector3(cinemachineCamera.transform.eulerAngles.x, camTargetY, cinemachineCamera.transform.eulerAngles.z);
+                cinemachineCamera.Follow = targetCamera.transform;
+            }
+
+            isTurningCamera = false;
+            isAtWaypoint = false;
+            currentWaypointIndex++;
+            if (turnLeftButton != null) turnLeftButton.gameObject.SetActive(false);
+            if (turnRightButton != null) turnRightButton.gameObject.SetActive(false);
+            if (wrongTurnText != null) wrongTurnText.gameObject.SetActive(false);
+            if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(true);
+            if (pointStickRight != null) pointStickRight.gameObject.SetActive(true);
+        }
+    }
+
+    private void ShowWrongTurnText()
+    {
+        if (wrongTurnText != null)
+        {
+            wrongTurnText.gameObject.SetActive(true);
+            StartCoroutine(FadeOutWrongTurnText());
+        }
+    }
+
+    private IEnumerator FadeOutWrongTurnText()
+    {
+        yield return new WaitForSeconds(2f);
+        if (wrongTurnText != null)
+        {
+            wrongTurnText.gameObject.SetActive(false);
+        }
     }
 }
