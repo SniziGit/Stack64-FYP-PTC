@@ -611,7 +611,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &244715480
 Transform:
   m_ObjectHideFlags: 0
@@ -1513,7 +1513,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &483835915
 RectTransform:
   m_ObjectHideFlags: 0
@@ -1548,7 +1548,7 @@ MonoBehaviour:
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_RaycastPadding: {x: 0, y: -500, z: -303, w: -500}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
@@ -12878,7 +12878,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1178332913
 Transform:
   m_ObjectHideFlags: 0
@@ -13292,7 +13292,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1253686358
 RectTransform:
   m_ObjectHideFlags: 0
@@ -13327,7 +13327,7 @@ MonoBehaviour:
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
-  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_RaycastPadding: {x: -303, y: -489, z: 0, w: -489}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
@@ -14095,9 +14095,7 @@ MonoBehaviour:
   blindUncleStickBoxCollider: {fileID: 2009122241}
   junctionWaypoints:
   - {fileID: 83192344}
-  - {fileID: 244715479}
-  - {fileID: 1178332912}
-  correctTurnsLeft: 000100
+  correctTurnsLeft: 00
   waypointDetectionRadius: 2
   cameraTurnSpeed: 90
   targetRotationZ: 0
