@@ -81,6 +81,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
         currentWaypointIndex = 0;
         isAtWaypoint = false;
         isTurningCamera = false;
+        timerPaused = false;
 
         if (pointStickLeft != null)
             pointStickLeft.gameObject.SetActive(true);
@@ -181,6 +182,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
         currentWaypointIndex = 0;
         isAtWaypoint = false;
         isTurningCamera = false;
+        timerPaused = false;
 
         if (cinemachineCamera != null)
             cinemachineCamera.Follow = originalFollowTarget;
@@ -207,6 +209,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
             if (distance <= waypointDetectionRadius)
             {
                 isAtWaypoint = true;
+                timerPaused = true;
                 Vector3 stickEuler = blindUncStick.transform.eulerAngles;
                 blindUncStick.transform.eulerAngles = new Vector3(stickEuler.x, stickEuler.y, 0f); //Keep current X/Y rotation, only reset Z swing when hitting a junction
                 targetRotationZ = 0f;
@@ -299,6 +302,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
 
             isTurningCamera = false;
             isAtWaypoint = false;
+            timerPaused = false;
             currentWaypointIndex++;
             if (turnLeftButton != null) turnLeftButton.gameObject.SetActive(false);
             if (turnRightButton != null) turnRightButton.gameObject.SetActive(false);

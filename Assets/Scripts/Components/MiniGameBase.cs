@@ -46,6 +46,7 @@ public abstract class   MiniGameBase : MonoBehaviour
     // Internal state
     protected float currentTime;
     protected bool gameActive;
+    protected bool timerPaused;
 
     /// <summary>
     /// Whether a minigame is currently active
@@ -218,6 +219,8 @@ public abstract class   MiniGameBase : MonoBehaviour
     /// </summary>
     private void UpdateTimer()
     {
+        if (timerPaused) return;
+
         currentTime -= Time.deltaTime;
 
         // Update UI display
