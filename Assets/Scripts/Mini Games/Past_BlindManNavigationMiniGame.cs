@@ -37,6 +37,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private float targetRotationZ = 0f;
     [SerializeField] private float rotationSpeed = 90f;
     private int currentWaypointIndex = 0;
+    private Coroutine wrongTurnFadeCoroutine;
     private bool isAtWaypoint = false;
     private bool isTurningCamera = false;
     private float targetCameraTurnY = 0f;
@@ -316,17 +317,29 @@ public class BlindManNavigationMiniGame : MiniGameBase
     {
         if (wrongTurnText != null)
         {
+            if (wrongTurnFadeCoroutine != null) StopCoroutine(wrongTurnFadeCoroutine);
             wrongTurnText.gameObject.SetActive(true);
-            StartCoroutine(FadeOutWrongTurnText());
+            CanvasGroup cg = wrongTurnText.GetComponent<CanvasGroup>();
+            if (cg == null) cg = wrongTurnText.gameObject.AddComponent<CanvasGroup>();
+            cg.alpha = 1f;
+            wrongTurnFadeCoroutine = StartCoroutine(FadeOutWrongTurnText());
         }
     }
 
     private IEnumerator FadeOutWrongTurnText()
     {
-        yield return new WaitForSeconds(2f);
+        CanvasGroup cg = wrongTurnText.GetComponent<CanvasGroup>();
+        float elapsed = 0f;
+        while (elapsed < 2f)
+        {
+            elapsed += Time.deltaTime;
+            if (cg != null) cg.alpha = 1f - (elapsed / 2f);
+            yield return null;
+        }
         if (wrongTurnText != null)
         {
             wrongTurnText.gameObject.SetActive(false);
         }
+        wrongTurnFadeCoroutine = null;
     }
 }
