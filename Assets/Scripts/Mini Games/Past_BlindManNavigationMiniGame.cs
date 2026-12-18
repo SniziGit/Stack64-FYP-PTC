@@ -19,6 +19,8 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private TMP_Text wrongTurnText;
     [SerializeField] private Button turnLeftButton;
     [SerializeField] private Button turnRightButton;
+    [SerializeField] private Button excuseMeButton;
+    [SerializeField] private TMP_Text npcReplyText;
 
     [Header("Mini Game Specific GameObject References/Settings")]
     [Tooltip("Check if this current scene is the flashback scene of Blind man, if true, plays a shorter version of Blind Man mini game")]
@@ -30,6 +32,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private GameObject[] junctionWaypoints;
     [Tooltip("When Checked True, Correct way is Turn Left. When Checked False, Correct way is Turn Right")]
     [SerializeField] private bool[] correctTurnsLeft;
+    [SerializeField] private GameObject[] npcs;
     [SerializeField] private float waypointDetectionRadius = 2f;
     [SerializeField] private float cameraTurnSpeed = 90f;
     private Transform originalFollowTarget;
