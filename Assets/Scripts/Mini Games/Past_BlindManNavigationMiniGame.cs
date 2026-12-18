@@ -33,6 +33,9 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [Tooltip("When Checked True, Correct way is Turn Left. When Checked False, Correct way is Turn Right")]
     [SerializeField] private bool[] correctTurnsLeft;
     [SerializeField] private GameObject[] npcs;
+    [SerializeField] private string[] npcReplyTexts;
+    [SerializeField] private float npcReplyDuration = 3f;
+    [SerializeField] private float npcMoveDistance = 2f;
     [SerializeField] private float waypointDetectionRadius = 2f;
     [SerializeField] private float cameraTurnSpeed = 90f;
     private Transform originalFollowTarget;
@@ -40,6 +43,9 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private float targetRotationZ = 0f;
     [SerializeField] private float rotationSpeed = 90f;
     private int currentWaypointIndex = 0;
+    private int currentNpcIndex = 0;
+    private bool isAtNpc = false;
+    private GameObject currentNpc;
     private Coroutine wrongTurnFadeCoroutine;
     private bool isAtWaypoint = false;
     private bool isTurningCamera = false;
@@ -83,7 +89,10 @@ public class BlindManNavigationMiniGame : MiniGameBase
         SetRemainingTime(gameTime);
 
         currentWaypointIndex = 0;
+        currentNpcIndex = 0;
         isAtWaypoint = false;
+        isAtNpc = false;
+        currentNpc = null;
         isTurningCamera = false;
         timerPaused = false;
 
@@ -117,6 +126,15 @@ public class BlindManNavigationMiniGame : MiniGameBase
         {
             wrongTurnText.gameObject.SetActive(false);
         }
+        if (excuseMeButton != null)
+        {
+            excuseMeButton.gameObject.SetActive(false);
+            excuseMeButton.onClick.AddListener(OnExcuseMe);
+        }
+        if (npcReplyText != null)
+        {
+            npcReplyText.gameObject.SetActive(false);
+        }
         if (turnLeftButton != null) turnLeftButton.gameObject.SetActive(false);
         if (turnRightButton != null) turnRightButton.gameObject.SetActive(false);
 
@@ -145,10 +163,11 @@ public class BlindManNavigationMiniGame : MiniGameBase
         {
             TurnCamera();
         }
-        else if (!isAtWaypoint && targetCamera != null)
+        else if (!isAtWaypoint && !isAtNpc && targetCamera != null)
         {
             targetCamera.transform.Translate(targetCamera.transform.forward * targetCameraMoveSpeed * Time.deltaTime, Space.World);
             WaypointJunction();
+            NPCCollision();
         }
 
         if (blindUncStick != null)
@@ -182,9 +201,14 @@ public class BlindManNavigationMiniGame : MiniGameBase
         if (turnLeftButton != null) turnLeftButton.gameObject.SetActive(false);
         if (turnRightButton != null) turnRightButton.gameObject.SetActive(false);
         if (wrongTurnText != null) wrongTurnText.gameObject.SetActive(false);
+        if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(false);
+        if (npcReplyText != null) npcReplyText.gameObject.SetActive(false);
 
         currentWaypointIndex = 0;
+        currentNpcIndex = 0;
         isAtWaypoint = false;
+        isAtNpc = false;
+        currentNpc = null;
         isTurningCamera = false;
         timerPaused = false;
 
@@ -223,6 +247,59 @@ public class BlindManNavigationMiniGame : MiniGameBase
                 if (pointStickRight != null) pointStickRight.gameObject.SetActive(false);
             }
         }
+    }
+
+    private void NPCCollision()
+    {
+        if (npcs == null || npcs.Length == 0 || currentNpcIndex >= npcs.Length)
+            return;
+
+        if (blindUncStick != null && npcs[currentNpcIndex] != null)
+        {
+            float distance = Vector3.Distance(blindUncStick.transform.position, npcs[currentNpcIndex].transform.position);
+            if (distance <= waypointDetectionRadius)
+            {
+                isAtNpc = true;
+                timerPaused = true;
+                currentNpc = npcs[currentNpcIndex];
+                Vector3 stickEuler = blindUncStick.transform.eulerAngles;
+                blindUncStick.transform.eulerAngles = new Vector3(stickEuler.x, stickEuler.y, 0f); //Keep current X/Y rotation, only reset Z swing when hitting an NPC
+                targetRotationZ = 0f;
+                if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(true);
+                if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(false);
+                if (pointStickRight != null) pointStickRight.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    private void OnExcuseMe()
+    {
+        if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(false);
+        if (npcReplyText != null && npcReplyTexts != null && npcReplyTexts.Length > 0)
+        {
+            npcReplyText.text = npcReplyTexts[Random.Range(0, npcReplyTexts.Length)];
+            npcReplyText.gameObject.SetActive(true);
+        }
+        StartCoroutine(NPCReplySequence());
+    }
+
+    private IEnumerator NPCReplySequence()
+    {
+        yield return new WaitForSeconds(npcReplyDuration);
+        if (npcReplyText != null) npcReplyText.gameObject.SetActive(false);
+
+        if (currentNpc != null && targetCamera != null)
+        {
+            float direction = Random.value < 0.5f ? -1f : 1f;
+            currentNpc.transform.position += targetCamera.transform.right * npcMoveDistance * direction;
+        }
+
+        isAtNpc = false;
+        currentNpcIndex++;
+        currentNpc = null;
+        timerPaused = false;
+        if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(true);
+        if (pointStickRight != null) pointStickRight.gameObject.SetActive(true);
     }
 
     private void OnTurnLeft()
