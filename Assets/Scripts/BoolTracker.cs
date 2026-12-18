@@ -55,6 +55,14 @@ public class BoolTracker : MonoBehaviour
         return localFlags.TryGetValue(name, out bool value) && value;
     }
 
+    /// <summary>
+    /// Public method to get flag value by name. Used by Condition system.
+    /// </summary>
+    public bool GetFlagValue(string name)
+    {
+        return GetFlag(name);
+    }
+
     private void SetFlag(string name, bool value)
     {
         if (GameStateTracker.Instance != null)
