@@ -34,8 +34,10 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private bool[] correctTurnsLeft;
     [SerializeField] private GameObject[] npcs;
     [SerializeField] private string[] npcReplyTexts;
+    [SerializeField] private GameObject endPoint;
     [SerializeField] private float npcReplyDuration = 3f;
     [SerializeField] private float npcMoveDistance = 2f;
+    [SerializeField] private float npcMoveSpeed = 2f;
     [SerializeField] private float waypointDetectionRadius = 2f;
     [SerializeField] private float cameraTurnSpeed = 90f;
     private Transform originalFollowTarget;
@@ -168,6 +170,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
             targetCamera.transform.Translate(targetCamera.transform.forward * targetCameraMoveSpeed * Time.deltaTime, Space.World);
             WaypointJunction();
             NPCCollision();
+            CheckEndPoint();
         }
 
         if (blindUncStick != null)
@@ -196,7 +199,11 @@ public class BlindManNavigationMiniGame : MiniGameBase
             vignetteEffect.active = false;
 
         if (blindUncStick != null)
-            blindUncStick.transform.eulerAngles = new Vector3(19.33f, 0f, 0f); //Reset rotation back to starting values when minigame ends
+        {
+            Vector3 stickEuler = blindUncStick.transform.eulerAngles;
+            blindUncStick.transform.eulerAngles = new Vector3(stickEuler.x, stickEuler.y, 0f); //Keep current X/Y rotation, only reset Z swing when minigame ends
+            targetRotationZ = 0f;
+        }
 
         if (turnLeftButton != null) turnLeftButton.gameObject.SetActive(false);
         if (turnRightButton != null) turnRightButton.gameObject.SetActive(false);
@@ -272,6 +279,15 @@ public class BlindManNavigationMiniGame : MiniGameBase
         }
     }
 
+    private void CheckEndPoint()
+    {
+        if (endPoint != null && blindUncStick != null &&
+            Vector3.Distance(blindUncStick.transform.position, endPoint.transform.position) <= waypointDetectionRadius)
+        {
+            EndMinigame();
+        }
+    }
+
     private void OnExcuseMe()
     {
         if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(false);
@@ -291,7 +307,17 @@ public class BlindManNavigationMiniGame : MiniGameBase
         if (currentNpc != null && targetCamera != null)
         {
             float direction = Random.value < 0.5f ? -1f : 1f;
-            currentNpc.transform.position += targetCamera.transform.right * npcMoveDistance * direction;
+            Vector3 startPos = currentNpc.transform.position;
+            Vector3 endPos = startPos + targetCamera.transform.right * npcMoveDistance * direction;
+            float elapsed = 0f;
+            float duration = npcMoveDistance / npcMoveSpeed;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                currentNpc.transform.position = Vector3.Lerp(startPos, endPos, elapsed / duration);
+                yield return null;
+            }
+            currentNpc.transform.position = endPos;
         }
 
         isAtNpc = false;
