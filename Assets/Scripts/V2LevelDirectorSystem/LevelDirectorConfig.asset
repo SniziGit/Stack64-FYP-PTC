@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5393ec7842ecd1345a512fc387ba65dd, type: 3}
   m_Name: LevelDirectorConfig
   m_EditorClassIdentifier: Assembly-CSharp::LevelDirectorConfig
-  defaultCharacterScale: 0.3636
+  defaultCharacterScale: 0.5
   seatedRotation: {x: 0, y: 90, z: 0}
   directMovementSpeed: 3
   directMovementTimeout: 2

@@ -12,9 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9db0c53c4ff2e7144bae50e63b16dcaa, type: 3}
   m_Name: SceneData
   m_EditorClassIdentifier: Assembly-CSharp::LevelDirectorSystem.SceneDataSO
-  sceneName: 
+  sceneName: Cheese
   characterReferences: []
-  seatAssignments: []
+  seatAssignments:
+  - npcCharacter: {fileID: 0}
+    seatObject: {fileID: 0}
+    seatOffset: {x: 0, y: 0, z: 0}
+    activateOnSceneStart: 0
+    exitAfterInteraction: 0
   movementAssignments: []
   forceParallelMovements: 0
   sceneEvents: []
