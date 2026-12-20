@@ -378,13 +378,14 @@ public class BlindManNavigationMiniGame : MiniGameBase
         rect.anchorMin = new Vector2(0.5f, 0.5f);
         rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.position = timerText.rectTransform.position;
+        rect.position = timerText.rectTransform.position + Vector3.down * 50f;
 
         TextMeshProUGUI penaltyText = penaltyTextObj.AddComponent<TextMeshProUGUI>();
         penaltyText.text = $"-{npcTimePenalty:0} seconds";
         penaltyText.font = timerText.font;
         penaltyText.fontSize = timerText.fontSize;
         penaltyText.alignment = TextAlignmentOptions.Center;
+        penaltyText.enableAutoSizing = true;
         penaltyText.color = Color.red;
 
         StartCoroutine(FadePenaltyText(penaltyText));
