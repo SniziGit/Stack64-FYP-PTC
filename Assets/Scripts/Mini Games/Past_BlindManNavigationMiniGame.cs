@@ -19,6 +19,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private Button turnLeftButton;
     [SerializeField] private Button turnRightButton;
     [SerializeField] private Button excuseMeButton;
+    [SerializeField] private TMP_Text someoneInTheWayText;
     [SerializeField] private TMP_Text npcReplyText;
     [SerializeField] private TMP_Text npcBumpIntoText;
 
@@ -142,6 +143,10 @@ public class BlindManNavigationMiniGame : MiniGameBase
         {
             npcBumpIntoText.gameObject.SetActive(false);
         }
+        if (someoneInTheWayText != null)
+        {
+            someoneInTheWayText.gameObject.SetActive(false);
+        }
         if (turnLeftButton != null) turnLeftButton.gameObject.SetActive(false);
         if (turnRightButton != null) turnRightButton.gameObject.SetActive(false);
 
@@ -219,6 +224,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
         if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(false);
         if (npcReplyText != null) npcReplyText.gameObject.SetActive(false);
         if (npcBumpIntoText != null) npcBumpIntoText.gameObject.SetActive(false);
+        if (someoneInTheWayText != null) someoneInTheWayText.gameObject.SetActive(false);
 
         currentWaypointIndex = 0;
         currentNpcIndex = 0;
@@ -287,6 +293,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
                 Vector3 stickEuler = blindUncStick.transform.eulerAngles;
                 blindUncStick.transform.eulerAngles = new Vector3(stickEuler.x, stickEuler.y, 0f); //Keep current X/Y rotation, only reset Z swing when hitting an NPC
                 targetRotationZ = 0f;
+                if (someoneInTheWayText != null) someoneInTheWayText.gameObject.SetActive(true);
             }
         }
     }
@@ -327,6 +334,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
         {
             npcBumpIntoText.text = npcBumpIntoTexts[Random.Range(0, npcBumpIntoTexts.Length)];
             npcBumpIntoText.gameObject.SetActive(true);
+            if (someoneInTheWayText != null) someoneInTheWayText.gameObject.SetActive(false);
         }
         SetRemainingTime(GetRemainingTime() - npcTimePenalty);
         SpawnTimePenaltyText();
@@ -360,6 +368,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
         currentNpcIndex++;
         currentNpc = null;
         timerPaused = false;
+        if (someoneInTheWayText != null) someoneInTheWayText.gameObject.SetActive(false);
         if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(true);
         if (pointStickRight != null) pointStickRight.gameObject.SetActive(true);
     }
@@ -405,6 +414,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
     private void OnExcuseMe()
     {
         if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(false);
+        if (someoneInTheWayText != null) someoneInTheWayText.gameObject.SetActive(false);
         if (npcReplyText != null && npcReplyTexts != null && npcReplyTexts.Length > 0)
         {
             npcReplyText.text = npcReplyTexts[Random.Range(0, npcReplyTexts.Length)];
