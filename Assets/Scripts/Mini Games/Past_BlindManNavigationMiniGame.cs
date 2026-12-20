@@ -37,6 +37,8 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private float npcReplyDuration = 3f;
     [SerializeField] private float npcMoveDistance = 2f;
     [SerializeField] private float npcMoveSpeed = 2f;
+    [SerializeField] private float npcPointTimeout = 3f;
+    [SerializeField] private float npcTimePenalty = 5f;
     [SerializeField] private float waypointDetectionRadius = 2f;
     [SerializeField] private float cameraTurnSpeed = 90f;
     private Transform originalFollowTarget;
@@ -47,6 +49,9 @@ public class BlindManNavigationMiniGame : MiniGameBase
     private int currentNpcIndex = 0;
     private bool isAtNpc = false;
     private GameObject currentNpc;
+    private float npcPointTimer;
+    private float npcPointDirection;
+    private bool npcPointed;
     private Coroutine wrongTurnFadeCoroutine;
     private bool isAtWaypoint = false;
     private bool isTurningCamera = false;
@@ -90,6 +95,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
         isAtWaypoint = false;
         isAtNpc = false;
         currentNpc = null;
+        npcPointed = false;
         isTurningCamera = false;
         timerPaused = false;
 
@@ -132,6 +138,10 @@ public class BlindManNavigationMiniGame : MiniGameBase
         {
             npcReplyText.gameObject.SetActive(false);
         }
+        if (npcBumpIntoText != null)
+        {
+            npcBumpIntoText.gameObject.SetActive(false);
+        }
         if (turnLeftButton != null) turnLeftButton.gameObject.SetActive(false);
         if (turnRightButton != null) turnRightButton.gameObject.SetActive(false);
 
@@ -167,6 +177,9 @@ public class BlindManNavigationMiniGame : MiniGameBase
             NPCCollision();
             CheckEndPoint();
         }
+
+        if (isAtNpc)
+            UpdateNpcPointing();
 
         if (blindUncStick != null)
         {
@@ -205,12 +218,14 @@ public class BlindManNavigationMiniGame : MiniGameBase
         if (wrongTurnText != null) wrongTurnText.gameObject.SetActive(false);
         if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(false);
         if (npcReplyText != null) npcReplyText.gameObject.SetActive(false);
+        if (npcBumpIntoText != null) npcBumpIntoText.gameObject.SetActive(false);
 
         currentWaypointIndex = 0;
         currentNpcIndex = 0;
         isAtWaypoint = false;
         isAtNpc = false;
         currentNpc = null;
+        npcPointed = false;
         isTurningCamera = false;
         timerPaused = false;
 
@@ -264,12 +279,14 @@ public class BlindManNavigationMiniGame : MiniGameBase
                 isAtNpc = true;
                 timerPaused = true;
                 currentNpc = npcs[currentNpcIndex];
+                npcPointTimer = npcPointTimeout;
+                npcPointed = false;
+                Vector3 toNpc = currentNpc.transform.position - targetCamera.transform.position;
+                float npcSide = Vector3.Dot(toNpc, targetCamera.transform.right);
+                npcPointDirection = npcSide >= 0f ? -1f : 1f; //NPC on right requires pointing right (negative targetRotationZ), left requires positive
                 Vector3 stickEuler = blindUncStick.transform.eulerAngles;
                 blindUncStick.transform.eulerAngles = new Vector3(stickEuler.x, stickEuler.y, 0f); //Keep current X/Y rotation, only reset Z swing when hitting an NPC
                 targetRotationZ = 0f;
-                if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(true);
-                if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(false);
-                if (pointStickRight != null) pointStickRight.gameObject.SetActive(false);
             }
         }
     }
@@ -281,6 +298,108 @@ public class BlindManNavigationMiniGame : MiniGameBase
         {
             EndMinigame();
         }
+    }
+
+    private void UpdateNpcPointing()
+    {
+        if (npcPointed) return;
+
+        if (targetRotationZ * npcPointDirection > 0f)
+        {
+            npcPointed = true;
+            if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(false);
+            if (pointStickRight != null) pointStickRight.gameObject.SetActive(false);
+            if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(true);
+            return;
+        }
+
+        npcPointTimer -= Time.deltaTime;
+        if (npcPointTimer <= 0f)
+        {
+            npcPointed = true;
+            OnNpcBumpPenalty();
+        }
+    }
+
+    private void OnNpcBumpPenalty()
+    {
+        if (npcBumpIntoText != null && npcBumpIntoTexts != null && npcBumpIntoTexts.Length > 0)
+        {
+            npcBumpIntoText.text = npcBumpIntoTexts[Random.Range(0, npcBumpIntoTexts.Length)];
+            npcBumpIntoText.gameObject.SetActive(true);
+        }
+        SetRemainingTime(GetRemainingTime() - npcTimePenalty);
+        SpawnTimePenaltyText();
+        if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(false);
+        if (pointStickRight != null) pointStickRight.gameObject.SetActive(false);
+        StartCoroutine(NPCMoveAsideSequence());
+    }
+
+    private IEnumerator NPCMoveAsideSequence()
+    {
+        yield return new WaitForSeconds(npcReplyDuration);
+        if (npcBumpIntoText != null) npcBumpIntoText.gameObject.SetActive(false);
+
+        if (currentNpc != null && targetCamera != null)
+        {
+            float direction = Random.value < 0.5f ? -1f : 1f;
+            Vector3 startPos = currentNpc.transform.position;
+            Vector3 endPos = startPos + targetCamera.transform.right * npcMoveDistance * direction;
+            float elapsed = 0f;
+            float duration = npcMoveDistance / npcMoveSpeed;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                currentNpc.transform.position = Vector3.Lerp(startPos, endPos, elapsed / duration);
+                yield return null;
+            }
+            currentNpc.transform.position = endPos;
+        }
+
+        isAtNpc = false;
+        currentNpcIndex++;
+        currentNpc = null;
+        timerPaused = false;
+        if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(true);
+        if (pointStickRight != null) pointStickRight.gameObject.SetActive(true);
+    }
+
+    private void SpawnTimePenaltyText()
+    {
+        if (timerText == null) return;
+
+        GameObject penaltyTextObj = new GameObject("TimePenaltyText");
+        penaltyTextObj.transform.SetParent(timerText.transform.parent, false);
+        RectTransform rect = penaltyTextObj.AddComponent<RectTransform>();
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.position = timerText.rectTransform.position;
+
+        TextMeshProUGUI penaltyText = penaltyTextObj.AddComponent<TextMeshProUGUI>();
+        penaltyText.text = $"-{npcTimePenalty:0} seconds";
+        penaltyText.font = timerText.font;
+        penaltyText.fontSize = timerText.fontSize;
+        penaltyText.alignment = TextAlignmentOptions.Center;
+        penaltyText.color = Color.red;
+
+        StartCoroutine(FadePenaltyText(penaltyText));
+    }
+
+    private IEnumerator FadePenaltyText(TextMeshProUGUI penaltyText)
+    {
+        float elapsed = 0f;
+        float duration = 1.5f;
+        Color startColor = penaltyText.color;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            Color c = startColor;
+            c.a = 1f - (elapsed / duration);
+            penaltyText.color = c;
+            yield return null;
+        }
+        Destroy(penaltyText.gameObject);
     }
 
     private void OnExcuseMe()
