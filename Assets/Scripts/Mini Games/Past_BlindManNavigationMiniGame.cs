@@ -20,6 +20,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private Button turnRightButton;
     [SerializeField] private Button excuseMeButton;
     [SerializeField] private TMP_Text npcReplyText;
+    [SerializeField] private TMP_Text npcBumpIntoText;
 
     [Header("Mini Game Specific GameObject References/Settings")]
     [SerializeField] private GameObject targetCamera;
@@ -31,6 +32,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private bool[] correctTurnsLeft;
     [SerializeField] private GameObject[] npcs;
     [SerializeField] private string[] npcReplyTexts;
+    [SerializeField] private string[] npcBumpIntoTexts;
     [SerializeField] private GameObject endPoint;
     [SerializeField] private float npcReplyDuration = 3f;
     [SerializeField] private float npcMoveDistance = 2f;
