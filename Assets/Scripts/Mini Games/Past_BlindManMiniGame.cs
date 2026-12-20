@@ -16,13 +16,17 @@ public class Past_BlindManMiniGame : MiniGameBase
     [SerializeField] private TMP_Text instructionsText;
     [SerializeField] private Image pointStickLeft;
     [SerializeField] private Image pointStickRight;
+    [SerializeField] private Button goHereButton;
 
     [Header("Mini Game Specific GameObject References/Settings")]
     [SerializeField] private GameObject targetCamera;
     [SerializeField] private GameObject blindUncStick;
+    [SerializeField] private ParticleSystem soundRingLeft;
+    [SerializeField] private ParticleSystem soundRingRight;
     private Transform originalFollowTarget;
     private CinemachineCamera cinemachineCamera;
     [SerializeField] private float targetRotationZ = 0f;
+    [Tooltip("Speed of the rotation of Blind Unc's Stick from left to right")]
     [SerializeField] private float rotationSpeed = 90f;
 
     [Header("Mini Game Specific VFX")]
