@@ -29,6 +29,7 @@ public class Past_BlindManMiniGame : MiniGameBase
     [SerializeField] private float targetRotationZ = 0f;
     [Tooltip("Speed of the rotation of Blind Unc's Stick from left to right")]
     [SerializeField] private float rotationSpeed = 90f;
+    private bool hasEndedMinigame = false;
 
     [Header("Mini Game Specific VFX")]
     [SerializeField] private Volume volumeProfile;
@@ -52,11 +53,18 @@ public class Past_BlindManMiniGame : MiniGameBase
         if (instructionsText != null)
             instructionsText.gameObject.SetActive(false);
 
+        if (soundRingLeft != null)
+            soundRingLeft.gameObject.SetActive(true);
+        if (soundRingRight != null)
+            soundRingRight.gameObject.SetActive(true);
+
         StartMinigame();
     }
 
     protected override void OnMinigameStart()
     {
+        hasEndedMinigame = false;
+
         if (pointStickLeft != null)
             pointStickLeft.gameObject.SetActive(true);
         if (pointStickRight != null)
@@ -73,6 +81,12 @@ public class Past_BlindManMiniGame : MiniGameBase
             Button rightButton = pointStickRight.GetComponent<Button>();
             if (rightButton == null) rightButton = pointStickRight.gameObject.AddComponent<Button>();
             rightButton.onClick.AddListener(OnTapRight);
+        }
+
+        if (goHereButton != null)
+        {
+            goHereButton.gameObject.SetActive(false);
+            goHereButton.onClick.AddListener(OnGoHere);
         }
 
         var cameraManager = CinemachineCameraManager.Find();
@@ -109,6 +123,15 @@ public class Past_BlindManMiniGame : MiniGameBase
                 float centerX = 0.7f - normalizedRotation * 0.4f;
                 vignetteEffect.center.value = new Vector2(centerX, 0.29f);
             }
+
+            bool isPointingLeft = Mathf.Abs(newZ - 39f) < 5f;
+            bool isPointingRight = Mathf.Abs(newZ - (-39f)) < 5f;
+            bool isPointingAtEither = isPointingLeft || isPointingRight;
+
+            if (goHereButton != null)
+            {
+                goHereButton.gameObject.SetActive(isPointingAtEither);
+            }
         }
     }
 
@@ -129,6 +152,13 @@ public class Past_BlindManMiniGame : MiniGameBase
 
         if (cinemachineCamera != null)
             cinemachineCamera.Follow = originalFollowTarget;
+
+        if (soundRingLeft != null)
+            soundRingLeft.gameObject.SetActive(false);
+        if (soundRingRight != null)
+            soundRingRight.gameObject.SetActive(false);
+        if (goHereButton != null)
+            goHereButton.gameObject.SetActive(false);
     }
 
     private void OnTapLeft()
@@ -139,5 +169,14 @@ public class Past_BlindManMiniGame : MiniGameBase
     private void OnTapRight()
     {
         targetRotationZ = -39f;
+    }
+
+    private void OnGoHere()
+    {
+        if (!hasEndedMinigame)
+        {
+            hasEndedMinigame = true;
+            EndMinigame();
+        }
     }
 }
