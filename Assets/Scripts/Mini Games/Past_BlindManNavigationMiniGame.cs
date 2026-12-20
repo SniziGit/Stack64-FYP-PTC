@@ -311,14 +311,8 @@ public class BlindManNavigationMiniGame : MiniGameBase
     {
         if (npcPointed) return;
 
-        if (targetRotationZ * npcPointDirection > 0f)
-        {
-            npcPointed = true;
-            if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(false);
-            if (pointStickRight != null) pointStickRight.gameObject.SetActive(false);
-            if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(true);
-            return;
-        }
+        bool pointingCorrect = targetRotationZ * npcPointDirection > 0f;
+        if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(pointingCorrect);
 
         npcPointTimer -= Time.deltaTime;
         if (npcPointTimer <= 0f)
@@ -336,6 +330,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
             npcBumpIntoText.gameObject.SetActive(true);
             if (someoneInTheWayText != null) someoneInTheWayText.gameObject.SetActive(false);
         }
+        if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(false);
         SetRemainingTime(GetRemainingTime() - npcTimePenalty);
         SpawnTimePenaltyText();
         if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(false);
@@ -413,8 +408,11 @@ public class BlindManNavigationMiniGame : MiniGameBase
 
     private void OnExcuseMe()
     {
+        npcPointed = true;
         if (excuseMeButton != null) excuseMeButton.gameObject.SetActive(false);
         if (someoneInTheWayText != null) someoneInTheWayText.gameObject.SetActive(false);
+        if (pointStickLeft != null) pointStickLeft.gameObject.SetActive(false);
+        if (pointStickRight != null) pointStickRight.gameObject.SetActive(false);
         if (npcReplyText != null && npcReplyTexts != null && npcReplyTexts.Length > 0)
         {
             npcReplyText.text = npcReplyTexts[Random.Range(0, npcReplyTexts.Length)];
