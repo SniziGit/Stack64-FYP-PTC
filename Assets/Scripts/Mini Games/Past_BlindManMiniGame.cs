@@ -23,6 +23,7 @@ public class Past_BlindManMiniGame : MiniGameBase
     [SerializeField] private GameObject blindUncStick;
     [SerializeField] private ParticleSystem soundRingLeft;
     [SerializeField] private ParticleSystem soundRingRight;
+    [SerializeField] private GameObject[] pathWaypoint;
     private Transform originalFollowTarget;
     private CinemachineCamera cinemachineCamera;
     [SerializeField] private float targetRotationZ = 0f;
