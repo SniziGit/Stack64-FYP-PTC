@@ -186,6 +186,13 @@ public class BlindManNavigationMiniGame : MiniGameBase
         if (isAtNpc)
             UpdateNpcPointing();
 
+        if (endPoint != null && blindUncStick != null &&
+            Vector3.Distance(blindUncStick.transform.position, endPoint.transform.position) <= waypointDetectionRadius)
+        {
+            Debug.Log("End point reached during NPC/waypoint state - ending minigame");
+            EndMinigame();
+        }
+
         if (blindUncStick != null)
         {
             Vector3 currentRotation = blindUncStick.transform.rotation.eulerAngles;
@@ -303,6 +310,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
         if (endPoint != null && blindUncStick != null &&
             Vector3.Distance(blindUncStick.transform.position, endPoint.transform.position) <= waypointDetectionRadius)
         {
+            Debug.Log("Reached end point - ending minigame");
             EndMinigame();
         }
     }
@@ -357,6 +365,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
                 yield return null;
             }
             currentNpc.transform.position = endPos;
+            currentNpc.gameObject.SetActive(false);
         }
 
         isAtNpc = false;
@@ -441,6 +450,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
                 yield return null;
             }
             currentNpc.transform.position = endPos;
+            currentNpc.gameObject.SetActive(false);
         }
 
         isAtNpc = false;

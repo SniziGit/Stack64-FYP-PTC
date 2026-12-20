@@ -209,12 +209,6 @@ public class Past_BlindManMiniGame : MiniGameBase
             cinemachineCamera.LookAt = originalLookAtTarget;
         }
 
-        if (targetCamera != null)
-        {
-            targetCamera.transform.position = originalTargetCameraPosition;
-            targetCamera.transform.rotation = originalTargetCameraRotation;
-        }
-
         if (soundRingLeft != null)
             soundRingLeft.gameObject.SetActive(false);
         if (soundRingRight != null)
