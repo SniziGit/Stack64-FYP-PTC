@@ -9,6 +9,7 @@ TagManager:
   - NPC
   - GameManager
   - UncleGameManager
+  - Folder
   layers:
   - Default
   - TransparentFX

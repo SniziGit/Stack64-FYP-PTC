@@ -7,7 +7,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Unity.Cinemachine;
-using UnityEngine.SceneManagement;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 public class BlindManNavigationMiniGame : MiniGameBase
@@ -23,8 +22,6 @@ public class BlindManNavigationMiniGame : MiniGameBase
     [SerializeField] private TMP_Text npcReplyText;
 
     [Header("Mini Game Specific GameObject References/Settings")]
-    [Tooltip("Check if this current scene is the flashback scene of Blind man, if true, plays a shorter version of Blind Man mini game")]
-    [SerializeField] private bool isPastBlindManScene;
     [SerializeField] private GameObject targetCamera;
     [SerializeField] private float targetCameraMoveSpeed = 5f;
     [SerializeField] private GameObject blindUncStick;
@@ -65,7 +62,6 @@ public class BlindManNavigationMiniGame : MiniGameBase
     void Start()
     {
         base.Start();
-        isPastBlindManScene = SceneManager.GetActiveScene().name == "Past_Blind Man Mini Game (Past)"; //Bool check if scene is Past version of Blind Man Scene (Can rename when scene is created)
         StartCoroutine(StartMinigameSequence());
     }
 
@@ -87,9 +83,6 @@ public class BlindManNavigationMiniGame : MiniGameBase
 
     protected override void OnMinigameStart()
     {
-        gameTime = isPastBlindManScene ? 30f : 90f; //Force set timer to 30s if its past scene, 90s if its present scene
-        SetRemainingTime(gameTime);
-
         currentWaypointIndex = 0;
         currentNpcIndex = 0;
         isAtWaypoint = false;
