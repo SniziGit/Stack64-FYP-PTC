@@ -25,11 +25,22 @@ public class Past_BlindManMiniGame : MiniGameBase
     [SerializeField] private ParticleSystem soundRingRight;
     [SerializeField] private GameObject[] pathWaypoint;
     private Transform originalFollowTarget;
+    private Transform originalLookAtTarget;
     private CinemachineCamera cinemachineCamera;
+    private Vector3 originalTargetCameraPosition;
+    private Quaternion originalTargetCameraRotation;
     [SerializeField] private float targetRotationZ = 0f;
     [Tooltip("Speed of the rotation of Blind Unc's Stick from left to right")]
     [SerializeField] private float rotationSpeed = 90f;
+    [SerializeField] private float targetCameraMoveSpeed = 1f;
+    [SerializeField] private float waypointTurnSpeed = 5f;
+    [Tooltip("Set to true if the correct direction is left, false if right")]
+    [SerializeField] private bool correctDirectionIsLeft = true;
+    [Tooltip("Fixed X axis rotation for cinemachine camera")]
+    [SerializeField] private float cinemachineCameraFixedX = 19.33f;
     private bool hasEndedMinigame = false;
+    private int currentWaypointIndex = 0;
+    private bool shouldMoveToWaypoints = false;
 
     [Header("Mini Game Specific VFX")]
     [SerializeField] private Volume volumeProfile;
@@ -64,6 +75,8 @@ public class Past_BlindManMiniGame : MiniGameBase
     protected override void OnMinigameStart()
     {
         hasEndedMinigame = false;
+        currentWaypointIndex = 0;
+        shouldMoveToWaypoints = false;
 
         if (pointStickLeft != null)
             pointStickLeft.gameObject.SetActive(true);
@@ -86,6 +99,7 @@ public class Past_BlindManMiniGame : MiniGameBase
         if (goHereButton != null)
         {
             goHereButton.gameObject.SetActive(false);
+            goHereButton.onClick.RemoveAllListeners();
             goHereButton.onClick.AddListener(OnGoHere);
         }
 
@@ -98,7 +112,15 @@ public class Past_BlindManMiniGame : MiniGameBase
         if (cinemachineCamera != null && targetCamera != null)
         {
             originalFollowTarget = cinemachineCamera.Follow;
+            originalLookAtTarget = cinemachineCamera.LookAt;
             cinemachineCamera.Follow = targetCamera.transform;
+            cinemachineCamera.LookAt = null;
+        }
+
+        if (targetCamera != null)
+        {
+            originalTargetCameraPosition = targetCamera.transform.position;
+            originalTargetCameraRotation = targetCamera.transform.rotation;
         }
 
         if (volumeProfile != null)
@@ -128,9 +150,40 @@ public class Past_BlindManMiniGame : MiniGameBase
             bool isPointingRight = Mathf.Abs(newZ - (-39f)) < 5f;
             bool isPointingAtEither = isPointingLeft || isPointingRight;
 
-            if (goHereButton != null)
+            if (goHereButton != null && !shouldMoveToWaypoints)
             {
                 goHereButton.gameObject.SetActive(isPointingAtEither);
+            }
+        }
+
+        if (shouldMoveToWaypoints && !hasEndedMinigame && targetCamera != null && pathWaypoint != null && pathWaypoint.Length > 0 && currentWaypointIndex < pathWaypoint.Length)
+        {
+            GameObject currentWaypoint = pathWaypoint[currentWaypointIndex];
+            if (currentWaypoint != null)
+            {
+                Vector3 directionToWaypoint = (currentWaypoint.transform.position - targetCamera.transform.position).normalized;
+                Quaternion targetRotation = Quaternion.LookRotation(directionToWaypoint);
+                targetCamera.transform.rotation = Quaternion.Slerp(targetCamera.transform.rotation, targetRotation, waypointTurnSpeed * Time.deltaTime);
+
+                if (Quaternion.Angle(targetCamera.transform.rotation, targetRotation) < 5f)
+                {
+                    targetCamera.transform.Translate(targetCamera.transform.forward * targetCameraMoveSpeed * Time.deltaTime, Space.World);
+                }
+
+                if (cinemachineCamera != null)
+                {
+                    Vector3 camEuler = targetCamera.transform.rotation.eulerAngles;
+                    cinemachineCamera.transform.rotation = Quaternion.Euler(cinemachineCameraFixedX, camEuler.y, camEuler.z);
+                }
+
+                if (Vector3.Distance(targetCamera.transform.position, currentWaypoint.transform.position) < 0.5f)
+                {
+                    currentWaypointIndex++;
+                    if (currentWaypointIndex >= pathWaypoint.Length)
+                    {
+                        StartCoroutine(WaitThenEndMinigame());
+                    }
+                }
             }
         }
     }
@@ -151,7 +204,16 @@ public class Past_BlindManMiniGame : MiniGameBase
         }
 
         if (cinemachineCamera != null)
+        {
             cinemachineCamera.Follow = originalFollowTarget;
+            cinemachineCamera.LookAt = originalLookAtTarget;
+        }
+
+        if (targetCamera != null)
+        {
+            targetCamera.transform.position = originalTargetCameraPosition;
+            targetCamera.transform.rotation = originalTargetCameraRotation;
+        }
 
         if (soundRingLeft != null)
             soundRingLeft.gameObject.SetActive(false);
@@ -173,10 +235,56 @@ public class Past_BlindManMiniGame : MiniGameBase
 
     private void OnGoHere()
     {
-        if (!hasEndedMinigame)
+        if (!hasEndedMinigame && !shouldMoveToWaypoints)
         {
-            hasEndedMinigame = true;
-            EndMinigame();
+            Vector3 currentRotation = blindUncStick.transform.rotation.eulerAngles;
+            float currentZ = currentRotation.z;
+            if (currentZ > 180f) currentZ -= 360f;
+
+            bool isPointingLeft = Mathf.Abs(currentZ - 39f) < 5f;
+            bool isPointingRight = Mathf.Abs(currentZ - (-39f)) < 5f;
+            bool isPointingCorrect = correctDirectionIsLeft ? isPointingLeft : isPointingRight;
+
+            if (isPointingCorrect)
+            {
+                if (pathWaypoint != null && pathWaypoint.Length > 0)
+                {
+                    shouldMoveToWaypoints = true;
+                    if (goHereButton != null)
+                        goHereButton.gameObject.SetActive(false);
+                    if (soundRingLeft != null)
+                        soundRingLeft.gameObject.SetActive(false);
+                    if (soundRingRight != null)
+                        soundRingRight.gameObject.SetActive(false);
+                    if (blindUncStick != null)
+                    {
+                        Vector3 stickEuler = blindUncStick.transform.eulerAngles;
+                        blindUncStick.transform.eulerAngles = new Vector3(stickEuler.x, stickEuler.y, 0f);
+                        targetRotationZ = 0f;
+                    }
+                }
+                else
+                {
+                    hasEndedMinigame = true;
+                    if (goHereButton != null)
+                        goHereButton.gameObject.SetActive(false);
+                    EndMinigame();
+                }
+            }
+            else
+            {
+                hasEndedMinigame = true;
+                if (goHereButton != null)
+                    goHereButton.gameObject.SetActive(false);
+                EndMinigame();
+            }
         }
+    }
+
+    private IEnumerator WaitThenEndMinigame()
+    {
+        yield return new WaitForSeconds(2f);
+        hasEndedMinigame = true;
+        EndMinigame();
     }
 }
