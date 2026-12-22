@@ -53,6 +53,9 @@ public class MRTLineUpMiniGame : MiniGameBase
     private NPCData heldNPC;
     private Camera dragCam;
     private Plane dragPlane;
+    private int roundNumber = 1;
+    private GameObject[] doorObjects;
+    private Vector3[] doorStartPositions;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     protected override void Start()
@@ -61,6 +64,7 @@ public class MRTLineUpMiniGame : MiniGameBase
             roundNumberText.gameObject.SetActive(false);
 
         base.Start();
+        SetStandIndicators(false);
         OnTimeUp += HandleTimeUp;
         StartCoroutine(StartMinigameSequence());
     }
@@ -89,15 +93,16 @@ public class MRTLineUpMiniGame : MiniGameBase
 
     private void SetStandIndicators(bool active)
     {
-        if (standIndicator == null) return;
-        for (int i = 0; i < standIndicator.Length; i++)
+        if (NPCSetStandingWaypoints == null) return;
+        for (int i = 0; i < NPCSetStandingWaypoints.Length; i++)
         {
-            if (standIndicator[i] == null) continue;
-            if (active && i < NPCSetStandingWaypoints.Length
-                && NPCSetStandingWaypoints[i] != null
-                && reservedSlots.Contains(NPCSetStandingWaypoints[i]))
+            if (!IsWaypointUnlocked(i)) continue;
+            if (active && NPCSetStandingWaypoints[i] != null && reservedSlots.Contains(NPCSetStandingWaypoints[i]))
                 continue;
-            standIndicator[i].SetActive(active);
+            if (NPCSetStandingWaypoints[i] != null)
+                NPCSetStandingWaypoints[i].SetActive(active);
+            if (standIndicator != null && i < standIndicator.Length && standIndicator[i] != null)
+                standIndicator[i].SetActive(active);
         }
     }
 
@@ -108,20 +113,31 @@ public class MRTLineUpMiniGame : MiniGameBase
         if (instructionsText != null)
             instructionsText.gameObject.SetActive(false);
 
+        yield return StartRound(1);
+    }
+
+    private IEnumerator StartRound(int round)
+    {
+        roundNumber = round;
+        if (miniGameCanvas != null)
+            miniGameCanvas.SetActive(true);
         if (roundNumberText != null)
         {
-            roundNumberText.text = "Round 1";
+            roundNumberText.text = $"Round {round}";
             roundNumberText.gameObject.SetActive(true);
         }
-
         yield return new WaitForSeconds(3f);
-
         if (roundNumberText != null)
             roundNumberText.gameObject.SetActive(false);
 
-        SpawnNPCs();
+        SpawnNPCs(round >= 2 ? npcCount + 2 : npcCount);
         SpawnElderlyNPCs();
         StartMinigame();
+    }
+
+    private bool IsWaypointUnlocked(int index)
+    {
+        return roundNumber > 1 || index < 4;
     }
 
     private NPCData CreateNPCData(GameObject go)
@@ -137,12 +153,12 @@ public class MRTLineUpMiniGame : MiniGameBase
         return data;
     }
 
-    private void SpawnNPCs()
+    private void SpawnNPCs(int count)
     {
         if (NPC == null || NPC.Length == 0 || NPCSpawnpoints == null || NPCSpawnpoints.Length == 0)
             return;
 
-        for (int i = 0; i < npcCount; i++)
+        for (int i = 0; i < count; i++)
         {
             GameObject prefab = NPC[i % NPC.Length];
             Transform spawn = NPCSpawnpoints[i % NPCSpawnpoints.Length].transform;
@@ -160,7 +176,12 @@ public class MRTLineUpMiniGame : MiniGameBase
         if (elderlyNPC == null || elderlyNPC.Length == 0 || NPCSpawnpoints == null || NPCSpawnpoints.Length == 0)
             return;
 
-        var slots = NPCSetStandingWaypoints?.Where(w => w != null).OrderBy(_ => Random.value).ToArray();
+        var slots = NPCSetStandingWaypoints
+            .Select((w, i) => new { w, i })
+            .Where(x => x.w != null && IsWaypointUnlocked(x.i))
+            .Select(x => x.w)
+            .OrderBy(_ => Random.value)
+            .ToArray();
         if (slots == null || slots.Length == 0) return;
 
         for (int i = 0; i < elderlyNPC.Length; i++)
@@ -190,32 +211,96 @@ public class MRTLineUpMiniGame : MiniGameBase
 
     private void HandleTimeUp()
     {
-        StartCoroutine(OpenDoorsThenReleaseNPCs());
+        if (roundNumber >= 2)
+        {
+            ReleaseNPCsToEndPoints();
+            StartCoroutine(MoveDoorsApart());
+            return;
+        }
+        StartCoroutine(RoundTransition());
     }
 
-    private IEnumerator OpenDoorsThenReleaseNPCs()
+    private IEnumerator RoundTransition()
+    {
+        heldNPC = null;
+        SetStandIndicators(false);
+
+        yield return MoveDoorsApart();
+        ReleaseNPCsToEndPoints();
+        yield return new WaitForSeconds(4f);
+        yield return MoveDoorsTogether();
+
+        yield return new WaitForSeconds(3f);
+
+        MoveMinigameCameraBack();
+
+        yield return StartRound(roundNumber + 1);
+    }
+
+    private void ReleaseNPCsToEndPoints()
     {
         foreach (var d in npcs.Concat(elderlyNPCs))
         {
-            if (d.agent == null) continue;
             if (d.returnCoroutine != null)
             {
                 StopCoroutine(d.returnCoroutine);
                 d.returnCoroutine = null;
             }
             d.held = false;
-            heldNPC = null;
+            d.atWaypoint = false;
             EnsureAgent(d);
-            d.agent.isStopped = true;
+            if (d.agent != null)
+            {
+                d.agent.isStopped = false;
+                d.agent.SetDestination(RandomEndPoint());
+            }
+            StartCoroutine(DestroyOnArrival(d));
         }
+        npcs.Clear();
+        elderlyNPCs.Clear();
+        reservedSlots.Clear();
+        heldNPC = null;
+    }
 
-        yield return MoveDoorsApart();
-
-        foreach (var d in npcs.Concat(elderlyNPCs))
+    private IEnumerator DestroyOnArrival(NPCData d)
+    {
+        float timeout = 20f;
+        while (d.obj != null && timeout > 0f
+               && d.agent != null && (d.agent.pathPending || d.agent.remainingDistance > 0.5f))
         {
-            if (d.agent == null) continue;
-            d.agent.isStopped = false;
-            d.agent.SetDestination(RandomEndPoint());
+            timeout -= Time.deltaTime;
+            yield return null;
+        }
+        if (d.obj != null) Destroy(d.obj);
+    }
+
+    private void MoveMinigameCameraBack()
+    {
+        var cam = CinemachineCameraManager.Find()?.GetCamera(miniGameCameraIndex);
+        if (cam != null)
+        {
+            Vector3 p = cam.transform.position;
+            cam.transform.position = new Vector3(p.x, p.y, -19.17f);
+        }
+    }
+
+    private IEnumerator MoveDoorsTogether()
+    {
+        if (doorObjects == null || doorStartPositions == null) yield break;
+
+        bool moving = true;
+        while (moving)
+        {
+            moving = false;
+            for (int i = 0; i < doorObjects.Length; i++)
+            {
+                if (doorObjects[i] == null) continue;
+                Vector3 pos = doorObjects[i].transform.position;
+                Vector3 newPos = Vector3.MoveTowards(pos, doorStartPositions[i], doorMoveSpeed * Time.deltaTime);
+                doorObjects[i].transform.position = newPos;
+                moving |= newPos != pos;
+            }
+            yield return null;
         }
     }
 
@@ -264,6 +349,12 @@ public class MRTLineUpMiniGame : MiniGameBase
     {
         var doors = door1?.Where(d => d != null).ToArray();
         if (doors == null || doors.Length < 2) yield break;
+
+        if (doorStartPositions == null)
+        {
+            doorObjects = doors;
+            doorStartPositions = doors.Select(d => d.transform.position).ToArray();
+        }
 
         Vector3 sum = Vector3.zero, min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
         foreach (var door in doors)
@@ -379,9 +470,10 @@ public class MRTLineUpMiniGame : MiniGameBase
         GameObject best = null;
         float bestDist = npcStandRadius;
         Vector2 posXZ = new Vector2(pos.x, pos.z);
-        foreach (var wp in NPCSetStandingWaypoints)
+        for (int i = 0; i < NPCSetStandingWaypoints.Length; i++)
         {
-            if (wp == null || reservedSlots.Contains(wp)) continue;
+            var wp = NPCSetStandingWaypoints[i];
+            if (wp == null || !IsWaypointUnlocked(i) || reservedSlots.Contains(wp)) continue;
             Vector3 w = wp.transform.position;
             float dist = Vector2.Distance(posXZ, new Vector2(w.x, w.z));
             if (dist < bestDist)
