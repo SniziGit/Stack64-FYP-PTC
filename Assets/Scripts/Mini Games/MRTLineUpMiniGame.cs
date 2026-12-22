@@ -54,6 +54,9 @@ public class MRTLineUpMiniGame : MiniGameBase
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     protected override void Start()
     {
+        if (roundNumberText != null)
+            roundNumberText.gameObject.SetActive(false);
+
         base.Start();
         OnTimeUp += HandleTimeUp;
         StartCoroutine(StartMinigameSequence());
@@ -94,6 +97,14 @@ public class MRTLineUpMiniGame : MiniGameBase
 
         if (instructionsText != null)
             instructionsText.gameObject.SetActive(false);
+
+        if (roundNumberText != null)
+            roundNumberText.gameObject.SetActive(true);
+
+        yield return new WaitForSeconds(3f);
+
+        if (roundNumberText != null)
+            roundNumberText.gameObject.SetActive(false);
 
         SpawnNPCs();
         SpawnElderlyNPCs();
