@@ -25,6 +25,7 @@ public class MRTLineUpMiniGame : MiniGameBase
     [SerializeField] private GameObject[] NPCSpawnpoints;
     [SerializeField] private GameObject NPCCrowdingWaypoint;
     [SerializeField] private GameObject[] NPC;
+    [SerializeField] private GameObject[] elderlyNPC;
     [SerializeField] private GameObject[] endPoints;
 
     [Header("NPC Crowd Settings")]
@@ -244,7 +245,7 @@ public class MRTLineUpMiniGame : MiniGameBase
                 heldNPC = d;
                 if (d.agent != null) d.agent.enabled = false;
                 dragCam = cam;
-                dragPlane = new Plane(cam.transform.forward, hit.point);
+                dragPlane = new Plane(Vector3.up, new Vector3(0f, d.obj.transform.position.y, 0f));
                 break;
             }
         }
