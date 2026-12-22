@@ -23,7 +23,6 @@ public class MRTLineUpMiniGame : MiniGameBase
     [SerializeField] private float doorMoveDistance = 3f;
     [SerializeField] private float doorCloseDelay = 2f;
     [SerializeField] private GameObject[] NPCSetStandingWaypoints;
-    [SerializeField] private GameObject[] NPCSpawnpoints;
     [SerializeField] private GameObject NPCCrowdingWaypoint;
     [SerializeField] private GameObject[] NPC;
     [SerializeField] private GameObject[] elderlyNPC;
@@ -31,7 +30,6 @@ public class MRTLineUpMiniGame : MiniGameBase
     [SerializeField] private GameObject[] standIndicator;
 
     [Header("NPC Crowd Settings")]
-    [SerializeField] private int npcCount = 5;
     [SerializeField] private float npcCrowdRadius = 2f;
     [SerializeField] private float npcStandRadius = 1f;
     [SerializeField] private float npcReturnDelayMin = 2f;
@@ -106,8 +104,8 @@ public class MRTLineUpMiniGame : MiniGameBase
         if (instructionsText != null)
             instructionsText.gameObject.SetActive(false);
 
-        SpawnNPCs();
-        SpawnElderlyNPCs();
+        RegisterNPCs();
+        RegisterElderlyNPCs();
         StartMinigame();
     }
 
@@ -124,43 +122,31 @@ public class MRTLineUpMiniGame : MiniGameBase
         return data;
     }
 
-    private void SpawnNPCs()
+    private void RegisterNPCs()
     {
-        if (NPC == null || NPC.Length == 0 || NPCSpawnpoints == null || NPCSpawnpoints.Length == 0)
-            return;
+        if (NPC == null) return;
 
-        for (int i = 0; i < npcCount; i++)
+        foreach (var go in NPC)
         {
-            GameObject prefab = NPC[i % NPC.Length];
-            Transform spawn = NPCSpawnpoints[i % NPCSpawnpoints.Length].transform;
-            if (prefab == null || spawn == null) continue;
-
-            GameObject go = Instantiate(prefab, spawn.position, spawn.rotation);
+            if (go == null) continue;
             NPCData data = CreateNPCData(go);
             npcs.Add(data);
             SendToCrowd(data);
         }
     }
 
-    private void SpawnElderlyNPCs()
+    private void RegisterElderlyNPCs()
     {
-        if (elderlyNPC == null || elderlyNPC.Length == 0 || NPCSpawnpoints == null || NPCSpawnpoints.Length == 0)
-            return;
+        if (elderlyNPC == null || elderlyNPC.Length == 0) return;
 
         var slots = NPCSetStandingWaypoints?.Where(w => w != null).OrderBy(_ => Random.value).ToArray();
         if (slots == null || slots.Length == 0) return;
 
         for (int i = 0; i < elderlyNPC.Length; i++)
         {
-            GameObject prefab = elderlyNPC[i];
-            Transform spawn = NPCSpawnpoints[i % NPCSpawnpoints.Length].transform;
-            if (prefab == null || spawn == null) continue;
+            GameObject go = elderlyNPC[i];
+            if (go == null) continue;
 
-            Vector3 spawnPos = spawn.position;
-            if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, 2f, NavMesh.AllAreas))
-                spawnPos = hit.position;
-
-            GameObject go = Instantiate(prefab, spawnPos, spawn.rotation);
             NPCData data = CreateNPCData(go);
             elderlyNPCs.Add(data);
 
