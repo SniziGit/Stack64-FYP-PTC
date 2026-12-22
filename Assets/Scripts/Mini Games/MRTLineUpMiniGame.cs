@@ -16,6 +16,7 @@ public class MRTLineUpMiniGame : MiniGameBase
 {
     [Header("Mini Game Specific UI References")]
     [SerializeField] private TMP_Text instructionsText;
+    [SerializeField] private TMP_Text roundNumberText;
 
     [Header("Mini Game Specific GameObject References/Settings")]
     [SerializeField] private GameObject[] door1;
