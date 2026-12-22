@@ -27,8 +27,10 @@ public class MRTLineUpMiniGame : MiniGameBase
     [SerializeField] private GameObject[] NPC;
     [SerializeField] private GameObject[] elderlyNPC;
     [SerializeField] private GameObject[] endPoints;
+    [SerializeField] private GameObject[] standIndicator;
 
     [Header("NPC Crowd Settings")]
+    [SerializeField] private int npcCount = 5;
     [SerializeField] private float npcCrowdRadius = 2f;
     [SerializeField] private float npcStandRadius = 1f;
     [SerializeField] private float npcReturnDelay = 3f;
@@ -43,6 +45,7 @@ public class MRTLineUpMiniGame : MiniGameBase
     }
 
     private readonly List<NPCData> npcs = new();
+    private readonly List<NPCData> elderlyNPCs = new();
     private NPCData heldNPC;
     private Camera dragCam;
     private Plane dragPlane;
@@ -59,6 +62,29 @@ public class MRTLineUpMiniGame : MiniGameBase
     protected override void Update()
     {
         base.Update();
+        FaceCamera();
+    }
+
+    private void FaceCamera()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        foreach (var d in npcs.Concat(elderlyNPCs))
+        {
+            if (d.obj == null) continue;
+            Vector3 dir = cam.transform.position - d.obj.transform.position;
+            dir.y = 0f;
+            if (dir != Vector3.zero)
+                d.obj.transform.rotation = Quaternion.LookRotation(dir);
+        }
+    }
+
+    private void SetStandIndicators(bool active)
+    {
+        if (standIndicator == null) return;
+        foreach (var s in standIndicator)
+            if (s != null) s.SetActive(active);
     }
 
     private IEnumerator StartMinigameSequence()
@@ -69,7 +95,21 @@ public class MRTLineUpMiniGame : MiniGameBase
             instructionsText.gameObject.SetActive(false);
 
         SpawnNPCs();
+        SpawnElderlyNPCs();
         StartMinigame();
+    }
+
+    private NPCData CreateNPCData(GameObject go)
+    {
+        var data = new NPCData
+        {
+            obj = go,
+            agent = go.GetComponent<NavMeshAgent>(),
+            rb = go.GetComponent<Rigidbody>()
+        };
+        if (data.rb != null) data.rb.isKinematic = true;
+        if (data.agent != null) data.agent.updateRotation = false;
+        return data;
     }
 
     private void SpawnNPCs()
@@ -77,22 +117,43 @@ public class MRTLineUpMiniGame : MiniGameBase
         if (NPC == null || NPC.Length == 0 || NPCSpawnpoints == null || NPCSpawnpoints.Length == 0)
             return;
 
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < npcCount; i++)
         {
             GameObject prefab = NPC[i % NPC.Length];
             Transform spawn = NPCSpawnpoints[i % NPCSpawnpoints.Length].transform;
             if (prefab == null || spawn == null) continue;
 
             GameObject go = Instantiate(prefab, spawn.position, spawn.rotation);
-            var data = new NPCData
-            {
-                obj = go,
-                agent = go.GetComponent<NavMeshAgent>(),
-                rb = go.GetComponent<Rigidbody>()
-            };
-            if (data.rb != null) data.rb.isKinematic = true;
+            NPCData data = CreateNPCData(go);
             npcs.Add(data);
             SendToCrowd(data);
+        }
+    }
+
+    private void SpawnElderlyNPCs()
+    {
+        if (elderlyNPC == null || elderlyNPC.Length == 0 || NPCSpawnpoints == null || NPCSpawnpoints.Length == 0)
+            return;
+
+        var slots = NPCSetStandingWaypoints?.Where(w => w != null).OrderBy(_ => Random.value).ToArray();
+        if (slots == null || slots.Length == 0) return;
+
+        for (int i = 0; i < elderlyNPC.Length; i++)
+        {
+            GameObject prefab = elderlyNPC[i];
+            Transform spawn = NPCSpawnpoints[i % NPCSpawnpoints.Length].transform;
+            if (prefab == null || spawn == null) continue;
+
+            Vector3 spawnPos = spawn.position;
+            if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+                spawnPos = hit.position;
+
+            GameObject go = Instantiate(prefab, spawnPos, spawn.rotation);
+            NPCData data = CreateNPCData(go);
+            elderlyNPCs.Add(data);
+
+            if (data.agent != null)
+                data.agent.SetDestination(slots[i % slots.Length].transform.position);
         }
     }
 
@@ -103,7 +164,7 @@ public class MRTLineUpMiniGame : MiniGameBase
 
     private IEnumerator OpenDoorsThenReleaseNPCs()
     {
-        foreach (var d in npcs)
+        foreach (var d in npcs.Concat(elderlyNPCs))
         {
             if (d.agent == null) continue;
             if (d.returnCoroutine != null)
@@ -119,7 +180,7 @@ public class MRTLineUpMiniGame : MiniGameBase
 
         yield return MoveDoorsApart();
 
-        foreach (var d in npcs)
+        foreach (var d in npcs.Concat(elderlyNPCs))
         {
             if (d.agent == null) continue;
             d.agent.isStopped = false;
@@ -211,7 +272,7 @@ public class MRTLineUpMiniGame : MiniGameBase
 
     protected override void OnMinigameStart()
     {
-
+        SetStandIndicators(false);
     }
 
     protected override void OnMinigameUpdate()
@@ -246,6 +307,7 @@ public class MRTLineUpMiniGame : MiniGameBase
                 if (d.agent != null) d.agent.enabled = false;
                 dragCam = cam;
                 dragPlane = new Plane(Vector3.up, new Vector3(0f, d.obj.transform.position.y, 0f));
+                SetStandIndicators(true);
                 break;
             }
         }
@@ -263,6 +325,7 @@ public class MRTLineUpMiniGame : MiniGameBase
         var d = heldNPC;
         heldNPC = null;
         d.held = false;
+        SetStandIndicators(false);
 
         GameObject slot = FindStandingSlot(d.obj.transform.position);
         if (slot != null)
@@ -317,7 +380,7 @@ public class MRTLineUpMiniGame : MiniGameBase
 
     protected override void OnMinigameEnd()
     {
-
+        SetStandIndicators(false);
     }
 
 }
