@@ -10,6 +10,7 @@ using Unity.Cinemachine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using TMPro.EditorUtilities;
+using UnityEditor.EditorTools;
 
 public class MRTLineUpMiniGame : MiniGameBase
 {
@@ -20,7 +21,9 @@ public class MRTLineUpMiniGame : MiniGameBase
     [SerializeField] private GameObject[] door1;
     [SerializeField] private float doorMoveSpeed = 1.5f;
     [SerializeField] private float doorMoveDistance = 3f;
-    [SerializeField] private GameObject[] NPCWaypoints;
+    [SerializeField] private GameObject[] NPCSetStandingWaypoints;
+    [SerializeField] private GameObject[] NPCSpawnpoints;
+    [SerializeField] private GameObject NPCCrowdingWaypoint;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     protected override void Start()
