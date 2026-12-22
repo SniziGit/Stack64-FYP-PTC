@@ -214,7 +214,7 @@ public class MRTLineUpMiniGame : MiniGameBase
         if (roundNumber >= 2)
         {
             ReleaseNPCsToEndPoints();
-            StartCoroutine(MoveDoorsApart());
+            StartCoroutine(FinalRoundExit());
             return;
         }
         StartCoroutine(RoundTransition());
@@ -272,6 +272,13 @@ public class MRTLineUpMiniGame : MiniGameBase
             yield return null;
         }
         if (d.obj != null) Destroy(d.obj);
+    }
+
+    private IEnumerator FinalRoundExit()
+    {
+        yield return MoveDoorsApart();
+        yield return new WaitForSeconds(2f);
+        yield return MoveDoorsTogether();
     }
 
     private void MoveMinigameCameraBack()
