@@ -34,7 +34,8 @@ public class MRTLineUpMiniGame : MiniGameBase
     [SerializeField] private int npcCount = 5;
     [SerializeField] private float npcCrowdRadius = 2f;
     [SerializeField] private float npcStandRadius = 1f;
-    [SerializeField] private float npcReturnDelay = 3f;
+    [SerializeField] private float npcReturnDelayMin = 2f;
+    [SerializeField] private float npcReturnDelayMax = 5f;
 
     private class NPCData
     {
@@ -99,7 +100,10 @@ public class MRTLineUpMiniGame : MiniGameBase
             instructionsText.gameObject.SetActive(false);
 
         if (roundNumberText != null)
+        {
+            roundNumberText.text = "Round 1";
             roundNumberText.gameObject.SetActive(true);
+        }
 
         yield return new WaitForSeconds(3f);
 
@@ -374,7 +378,7 @@ public class MRTLineUpMiniGame : MiniGameBase
 
     private IEnumerator ReturnToCrowdAfterDelay(NPCData d)
     {
-        yield return new WaitForSeconds(npcReturnDelay);
+        yield return new WaitForSeconds(Random.Range(npcReturnDelayMin, npcReturnDelayMax));
         d.returnCoroutine = null;
         if (!gameActive || d.held || d.obj == null) yield break;
         SendToCrowd(d);
