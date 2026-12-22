@@ -43,11 +43,13 @@ public class MRTLineUpMiniGame : MiniGameBase
         public NavMeshAgent agent;
         public Rigidbody rb;
         public bool held;
+        public bool atWaypoint;
         public Coroutine returnCoroutine;
     }
 
     private readonly List<NPCData> npcs = new();
     private readonly List<NPCData> elderlyNPCs = new();
+    private readonly HashSet<GameObject> reservedSlots = new();
     private NPCData heldNPC;
     private Camera dragCam;
     private Plane dragPlane;
@@ -88,8 +90,15 @@ public class MRTLineUpMiniGame : MiniGameBase
     private void SetStandIndicators(bool active)
     {
         if (standIndicator == null) return;
-        foreach (var s in standIndicator)
-            if (s != null) s.SetActive(active);
+        for (int i = 0; i < standIndicator.Length; i++)
+        {
+            if (standIndicator[i] == null) continue;
+            if (active && i < NPCSetStandingWaypoints.Length
+                && NPCSetStandingWaypoints[i] != null
+                && reservedSlots.Contains(NPCSetStandingWaypoints[i]))
+                continue;
+            standIndicator[i].SetActive(active);
+        }
     }
 
     private IEnumerator StartMinigameSequence()
@@ -168,8 +177,14 @@ public class MRTLineUpMiniGame : MiniGameBase
             NPCData data = CreateNPCData(go);
             elderlyNPCs.Add(data);
 
+            GameObject slot = slots[i % slots.Length];
+            reservedSlots.Add(slot);
+            int wpIndex = System.Array.IndexOf(NPCSetStandingWaypoints, slot);
+            if (wpIndex >= 0 && standIndicator != null && wpIndex < standIndicator.Length && standIndicator[wpIndex] != null)
+                standIndicator[wpIndex].SetActive(false);
+
             if (data.agent != null)
-                data.agent.SetDestination(slots[i % slots.Length].transform.position);
+                data.agent.SetDestination(slot.transform.position);
         }
     }
 
@@ -238,6 +253,7 @@ public class MRTLineUpMiniGame : MiniGameBase
             StopCoroutine(d.returnCoroutine);
             d.returnCoroutine = null;
         }
+        d.atWaypoint = false;
         EnsureAgent(d);
         if (d.agent == null) return;
         d.agent.isStopped = false;
@@ -315,7 +331,7 @@ public class MRTLineUpMiniGame : MiniGameBase
 
         foreach (var d in npcs)
         {
-            if (d.held || d.obj == null) continue;
+            if (d.held || d.atWaypoint || d.obj == null) continue;
             if (hit.collider.gameObject == d.obj || hit.collider.transform.IsChildOf(d.obj.transform))
             {
                 d.held = true;
@@ -347,6 +363,7 @@ public class MRTLineUpMiniGame : MiniGameBase
         if (slot != null)
         {
             d.obj.transform.position = slot.transform.position;
+            d.atWaypoint = true;
             d.returnCoroutine = StartCoroutine(ReturnToCrowdAfterDelay(d));
         }
         else
@@ -364,7 +381,7 @@ public class MRTLineUpMiniGame : MiniGameBase
         Vector2 posXZ = new Vector2(pos.x, pos.z);
         foreach (var wp in NPCSetStandingWaypoints)
         {
-            if (wp == null) continue;
+            if (wp == null || reservedSlots.Contains(wp)) continue;
             Vector3 w = wp.transform.position;
             float dist = Vector2.Distance(posXZ, new Vector2(w.x, w.z));
             if (dist < bestDist)
