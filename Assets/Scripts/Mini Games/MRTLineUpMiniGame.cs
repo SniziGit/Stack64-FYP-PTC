@@ -24,6 +24,7 @@ public class MRTLineUpMiniGame : MiniGameBase
     [SerializeField] private GameObject[] NPCSetStandingWaypoints;
     [SerializeField] private GameObject[] NPCSpawnpoints;
     [SerializeField] private GameObject NPCCrowdingWaypoint;
+    [SerializeField] private GameObject[] NPC;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     protected override void Start()
