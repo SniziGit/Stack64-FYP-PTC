@@ -10,7 +10,7 @@ using Unity.Cinemachine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using TMPro.EditorUtilities;
-using UnityEditor.EditorTools;
+using UnityEngine.AI;
 
 public class MRTLineUpMiniGame : MiniGameBase
 {
@@ -25,6 +25,26 @@ public class MRTLineUpMiniGame : MiniGameBase
     [SerializeField] private GameObject[] NPCSpawnpoints;
     [SerializeField] private GameObject NPCCrowdingWaypoint;
     [SerializeField] private GameObject[] NPC;
+    [SerializeField] private GameObject[] endPoints;
+
+    [Header("NPC Crowd Settings")]
+    [SerializeField] private float npcCrowdRadius = 2f;
+    [SerializeField] private float npcStandRadius = 1f;
+    [SerializeField] private float npcReturnDelay = 3f;
+
+    private class NPCData
+    {
+        public GameObject obj;
+        public NavMeshAgent agent;
+        public Rigidbody rb;
+        public bool held;
+        public Coroutine returnCoroutine;
+    }
+
+    private readonly List<NPCData> npcs = new();
+    private NPCData heldNPC;
+    private Camera dragCam;
+    private Plane dragPlane;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     protected override void Start()
@@ -47,12 +67,103 @@ public class MRTLineUpMiniGame : MiniGameBase
         if (instructionsText != null)
             instructionsText.gameObject.SetActive(false);
 
+        SpawnNPCs();
         StartMinigame();
+    }
+
+    private void SpawnNPCs()
+    {
+        if (NPC == null || NPC.Length == 0 || NPCSpawnpoints == null || NPCSpawnpoints.Length == 0)
+            return;
+
+        for (int i = 0; i < 5; i++)
+        {
+            GameObject prefab = NPC[i % NPC.Length];
+            Transform spawn = NPCSpawnpoints[i % NPCSpawnpoints.Length].transform;
+            if (prefab == null || spawn == null) continue;
+
+            GameObject go = Instantiate(prefab, spawn.position, spawn.rotation);
+            var data = new NPCData
+            {
+                obj = go,
+                agent = go.GetComponent<NavMeshAgent>(),
+                rb = go.GetComponent<Rigidbody>()
+            };
+            if (data.rb != null) data.rb.isKinematic = true;
+            npcs.Add(data);
+            SendToCrowd(data);
+        }
     }
 
     private void HandleTimeUp()
     {
-        StartCoroutine(MoveDoorsApart());
+        StartCoroutine(OpenDoorsThenReleaseNPCs());
+    }
+
+    private IEnumerator OpenDoorsThenReleaseNPCs()
+    {
+        foreach (var d in npcs)
+        {
+            if (d.agent == null) continue;
+            if (d.returnCoroutine != null)
+            {
+                StopCoroutine(d.returnCoroutine);
+                d.returnCoroutine = null;
+            }
+            d.held = false;
+            heldNPC = null;
+            EnsureAgent(d);
+            d.agent.isStopped = true;
+        }
+
+        yield return MoveDoorsApart();
+
+        foreach (var d in npcs)
+        {
+            if (d.agent == null) continue;
+            d.agent.isStopped = false;
+            d.agent.SetDestination(RandomEndPoint());
+        }
+    }
+
+    private Vector3 RandomCrowdPoint()
+    {
+        Vector3 center = NPCCrowdingWaypoint != null
+            ? NPCCrowdingWaypoint.transform.position
+            : transform.position;
+        Vector2 r = Random.insideUnitCircle * npcCrowdRadius;
+        Vector3 point = center + new Vector3(r.x, 0f, r.y);
+        return NavMesh.SamplePosition(point, out NavMeshHit hit, npcCrowdRadius, NavMesh.AllAreas)
+            ? hit.position
+            : center;
+    }
+
+    private Vector3 RandomEndPoint()
+    {
+        var valid = endPoints?.Where(e => e != null).ToArray();
+        if (valid == null || valid.Length == 0 || NPCCrowdingWaypoint == null)
+            return RandomCrowdPoint();
+        return valid[Random.Range(0, valid.Length)].transform.position;
+    }
+
+    private void EnsureAgent(NPCData d)
+    {
+        if (d.agent == null) return;
+        if (!d.agent.enabled) d.agent.enabled = true;
+        d.agent.Warp(d.obj.transform.position);
+    }
+
+    private void SendToCrowd(NPCData d)
+    {
+        if (d.returnCoroutine != null)
+        {
+            StopCoroutine(d.returnCoroutine);
+            d.returnCoroutine = null;
+        }
+        EnsureAgent(d);
+        if (d.agent == null) return;
+        d.agent.isStopped = false;
+        d.agent.SetDestination(RandomCrowdPoint());
     }
 
     private IEnumerator MoveDoorsApart()
@@ -104,7 +215,103 @@ public class MRTLineUpMiniGame : MiniGameBase
 
     protected override void OnMinigameUpdate()
     {
+        if (Input.GetMouseButtonDown(0))
+            TryGrabNPC();
 
+        if (heldNPC != null)
+        {
+            if (Input.GetMouseButton(0))
+                DragHeldNPC();
+            else if (Input.GetMouseButtonUp(0))
+                ReleaseHeldNPC();
+        }
+    }
+
+    private void TryGrabNPC()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        if (!Physics.Raycast(ray, out RaycastHit hit)) return;
+
+        foreach (var d in npcs)
+        {
+            if (d.held || d.obj == null) continue;
+            if (hit.collider.gameObject == d.obj || hit.collider.transform.IsChildOf(d.obj.transform))
+            {
+                d.held = true;
+                heldNPC = d;
+                if (d.agent != null) d.agent.enabled = false;
+                dragCam = cam;
+                dragPlane = new Plane(cam.transform.forward, hit.point);
+                break;
+            }
+        }
+    }
+
+    private void DragHeldNPC()
+    {
+        Ray ray = dragCam.ScreenPointToRay(Input.mousePosition);
+        if (dragPlane.Raycast(ray, out float enter))
+            heldNPC.obj.transform.position = ray.GetPoint(enter);
+    }
+
+    private void ReleaseHeldNPC()
+    {
+        var d = heldNPC;
+        heldNPC = null;
+        d.held = false;
+
+        GameObject slot = FindStandingSlot(d.obj.transform.position);
+        if (slot != null)
+        {
+            d.obj.transform.position = slot.transform.position;
+            d.returnCoroutine = StartCoroutine(ReturnToCrowdAfterDelay(d));
+        }
+        else
+        {
+            SendToCrowd(d);
+        }
+    }
+
+    private GameObject FindStandingSlot(Vector3 pos)
+    {
+        if (NPCSetStandingWaypoints == null) return null;
+
+        GameObject best = null;
+        float bestDist = npcStandRadius;
+        Vector2 posXZ = new Vector2(pos.x, pos.z);
+        foreach (var wp in NPCSetStandingWaypoints)
+        {
+            if (wp == null) continue;
+            Vector3 w = wp.transform.position;
+            float dist = Vector2.Distance(posXZ, new Vector2(w.x, w.z));
+            if (dist < bestDist)
+            {
+                bestDist = dist;
+                best = wp;
+            }
+        }
+        return best;
+    }
+
+    private IEnumerator ReturnToCrowdAfterDelay(NPCData d)
+    {
+        yield return new WaitForSeconds(npcReturnDelay);
+        d.returnCoroutine = null;
+        if (!gameActive || d.held || d.obj == null) yield break;
+        SendToCrowd(d);
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (NPCCrowdingWaypoint == null) return;
+        Vector3 center = NPCCrowdingWaypoint.transform.position;
+        Gizmos.color = new Color(0f, 1f, 0f, 0.25f);
+        Gizmos.DrawSphere(center, npcCrowdRadius);
+        Gizmos.color = Color.green;
+        Gizmos.DrawWireSphere(center, npcCrowdRadius);
     }
 
     protected override void OnMinigameEnd()
