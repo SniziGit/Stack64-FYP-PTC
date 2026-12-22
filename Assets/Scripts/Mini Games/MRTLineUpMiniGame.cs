@@ -34,6 +34,7 @@ public class MRTLineUpMiniGame : MiniGameBase
     [SerializeField] private float npcStandRadius = 1f;
     [SerializeField] private float npcReturnDelayMin = 2f;
     [SerializeField] private float npcReturnDelayMax = 5f;
+    [SerializeField] private float npcFreezeBeforeEnd = 5f;
 
     private class NPCData
     {
@@ -397,6 +398,7 @@ public class MRTLineUpMiniGame : MiniGameBase
         yield return new WaitForSeconds(Random.Range(npcReturnDelayMin, npcReturnDelayMax));
         d.returnCoroutine = null;
         if (!gameActive || d.held || d.obj == null) yield break;
+        if (GetRemainingTime() <= npcFreezeBeforeEnd) yield break;
         SendToCrowd(d);
     }
 
