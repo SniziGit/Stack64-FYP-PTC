@@ -21,6 +21,7 @@ public class MRTLineUpMiniGame : MiniGameBase
     [SerializeField] private GameObject[] door1;
     [SerializeField] private float doorMoveSpeed = 1.5f;
     [SerializeField] private float doorMoveDistance = 3f;
+    [SerializeField] private float doorCloseDelay = 2f;
     [SerializeField] private GameObject[] NPCSetStandingWaypoints;
     [SerializeField] private GameObject[] NPCSpawnpoints;
     [SerializeField] private GameObject NPCCrowdingWaypoint;
@@ -52,6 +53,7 @@ public class MRTLineUpMiniGame : MiniGameBase
     private NPCData heldNPC;
     private Camera dragCam;
     private Plane dragPlane;
+    private Vector3[] doorStartPositions;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     protected override void Start()
@@ -202,6 +204,30 @@ public class MRTLineUpMiniGame : MiniGameBase
             d.agent.isStopped = false;
             d.agent.SetDestination(RandomEndPoint());
         }
+
+        yield return new WaitForSeconds(doorCloseDelay);
+        yield return MoveDoorsTogether();
+    }
+
+    private IEnumerator MoveDoorsTogether()
+    {
+        var doors = door1?.Where(d => d != null).ToArray();
+        if (doors == null || doorStartPositions == null || doors.Length != doorStartPositions.Length)
+            yield break;
+
+        bool moving = true;
+        while (moving)
+        {
+            moving = false;
+            for (int i = 0; i < doors.Length; i++)
+            {
+                Vector3 pos = doors[i].transform.position;
+                Vector3 newPos = Vector3.MoveTowards(pos, doorStartPositions[i], doorMoveSpeed * Time.deltaTime);
+                doors[i].transform.position = newPos;
+                moving |= newPos != pos;
+            }
+            yield return null;
+        }
     }
 
     private Vector3 RandomCrowdPoint()
@@ -249,6 +275,8 @@ public class MRTLineUpMiniGame : MiniGameBase
     {
         var doors = door1?.Where(d => d != null).ToArray();
         if (doors == null || doors.Length < 2) yield break;
+
+        doorStartPositions = doors.Select(d => d.transform.position).ToArray();
 
         Vector3 sum = Vector3.zero, min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
         foreach (var door in doors)
