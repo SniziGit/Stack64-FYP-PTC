@@ -18,11 +18,25 @@ namespace NPC_Systems
         [SerializeField] int MaxGroupSize = 5;
         [SerializeField] int GroupCount = 6;
 
+        List<Area> RandomAreaList = new List<Area>();
+
         NonPCGroupManager NonPCGroupManager;
 
 
         private void Start()
         {
+            RandomAreaList = new List<Area>(Areas);
+
+            // shuffling the area list so groups spawn in a random order
+            for (int i = 1; i < Areas.Length; i++)
+            {
+                int index = Random.Range(0, i);
+
+                var v = RandomAreaList[index];
+                RandomAreaList[index] = RandomAreaList[i];
+                RandomAreaList[i] = v;
+            }
+
             NonPCGroupManager = GetComponent<NonPCGroupManager>();
 
             for (int i = 0; i < GroupCount; i++)
@@ -33,7 +47,14 @@ namespace NPC_Systems
 
         Area GetRandomArea()
         {
-            return Areas[Random.Range(0, Areas.Length)];
+            // picking the first area in the shuffled list, then moving it to the end
+            // so each area gets used once before repeating
+            Area area = RandomAreaList[0];
+
+            RandomAreaList.RemoveAt(0);
+            RandomAreaList.Add(area);
+
+            return area;
         }
 
         Formation GetRandomFormation()

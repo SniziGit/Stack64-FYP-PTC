@@ -19,12 +19,13 @@ namespace NPC_Systems.TaskSystem
 
             root = repeater;
 
-            root.OnEntry();
+            Task.Awaken(root);
+            Task.Start(root);
         }
 
         private void Update()
         {
-            root.OnUpdate();
+            Task.Update(root);
         }
     }
 }

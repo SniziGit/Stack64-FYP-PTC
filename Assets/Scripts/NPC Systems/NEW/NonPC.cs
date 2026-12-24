@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using NPC_Systems.TaskSystem;
 using Unity.Cinemachine;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -20,6 +21,9 @@ namespace NPC_Systems
 
         //[HideInInspector] public NavMeshAgent Agent;
         [HideInInspector] public SpriteAnimator SpriteAnimator;
+        public NonPCSensor Sensor;
+
+        public Vector2Int GridPosition;
 
         public bool InScene = true;
         public bool Wander = false; //NonPCGroupMember will control
@@ -31,10 +35,59 @@ namespace NPC_Systems
 
         public Vector3 Position => transform.position;
 
-        #region Events
+        public virtual bool Alive => true;
+
+        [Header("Detection")]
+        [Tooltip("NPCs with a different faction are considered hostile.")]
+        public int Faction = 0;
+
+        [Tooltip("Local offset from the NPC's position used as the sensor origin (e.g. head height).")]
+        [SerializeField] Vector3 sensorOffset = Vector3.zero;
+
+        /// <summary>
+        /// World-space position used as the origin for sensors.
+        /// </summary>
+        public Vector3 SensorPosition => transform.TransformPoint(sensorOffset);
+
+        /// <summary>
+        /// Whether this NPC considers <paramref name="other"/> hostile.
+        /// </summary>
+        public virtual bool IsHostile(NonPC other)
+        {
+            return other != null && other.Faction != Faction;
+        }
+
+
+        #region Noise
+
+        public void MakeNoise(NoiseInfo noiseInfo)
+        {
+            noiseInfo.Owner = this;
+
+            NoiseSystem.Instance?.MakeNoise(noiseInfo);
+        }
+
+
+        #endregion
+
+        #region Locomotion Delegates
 
         public UnityAction<Vector3> SetDestination;
+
+        // after setting destination, this returns whether there is a path or not.
+        public System.Func<bool> HasPathToDestination;
+
         public UnityAction<float> SetMaxSpeed;
+
+
+        #endregion
+
+        #region Other Delegates
+
+        public UnityAction<string> Say; // say something in a speech bubble
+
+
+        public UnityAction<bool> SetAim;
 
         #endregion
 
@@ -47,22 +100,48 @@ namespace NPC_Systems
 
         public bool IsGroupLeader()
         {
-            return Group.IsLeader(this);
+            return Group != null && Group.IsLeader(this);
         }
 
         public bool IsGroupFollower()
         {
-            return IsGroupLeader() == false;
+            return HasGroup() && IsGroupLeader() == false;
         }
 
         public bool GroupHasStragglers()
         {
-            return Group.HasStragglers();
+            return Group != null && Group.HasStragglers();
         }
 
         #endregion
 
         #region Untiy Callbacks
+
+        private void OnEnable()
+        {
+            try
+            {
+                NonPCManager.Instance?.AddNonPC(this);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"Error while trying to add NPC to NonPCManager: {e.Message}");
+            }
+        }
+
+
+        private void OnDisable()
+        {
+            try
+            {
+                NonPCManager.Instance?.RemoveNonPC(this);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"Error while trying to remove NPC from NonPCManager: {e.Message}");
+            }
+        }
+
 
         private void Awake()
         {

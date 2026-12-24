@@ -2,10 +2,10 @@ using UnityEngine;
 
 namespace NPC_Systems.TaskSystem
 {
-    public class Sequence : CompositeTask
+    public class Sequence : Composite
     {
-        int currentTaskIndex = 0;
-        Task currentTask
+        protected int currentTaskIndex = 0;
+        protected Task currentTask
         {
             get
             {
@@ -26,6 +26,10 @@ namespace NPC_Systems.TaskSystem
             return currentTaskIndex >= 0 && currentTaskIndex < tasks.Count;
         }
 
+        public Sequence() { }
+
+        public Sequence(params Task[] tasks) : base(tasks) { }
+
         public override void OnDrawGizmos()
         {
             if (IsCurrentTaskIndexValid())
@@ -34,8 +38,29 @@ namespace NPC_Systems.TaskSystem
             }
         }
 
+        public override void OnDrawGizmosSelected()
+        {
+            if (IsCurrentTaskIndexValid())
+            {
+                currentTask.OnDrawGizmosSelected();
+            }
+        }
+        protected override void OnEntry()
+        {
+            currentTaskIndex = 0;
+
+            if (IsCurrentTaskIndexValid())
+            {
+                Task.Start(currentTask);
+            }
+        }
         public override float GetUtility()
         {
+            if (UtilityOverride != null)
+            {
+                return UtilityOverride(this);
+            }
+
             float maxUtility = 0f;
 
             foreach (Task task in tasks)
@@ -51,46 +76,62 @@ namespace NPC_Systems.TaskSystem
             return maxUtility;
         }
 
-        public override void OnEntry()
-        {
-            currentTaskIndex = 0;
 
-            if (currentTask != null)
+        bool ShouldInterruptLowerPriority(Task task)
+        {
+            if (task is Composite)
             {
-                currentTask.OnEntry();
+                Composite c = (Composite)task;
+
+                if (c.InterruptLowerPriority && c.EvaluateInterruptConditions() == false)
+                {
+                    return true;
+                }
             }
+
+            return false;
         }
 
-        public override TaskStatus OnUpdate()
+        protected override TaskStatus OnUpdate()
         {
             if (tasks.Count <= 0)
             {
                 return TaskStatus.Failure;
             }
 
-            TaskStatus status = currentTask.OnUpdate();
+            for (int i = 0; i < currentTaskIndex; i++)
+            {
+                if (ShouldInterruptLowerPriority(tasks[i]))
+                {
+                    Task.Stop(currentTask);
+                    currentTaskIndex = i;
+                    Task.Start(currentTask);
+
+                    break;
+                }
+            }
+
+            TaskStatus status = Task.Update(currentTask);
 
             if (status == TaskStatus.Success)
             {
-                Task previousTask = currentTask;
+                Task.Stop(currentTask);
 
                 currentTaskIndex++;
 
                 if (currentTaskIndex >= tasks.Count)
                 {
-                    previousTask.OnExit();
                     return TaskStatus.Success;
                 }
                 else
                 {
-                    previousTask.OnExit();
-                    currentTask.OnEntry();
+                    Task.Start(currentTask);
                 }
             }
 
             else if (status == TaskStatus.Failure)
             {
-                currentTask.OnExit();
+                Task.Stop(currentTask);
 
                 return TaskStatus.Failure;
             }
