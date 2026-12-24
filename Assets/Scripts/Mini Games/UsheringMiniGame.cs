@@ -24,6 +24,8 @@ public class UsheringMiniGame : MiniGameBase
 
     private int[] npcRotationStates;
     private bool[] npcLocked;
+    private Coroutine[] arrowPointerCoroutines;
+    private List<ParticleSystem> activeArrowPointers = new List<ParticleSystem>();
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -31,6 +33,7 @@ public class UsheringMiniGame : MiniGameBase
         base.Start();
         npcRotationStates = new int[npcs.Length];
         npcLocked = new bool[npcs.Length];
+        arrowPointerCoroutines = new Coroutine[npcs.Length];
         StartCoroutine(StartMinigameSequence());
     }
 
@@ -111,13 +114,64 @@ public class UsheringMiniGame : MiniGameBase
     private void CheckWinCondition()
     {
         int count = Mathf.Min(npcs.Length, targetRotationStates.Length);
+        bool allCorrect = true;
         for (int i = 0; i < count; i++)
         {
+            if (npcRotationStates[i] == targetRotationStates[i] && arrowPointerCoroutines[i] == null && arrowPointer != null)
+            {
+                arrowPointerCoroutines[i] = StartCoroutine(MoveArrowPointer(i));
+            }
             if (npcRotationStates[i] != targetRotationStates[i])
-                return;
+                allCorrect = false;
         }
-        gameWon = true;
-        EndMinigame();
+        if (allCorrect)
+        {
+            gameWon = true;
+            EndMinigame();
+        }
+    }
+
+    private IEnumerator MoveArrowPointer(int index)
+    {
+        while (true)
+        {
+            Vector3 startPos = npcs[index].transform.position;
+            Vector3 endPos;
+            Quaternion rotation;
+
+            if (index == npcs.Length - 1)
+            {
+                endPos = startPos + new Vector3(-2f, 0, 0);
+                rotation = Quaternion.Euler(0, 270f, 0);
+            }
+            else
+            {
+                endPos = npcs[index + 1].transform.position;
+                Vector3 dir = endPos - startPos;
+                dir.y = 0;
+                rotation = Quaternion.LookRotation(dir);
+            }
+
+            ParticleSystem ps = Instantiate(arrowPointer, startPos, rotation);
+            activeArrowPointers.Add(ps);
+            var main = ps.main;
+            main.loop = false;
+            ps.Play();
+
+            float duration = 1f;
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                ps.transform.position = Vector3.Lerp(startPos, endPos, elapsed / duration);
+                yield return null;
+            }
+
+            activeArrowPointers.Remove(ps);
+            Destroy(ps.gameObject);
+            yield return new WaitForSeconds(0.5f);
+        }
     }
 
     private void RotateNPC(int index)
@@ -171,6 +225,16 @@ public class UsheringMiniGame : MiniGameBase
 
     protected override void OnMinigameEnd()
     {
-        
+        for (int i = 0; i < arrowPointerCoroutines.Length; i++)
+        {
+            if (arrowPointerCoroutines[i] != null)
+                StopCoroutine(arrowPointerCoroutines[i]);
+        }
+        foreach (var ps in activeArrowPointers)
+        {
+            if (ps != null)
+                Destroy(ps.gameObject);
+        }
+        activeArrowPointers.Clear();
     }
 }
