@@ -25087,8 +25087,52 @@ MonoBehaviour:
   dollyCamDelay: 5
   dollyDuration: 4
   cutsceneTimeout: 10
-  boolTracker: {fileID: 1255920912}
   busPassengerManager: {fileID: 0}
+  boardingOrderRules:
+  - description: Elderly not seated, kids not stopped
+    requiredFlags: []
+    forbiddenFlags:
+    - BusStation_elderlySatOnLeftSeats
+    - BusStation_elderlySatOnRightSeats
+    - BusStation_stoppedBoys
+    orderedActors:
+    - {fileID: 1773368568}
+    - {fileID: 909833473}
+    - {fileID: 740983058}
+    - {fileID: 1990514594}
+  - description: Elderly on right seat, kids not stopped
+    requiredFlags:
+    - BusStation_elderlySatOnRightSeats
+    forbiddenFlags:
+    - BusStation_elderlySatOnLeftSeats
+    - BusStation_stoppedBoys
+    orderedActors:
+    - {fileID: 909833473}
+    - {fileID: 1773368568}
+    - {fileID: 740983058}
+    - {fileID: 1990514594}
+  - description: Elderly on left seat, kids stopped
+    requiredFlags:
+    - BusStation_stoppedBoys
+    - BusStation_elderlySatOnLeftSeats
+    forbiddenFlags: []
+    orderedActors:
+    - {fileID: 909833473}
+    - {fileID: 1773368568}
+    - {fileID: 740983058}
+    - {fileID: 1990514594}
+  - description: Elderly on right seat, kids stopped
+    requiredFlags:
+    - BusStation_stoppedBoys
+    - BusStation_elderlySatOnRightSeats
+    forbiddenFlags: []
+    orderedActors:
+    - {fileID: 909833473}
+    - {fileID: 1773368568}
+    - {fileID: 740983058}
+    - {fileID: 1990514594}
+  sharedBoardingRuleSet: {fileID: 0}
+  boolTracker: {fileID: 1255920912}
 --- !u!4 &1832973275
 Transform:
   m_ObjectHideFlags: 0
@@ -25108,63 +25152,6 @@ Transform:
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1832973273}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: de74799331495f847afe790bcf522675, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::LevelDirector
-  sceneDataList:
-  - sceneName: Uncle go seat
-    characterReferences:
-    - {fileID: 1990514594}
-    seatAssignments:
-    - npcCharacter: {fileID: 1990514594}
-      seatObject: {fileID: 4553827986949624933}
-      seatOffset: {x: 0, y: 0, z: 0}
-      activateOnSceneStart: 0
-      exitAfterInteraction: 0
-    movementAssignments: []
-    forceParallelMovements: 0
-    autoExecuteNextScene: 1
-    autoExecuteDelay: 0
-    sceneEvents: []
-    seatChecks: []
-  - sceneName: Call the cutscene end
-    characterReferences: []
-    seatAssignments: []
-    movementAssignments: []
-    forceParallelMovements: 0
-    autoExecuteNextScene: 0
-    autoExecuteDelay: 0
-    sceneEvents:
-    - onExecute:
-        m_PersistentCalls:
-          m_Calls:
-          - m_Target: {fileID: 1832973274}
-            m_TargetAssemblyTypeName: Level1Director, Assembly-CSharp
-            m_MethodName: PlayEndingCutscene
-            m_Mode: 1
-            m_Arguments:
-              m_ObjectArgument: {fileID: 0}
-              m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-              m_IntArgument: 0
-              m_FloatArgument: 0
-              m_StringArgument: 
-              m_BoolArgument: 0
-            m_CallState: 2
-      waitForPrevious: 1
-      completionWait: 0
-    seatChecks: []
-  activeSceneIndex: 0
-  playFirstSceneOnStart: 0
-  dialogueGraphRunner: {fileID: 335813672}
-  Player: {fileID: 0}
-  uncleNPC: {fileID: 0}
---- !u!1 &1840879448
-GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}

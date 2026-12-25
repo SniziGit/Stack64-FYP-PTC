@@ -1,56 +1,37 @@
+using System.Collections;
 using UnityEngine;
-using System.Collections.Generic;
-using LevelDirectorSystem;
 
 /// <summary>
-/// System for monitoring seat occupancy and triggering events based on seat state changes.
-/// Works with SceneSequencer to enable branching narratives based on player/NPC seating choices.
+/// Internal seat-condition monitor for LevelDirector. Polls SeatManager each
+/// frame and fires the UnityEvents configured on each SceneData's seatChecks.
+/// Not a MonoBehaviour - ticked by the owning LevelDirector's Update.
 /// </summary>
-public class SeatCheckSystem : MonoBehaviour
+internal class SeatConditionMonitor
 {
-    [Header("Configuration")]
-    [SerializeField] private LevelDirectorConfig config;
+    private readonly LevelDirector director;
 
-    [Header("References")]
-    [SerializeField] private GameObject player;
-
-    [Header("Scene Data")]
-    [SerializeField] private List<SceneDataSO> sceneDataList = new List<SceneDataSO>();
-
-    [Header("Events")]
-    public System.Action<object> OnSeatCheckTriggered;
-
-    private void Awake()
+    public SeatConditionMonitor(LevelDirector director)
     {
-        // Load default config if not assigned
-        if (config == null)
-        {
-            config = Resources.Load<LevelDirectorConfig>("LevelDirectorConfig");
-        }
-    }
-
-    private void Update()
-    {
-        CheckSeatConditions();
+        this.director = director;
     }
 
     /// <summary>
-    /// Checks all seat conditions for all scenes and triggers UnityEvents when conditions are met.
+    /// Checks all seat conditions for the active scene and triggers UnityEvents when conditions are met.
     /// </summary>
-    private void CheckSeatConditions()
+    public void Check()
     {
-        if (sceneDataList == null || sceneDataList.Count == 0)
+        if (director.sceneDataList == null || director.sceneDataList.Count == 0)
             return;
 
         // Check all scenes for seat checks (allows checks to work even before scene execution)
-        foreach (SceneDataSO sceneData in sceneDataList)
+        foreach (SceneData sceneData in director.sceneDataList)
         {
             if (sceneData?.seatChecks == null)
                 continue;
 
-            foreach (var checkObj in sceneData.seatChecks)
+            foreach (SeatCheckData check in sceneData.seatChecks)
             {
-                if (checkObj == null || !(checkObj is SeatCheckData check))
+                if (check == null)
                     continue;
 
                 // Skip if already triggered and triggerOnce is enabled
@@ -71,14 +52,11 @@ public class SeatCheckSystem : MonoBehaviour
                 check.wasSeated = isCurrentlySeated;
 
                 // Debug logging for player seat checks
-                if (config != null && config.logSeatChecks)
+                if (check.trigger == SeatCheckTrigger.PlayerSits || check.trigger == SeatCheckTrigger.PlayerStands)
                 {
-                    if (check.trigger == SeatCheckTrigger.PlayerSits || check.trigger == SeatCheckTrigger.PlayerStands)
+                    if (isCurrentlySeated != wasSeated)
                     {
-                        if (isCurrentlySeated != wasSeated)
-                        {
-                            Debug.Log($"[SeatCheckSystem] Seat state changed for '{check.description}': wasSeated={wasSeated}, isCurrentlySeated={isCurrentlySeated}");
-                        }
+                        Debug.Log($"[LevelDirector] Seat state changed for '{check.description}': wasSeated={wasSeated}, isCurrentlySeated={isCurrentlySeated}");
                     }
                 }
 
@@ -98,12 +76,37 @@ public class SeatCheckSystem : MonoBehaviour
     }
 
     /// <summary>
+    /// Resets all seat check states (useful for scene reloads or debugging).
+    /// </summary>
+    public void Reset()
+    {
+        if (director.sceneDataList == null)
+            return;
+
+        foreach (SceneData sceneData in director.sceneDataList)
+        {
+            if (sceneData?.seatChecks == null)
+                continue;
+
+            foreach (SeatCheckData check in sceneData.seatChecks)
+            {
+                if (check != null)
+                {
+                    check.hasTriggered = false;
+                    check.wasSeated = false;
+                    check.wasSeatedInitialized = false;
+                }
+            }
+        }
+
+        Debug.Log("[LevelDirector] All seat checks reset");
+    }
+
+    /// <summary>
     /// Determines if the character specified in the check is currently seated.
     /// </summary>
-    private bool IsCharacterSeated(object checkObj)
+    private bool IsCharacterSeated(SeatCheckData check)
     {
-        if (!(checkObj is SeatCheckData check))
-            return false;
         GameObject characterToCheck = null;
 
         switch (check.trigger)
@@ -111,7 +114,7 @@ public class SeatCheckSystem : MonoBehaviour
             case SeatCheckTrigger.PlayerSits:
             case SeatCheckTrigger.PlayerStands:
                 // Use serialized Player field, but fall back to tag search if null
-                characterToCheck = player;
+                characterToCheck = director.Player;
                 if (characterToCheck == null)
                     characterToCheck = GameObject.FindGameObjectWithTag("Player");
                 break;
@@ -178,14 +181,14 @@ public class SeatCheckSystem : MonoBehaviour
     {
         if (character == null)
         {
-            Debug.LogWarning("[SeatCheckSystem] IsSpecificCharacterSeated: character is null");
+            Debug.LogWarning("[LevelDirector] IsSpecificCharacterSeated: character is null");
             return false;
         }
 
         SeatManager seatManager = SeatManager.Instance;
         if (seatManager == null)
         {
-            Debug.LogWarning("[SeatCheckSystem] IsSpecificCharacterSeated: SeatManager.Instance is null");
+            Debug.LogWarning("[LevelDirector] IsSpecificCharacterSeated: SeatManager.Instance is null");
             return false;
         }
 
@@ -210,8 +213,7 @@ public class SeatCheckSystem : MonoBehaviour
             else
             {
                 // No specific seat - character is seated on any seat
-                if (config != null && config.logSeatChecks)
-                    Debug.Log($"[SeatCheckSystem] Character '{character.name}' is seated on seat index {seat.SeatIndex}");
+                Debug.Log($"[LevelDirector] Character '{character.name}' is seated on seat index {seat.SeatIndex}");
                 return true;
             }
         }
@@ -222,10 +224,8 @@ public class SeatCheckSystem : MonoBehaviour
     /// <summary>
     /// Handles when a character sits down.
     /// </summary>
-    private void HandleCharacterSat(object checkObj)
+    private void HandleCharacterSat(SeatCheckData check)
     {
-        if (!(checkObj is SeatCheckData check))
-            return;
         if (check == null)
             return;
 
@@ -245,25 +245,21 @@ public class SeatCheckSystem : MonoBehaviour
         if (!shouldTrigger)
             return;
 
-        if (config != null && config.logSeatChecks)
-            Debug.Log($"[SeatCheckSystem] Seat check triggered: {check.description}");
-
+        Debug.Log($"[LevelDirector] Seat check triggered: {check.description}");
         check.hasTriggered = true;
 
         // Invoke UnityEvent
         check.onSeated?.Invoke();
 
-        // Notify listeners
-        OnSeatCheckTriggered?.Invoke(check);
+        // Handle scene transitions
+        HandleSceneTransition(check);
     }
 
     /// <summary>
     /// Handles when a character stands up.
     /// </summary>
-    private void HandleCharacterStood(object checkObj)
+    private void HandleCharacterStood(SeatCheckData check)
     {
-        if (!(checkObj is SeatCheckData check))
-            return;
         if (check == null)
             return;
 
@@ -283,8 +279,7 @@ public class SeatCheckSystem : MonoBehaviour
         if (!shouldTrigger)
             return;
 
-        if (config != null && config.logSeatChecks)
-            Debug.Log($"[SeatCheckSystem] Seat check triggered (stand): {check.description}");
+        Debug.Log($"[LevelDirector] Seat check triggered (stand): {check.description}");
 
         // Invoke UnityEvent
         check.onVacated?.Invoke();
@@ -295,81 +290,38 @@ public class SeatCheckSystem : MonoBehaviour
         {
             check.hasTriggered = true;
         }
-
-        // Notify listeners
-        OnSeatCheckTriggered?.Invoke(check);
     }
 
     /// <summary>
-    /// Resets all seat check states (useful for scene reloads or debugging).
+    /// Handles scene transitions after a seat check is satisfied.
     /// </summary>
-    public void ResetSeatChecks()
+    private void HandleSceneTransition(SeatCheckData check)
     {
-        if (sceneDataList == null)
+        if (check == null)
             return;
 
-        foreach (SceneDataSO sceneData in sceneDataList)
+        if (check.transitionDelay > 0)
         {
-            if (sceneData?.seatChecks == null)
-                continue;
-
-            foreach (var checkObj in sceneData.seatChecks)
-            {
-                if (checkObj is SeatCheckData check)
-                {
-                    check.ResetRuntimeState();
-                }
-            }
+            director.StartCoroutine(DelayedSceneTransition(check));
         }
-
-        if (config != null && config.logSeatChecks)
-            Debug.Log("[SeatCheckSystem] All seat checks reset");
-    }
-
-    #region Configuration Methods
-
-    public void SetConfig(LevelDirectorConfig newConfig)
-    {
-        config = newConfig;
-    }
-
-    public void SetPlayer(GameObject newPlayer)
-    {
-        player = newPlayer;
-    }
-
-    #endregion
-
-    #region Public Utility Methods
-
-    public void AddSceneData(SceneDataSO sceneData)
-    {
-        sceneDataList.Add(sceneData);
-    }
-
-    public void RemoveSceneData(int index)
-    {
-        if (index >= 0 && index < sceneDataList.Count)
+        else
         {
-            sceneDataList.RemoveAt(index);
+            ExecuteTransition(check);
         }
     }
 
-    public void ClearSceneData()
+    private IEnumerator DelayedSceneTransition(SeatCheckData check)
     {
-        sceneDataList.Clear();
+        yield return new WaitForSeconds(check.transitionDelay);
+        ExecuteTransition(check);
     }
 
-    public SceneDataSO GetSceneData(int index)
+    private void ExecuteTransition(SeatCheckData check)
     {
-        if (index >= 0 && index < sceneDataList.Count)
+        if (check.executeNextSceneOnComplete)
         {
-            return sceneDataList[index];
+            Debug.Log($"[LevelDirector] Executing next scene after seat check: {check.description}");
+            director.ExecuteNextScene();
         }
-        return null;
     }
-
-    public int SceneCount => sceneDataList.Count;
-
-    #endregion
 }

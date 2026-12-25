@@ -1,203 +1,89 @@
 using UnityEngine;
-using System.Collections;
-using Unity.Cinemachine;
+using Storyline;
 
 /// <summary>
-/// Level1Director handles Level 1 specific cutscenes
+/// Level1Director is the bus-stop cutscene controller for Level 1.
+/// Extends CutsceneDirector to customize actor boarding order based on
+/// BoolTracker flags (elderly seat position, kids stopped or not).
 /// </summary>
-public class Level1Director : LevelDirectors
+public class Level1Director : CutsceneDirector
 {
-    [Header("Level 1 Specific Settings")]
-    [Tooltip("Index of the ending cutscene camera in CinemachineCameraManager")]
-    [SerializeField] private int endingCameraIndex = 0;
-    public Transform busBoardingPoint; // Reference to the bus GameObject
-    [Tooltip("Delay before starting the dolly camera movement in seconds")]
-    [SerializeField] private float dollyCamDelay = 1f;
-    [Tooltip("Duration of the dolly camera movement in seconds")]
-    [SerializeField] private float dollyDuration = 5f;
-    [Tooltip("Force end cutscene after this timeout (seconds)")]
-    [SerializeField] private float cutsceneTimeout = 1f;
-
-    [Header("References")]
+    [Header("Level 1 Boarding Settings")]
+    [Tooltip("Optional data-driven rules that reorder actors at runtime based on BoolTracker flags. First match wins.")]
+    [SerializeField] private BoardingOrderRule[] boardingOrderRules;
+    [Tooltip("Optional shared rule set asset (e.g. for multi-level sharing). If assigned, inline rules are ignored.")]
+    [SerializeField] private BoardingOrderRuleSet sharedBoardingRuleSet;
     [SerializeField] private BoolTracker boolTracker;
-    [SerializeField] private PassengerManager busPassengerManager;
 
-    private bool cutsceneCompleted = false;
-
-    public override void PlayEndingCutscene()
+    /// <summary>
+    /// Returns actors in boarding order: data-driven rules take priority,
+    /// falling back to BoolTracker scenario logic if no rules match.
+    /// </summary>
+    protected override GameObject[] GetActorBoardingOrder()
     {
-        cutsceneCompleted = false;
-
-        // Switch to the ending cutscene camera
-        SwitchToCamera(endingCameraIndex);
-
-        // Move the bus into the scene
-        if (busObject != null)
+        // Try data-driven rules first
+        BoardingOrderRule[] rulesToCheck = null;
+        if (sharedBoardingRuleSet != null)
         {
-            busObject.SetActive(true);
+            rulesToCheck = sharedBoardingRuleSet.rules;
+        }
+        else if (boardingOrderRules != null)
+        {
+            rulesToCheck = boardingOrderRules;
         }
 
-        StartCoroutine(WaitForAnimation(busObject.GetComponent<Animator>()));
-        StartCoroutine(StartCameraDolly());
-        StartCoroutine(CutsceneTimeoutCoroutine());
-    }
-
-    private IEnumerator StartCameraDolly()
-    {
-        var cameraManager = CinemachineCameraManager.Find();
-        var camera = cameraManager?.GetCamera(endingCameraIndex);
-        if (camera == null)
+        if (rulesToCheck != null)
         {
-            Debug.LogWarning("Level1Director: Ending camera not found or CinemachineCameraManager not available");
-            yield break;
-        }
-
-        var cutsceneDolly = camera.gameObject.GetComponent<CinemachineSplineDolly>();
-
-        if (cutsceneDolly == null)
-        {
-            Debug.LogWarning("Level1Director: CinemachineSplineDolly component not found on ending camera");
-            yield break;
-        }
-
-        yield return new WaitForSeconds(dollyCamDelay);
-
-        float elapsedTime = 0f;
-        while (elapsedTime < dollyDuration)
-        {
-            elapsedTime += Time.deltaTime;
-            cutsceneDolly.CameraPosition = elapsedTime / dollyDuration;
-            yield return null;
-        }
-
-        cutsceneDolly.CameraPosition = 1f;
-    }
-
-    private IEnumerator WaitForAnimation(Animator animator)
-    {
-        yield return CoroutineUtils.WaitForAnimator(animator);
-
-        // Code below here runs AFTER the animation finishes
-        Debug.Log("Animation has finished playing!");
-        OnAnimationComplete();
-    }
-
-    public void OnAnimationComplete()
-    {
-        StartCoroutine(BoardActorsToBus());
-    }
-
-    private IEnumerator BoardActorsToBus()
-    {
-        // Get ordered actors
-        GameObject[] orderedActors = GetOrderedActors();
-
-        if (orderedActors == null || orderedActors.Length == 0)
-        {
-            Debug.LogWarning("Level1Director: No actors to board bus");
-            yield break;
-        }
-
-        if (busBoardingPoint == null)
-        {
-            Debug.LogWarning("Level1Director: Bus boarding point not assigned");
-            yield break;
-        }
-
-        // For each actor, navigate through actor positions in reverse order, then to bus
-        for (int i = 0; i < orderedActors.Length; i++)
-        {
-            GameObject actor = orderedActors[i];
-            if (actor == null) continue;
-
-            // Find which actor position this actor is currently at
-            int currentPositionIndex = FindActorPositionIndex(actor);
-
-            if (currentPositionIndex >= 0)
+            foreach (BoardingOrderRule rule in rulesToCheck)
             {
-                // Navigate through positions in reverse order (pos 4 -> 3 -> 2 -> 1 -> bus)
-                for (int pos = currentPositionIndex - 1; pos >= 0; pos--)
+                if (rule != null && rule.orderedActors != null && rule.orderedActors.Length > 0 && BoardingRuleMatches(rule))
                 {
-                    if (actorPositions != null && pos < actorPositions.Length && actorPositions[pos] != null)
-                    {
-                        yield return StartCoroutine(MoveCharacterToPosition(actor, actorPositions[pos].position));
-                    }
-                }
-
-                // Finally navigate to bus boarding point
-                yield return StartCoroutine(MoveCharacterToPosition(actor, busBoardingPoint.position));
-            }
-            else
-            {
-                // Actor not at a known position, go directly to bus
-                yield return StartCoroutine(MoveCharacterToPosition(actor, busBoardingPoint.position));
-            }
-
-            // Parent the character to the bus
-            busPassengerManager?.BoardCharacter(actor);
-        }
-
-        // Invoke the ending cutscene event when all actors have boarded
-        cutsceneCompleted = true;
-        onEndingCutsceneEnd?.Invoke();
-    }
-
-    // Timeout coroutine to force cutscene end if it hangs
-    private IEnumerator CutsceneTimeoutCoroutine()
-    {
-        yield return new WaitForSeconds(cutsceneTimeout);
-
-        if (!cutsceneCompleted)
-        {
-            Debug.LogWarning($"Level1Director: Cutscene timeout ({cutsceneTimeout}s) reached, forcing end");
-            cutsceneCompleted = true;
-            onEndingCutsceneEnd?.Invoke();
-        }
-    }
-
-    private int FindActorPositionIndex(GameObject actor)
-    {
-        if (actorPositions == null || actor == null)
-            return -1;
-
-        for (int i = 0; i < actorPositions.Length; i++)
-        {
-            if (actorPositions[i] != null)
-            {
-                float distance = Vector3.Distance(actor.transform.position, actorPositions[i].position);
-                if (distance < 1f) // Tolerance for position matching
-                {
-                    return i;
+                    Debug.Log($"[Level1Director] Boarding order rule matched: {rule.description}");
+                    return rule.orderedActors;
                 }
             }
         }
 
-        return -1;
+        // Fallback to BoolTracker scenario logic
+        return GetBoolTrackerBoardingOrder();
     }
 
-    public override void SetupCutscene()
+    private bool BoardingRuleMatches(BoardingOrderRule rule)
     {
-        ShowActorObjects();
-        HideCutsceneObjects();
-        HideCameraClipObjects();
-
-        // Determine actor order based on BoolTracker conditions
-        GameObject[] orderedActors = GetOrderedActors();
-
-        // Move characters to actor positions
-        if (actorPositions != null && actorPositions.Length > 0 && orderedActors != null)
+        if (rule.requiredFlags != null)
         {
-            for (int i = 0; i < orderedActors.Length && i < actorPositions.Length; i++)
+            foreach (string flag in rule.requiredFlags)
             {
-                if (orderedActors[i] != null && actorPositions[i] != null)
-                {
-                    StartCoroutine(MoveCharacterToPosition(orderedActors[i], actorPositions[i].position));
-                }
+                if (!GetFlag(flag))
+                    return false;
             }
         }
+
+        if (rule.forbiddenFlags != null)
+        {
+            foreach (string flag in rule.forbiddenFlags)
+            {
+                if (GetFlag(flag))
+                    return false;
+            }
+        }
+
+        return true;
     }
 
-    private GameObject[] GetOrderedActors()
+    private bool GetFlag(string flagName)
+    {
+        if (string.IsNullOrEmpty(flagName))
+            return false;
+
+        if (GameStateTracker.Instance != null)
+            return GameStateTracker.Instance.GetFlag(flagName);
+
+        BoolTracker tracker = BoolTracker.Find();
+        return tracker != null && tracker.GetFlagValue(flagName);
+    }
+
+    private GameObject[] GetBoolTrackerBoardingOrder()
     {
         if (cutsceneActors == null || cutsceneActors.Length < 4)
         {

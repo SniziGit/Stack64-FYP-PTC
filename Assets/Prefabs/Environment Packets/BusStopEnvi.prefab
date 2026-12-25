@@ -8006,7 +8006,7 @@ SpriteRenderer:
   m_Size: {x: 21.08, y: 8.121152}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1143075233292603334
 GameObject:
@@ -9149,7 +9149,7 @@ SpriteRenderer:
   m_Size: {x: 21.08, y: 8.121152}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &1318908357016404377
 GameObject:
@@ -28627,7 +28627,7 @@ SpriteRenderer:
   m_Size: {x: 21.08, y: 8.121152}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &3797267832150516145
 GameObject:
@@ -51547,7 +51547,7 @@ SpriteRenderer:
   m_Size: {x: 21.08, y: 8.121152}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &7079151863707357703
 GameObject:
@@ -52514,7 +52514,7 @@ SpriteRenderer:
   m_Size: {x: 21.08, y: 8.121152}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &7297153231692977797
 GameObject:
@@ -53949,7 +53949,7 @@ SpriteRenderer:
   m_Size: {x: 21.08, y: 8.121152}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &7461484005557249894
 GameObject:
@@ -61169,7 +61169,7 @@ SpriteRenderer:
   m_Size: {x: 21.08, y: 8.121152}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &8219264597446380336
 GameObject:
@@ -63473,7 +63473,7 @@ SpriteRenderer:
   m_Size: {x: 21.08, y: 8.121152}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
 --- !u!1 &8609386640687262347
 GameObject:

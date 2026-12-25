@@ -551,17 +551,14 @@ The level management system handles level-specific settings, timer management, a
 - `NPCControllers`: Property for NPC array
 - `IsLevelConcluded`: Property for completion status
 
-#### LevelDirectors.cs
-**Location:** `Assets/Scripts/LevelDirectors.cs`
+#### LevelDirector.cs
+**Location:** `Assets/Scripts/LevelDirectors/` (LevelDirector.cs + LevelDirectorData.cs, LevelDirectorSequencer.cs, LevelDirectorCutscene.cs, LevelDirectorSeatChecks.cs)
 
 **Responsibilities:**
-- Manages level-specific directors (Level1Director, Level2Director, etc.)
-- Handles level-specific cutscenes and endings
-
-**Level-Specific Directors:**
-- Level1Director: Metro level cutscenes
-- Level2Director: Street level cutscenes
-- (Extend for Level3 and beyond)
+- Single component (`LevelDirector`) for sequencing and controlling scene happenings; implementation split across internal helper classes (not MonoBehaviours)
+- Scene sequencing: ordered list of SceneData (UnityEvents, NPC seat/movement assignments, seat checks) executed by index/name/next/previous
+- Ending cutscene: camera switch, actor placement, vehicle boarding, and completion event (triggered by LevelManager)
+- BoardingOrderRules: optional data-driven rules that reorder cutscene actors at runtime based on BoolTracker/GameStateTracker flags
 
 ---
 
