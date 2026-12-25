@@ -552,13 +552,19 @@ The level management system handles level-specific settings, timer management, a
 - `IsLevelConcluded`: Property for completion status
 
 #### LevelDirector.cs
-**Location:** `Assets/Scripts/LevelDirectors/` (LevelDirector.cs + LevelDirectorData.cs, LevelDirectorSequencer.cs, LevelDirectorCutscene.cs, LevelDirectorSeatChecks.cs)
+**Location:** `Assets/Scripts/LevelDirectors/` (LevelDirector.cs + LevelDirectorData.cs, LevelDirectorSequencer.cs, LevelDirectorSeatChecks.cs)
 
 **Responsibilities:**
-- Single component (`LevelDirector`) for sequencing and controlling scene happenings; implementation split across internal helper classes (not MonoBehaviours)
-- Scene sequencing: ordered list of SceneData (UnityEvents, NPC seat/movement assignments, seat checks) executed by index/name/next/previous
-- Ending cutscene: camera switch, actor placement, vehicle boarding, and completion event (triggered by LevelManager)
-- BoardingOrderRules: optional data-driven rules that reorder cutscene actors at runtime based on BoolTracker/GameStateTracker flags
+- Scene sequencing component: ordered list of SceneData (UnityEvents, NPC seat/movement assignments, seat checks) executed by index/name/next/previous
+- Implementation split across internal helper classes (not MonoBehaviours) for code organization
+
+#### CutsceneDirector.cs & Level1Director.cs
+**Location:** `Assets/Scripts/LevelDirectors/CutsceneDirector.cs`, `Assets/Scripts/LevelDirectors/Level1Director.cs`
+
+**Responsibilities:**
+- CutsceneDirector: base class for level-specific ending cutscenes (camera switch, actor placement, vehicle boarding, completion event)
+- Level1Director: Level 1 subclass that customizes actor boarding order via BoolTracker flags or data-driven BoardingOrderRules
+- Called by LevelManager when the level concludes
 
 ---
 

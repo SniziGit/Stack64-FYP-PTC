@@ -140,7 +140,7 @@ public class BoardingOrderRule
 /// <summary>
 /// A reusable set of boarding order rules. Create assets of this type
 /// (e.g. in Assets/Resources/LevelDirector/) to share rules across levels.
-/// LevelDirector can use either inline rules or a shared rule set.
+/// Level1Director can use either inline rules or a shared rule set.
 /// </summary>
 [CreateAssetMenu(fileName = "BoardingOrderRuleSet", menuName = "Game/Level Director/Boarding Order Rule Set")]
 public class BoardingOrderRuleSet : ScriptableObject

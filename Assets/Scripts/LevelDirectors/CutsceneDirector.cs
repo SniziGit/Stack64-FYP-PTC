@@ -8,6 +8,10 @@ using UnityEngine.Events;
 /// Base class for level-specific ending cutscenes. Handles camera switching,
 /// actor placement, vehicle boarding, and completion events. Subclass per level
 /// to customize actor boarding order or other level-specific logic.
+///
+/// The implementation is self-contained for simplicity.
+///
+/// The implementation is self-contained (no internal runner split needed).
 /// </summary>
 public class CutsceneDirector : MonoBehaviour
 {
@@ -78,7 +82,7 @@ public class CutsceneDirector : MonoBehaviour
         // Switch to the ending cutscene camera
         SwitchToCamera(endingCameraIndex);
 
-        // Move the vehicle into the scene
+        // Activate the vehicle
         if (busObject != null)
         {
             busObject.SetActive(true);
