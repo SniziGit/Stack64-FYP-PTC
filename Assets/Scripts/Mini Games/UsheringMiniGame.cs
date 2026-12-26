@@ -20,21 +20,33 @@ public class UsheringMiniGame : MiniGameBase
     [SerializeField] private GameObject usher;
     [SerializeField] private GameObject[] npcsRow1;
     [SerializeField] private GameObject[] npcsRow2;
-    [SerializeField] private int[] targetRotationStates;
+    [Tooltip("0=front, 1=left, 2=back, 3=right - target direction for each NPC")]
+    [SerializeField] private int[] targetRotationStatesRow1;
+    [Tooltip("0=front, 1=left, 2=back, 3=right - target direction for each NPC")]
+    [SerializeField] private int[] targetRotationStatesRow2;
     [SerializeField] private ParticleSystem arrowPointer;
 
-    private int[] npcRotationStates;
-    private bool[] npcLocked;
-    private Coroutine[] arrowPointerCoroutines;
+    private int[] npcRotationStatesRow1, npcRotationStatesRow2;
+    private bool[] npcLockedRow1, npcLockedRow2;
+    private Coroutine[] arrowPointerCoroutinesRow1, arrowPointerCoroutinesRow2;
     private List<ParticleSystem> activeArrowPointers = new List<ParticleSystem>();
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         base.Start();
-        npcRotationStates = new int[npcsRow1.Length];
-        npcLocked = new bool[npcsRow1.Length];
-        arrowPointerCoroutines = new Coroutine[npcsRow1.Length];
+        if (npcsRow1 != null && npcsRow1.Length > 0)
+        {
+            npcRotationStatesRow1 = new int[npcsRow1.Length];
+            npcLockedRow1 = new bool[npcsRow1.Length];
+            arrowPointerCoroutinesRow1 = new Coroutine[npcsRow1.Length];
+        }
+        if (npcsRow2 != null && npcsRow2.Length > 0)
+        {
+            npcRotationStatesRow2 = new int[npcsRow2.Length];
+            npcLockedRow2 = new bool[npcsRow2.Length];
+            arrowPointerCoroutinesRow2 = new Coroutine[npcsRow2.Length];
+        }
         StartCoroutine(StartMinigameSequence());
     }
 
@@ -51,23 +63,45 @@ public class UsheringMiniGame : MiniGameBase
         if (instructionsText != null)
             instructionsText.gameObject.SetActive(false);
 
-        if (targetRotationStates == null || targetRotationStates.Length != npcsRow1.Length)
+        if (npcsRow1 != null && npcsRow1.Length > 0)
         {
-            targetRotationStates = new int[npcsRow1.Length];
+            if (targetRotationStatesRow1 == null || targetRotationStatesRow1.Length != npcsRow1.Length)
+            {
+                targetRotationStatesRow1 = new int[npcsRow1.Length];
+                for (int i = 0; i < npcsRow1.Length; i++)
+                    targetRotationStatesRow1[i] = 3;
+            }
+
             for (int i = 0; i < npcsRow1.Length; i++)
-                targetRotationStates[i] = 3;
+            {
+                npcRotationStatesRow1[i] = Random.Range(0, 3);
+                npcLockedRow1[i] = false;
+                Vector3 euler = npcsRow1[i].transform.eulerAngles;
+                euler.y = npcRotationStatesRow1[i] * 90f;
+                npcsRow1[i].transform.eulerAngles = euler;
+            }
         }
 
-        for (int i = 0; i < npcsRow1.Length; i++)
+        if (npcsRow2 != null && npcsRow2.Length > 0)
         {
-            npcRotationStates[i] = Random.Range(0, 3);
-            npcLocked[i] = false;
-            Vector3 euler = npcsRow1[i].transform.eulerAngles;
-            euler.y = npcRotationStates[i] * 90f;
-            npcsRow1[i].transform.eulerAngles = euler;
+            if (targetRotationStatesRow2 == null || targetRotationStatesRow2.Length != npcsRow2.Length)
+            {
+                targetRotationStatesRow2 = new int[npcsRow2.Length];
+                for (int i = 0; i < npcsRow2.Length; i++)
+                    targetRotationStatesRow2[i] = 3;
+            }
+
+            for (int i = 0; i < npcsRow2.Length; i++)
+            {
+                npcRotationStatesRow2[i] = Random.Range(0, 3);
+                npcLockedRow2[i] = false;
+                Vector3 euler = npcsRow2[i].transform.eulerAngles;
+                euler.y = npcRotationStatesRow2[i] * 90f;
+                npcsRow2[i].transform.eulerAngles = euler;
+            }
         }
 
-        if (usher != null && npcsRow1.Length > 0)
+        if (usher != null && npcsRow1 != null && npcsRow1.Length > 0)
         {
             Vector3 dir = npcsRow1[0].transform.position - usher.transform.position;
             dir.y = 0;
@@ -98,60 +132,83 @@ public class UsheringMiniGame : MiniGameBase
         if (usher != null && (hit.collider.gameObject == usher || hit.collider.transform.IsChildOf(usher.transform)))
             return;
 
-        for (int i = 0; i < npcsRow1.Length; i++)
-        {
-            if (npcLocked[i] || npcsRow1[i] == null) continue;
-            if (hit.collider.gameObject == npcsRow1[i] || hit.collider.transform.IsChildOf(npcsRow1[i].transform))
-            {
-                npcRotationStates[i] = (npcRotationStates[i] + 1) % 4;
-                if (npcRotationStates[i] == targetRotationStates[i]) npcLocked[i] = true;
-                RotateNPC(i);
-                CheckWinCondition();
-                break;
-            }
-        }
+        if (npcsRow1 != null && npcsRow1.Length > 0)
+            if (TryRotateRow(hit, npcsRow1, npcRotationStatesRow1, npcLockedRow1, targetRotationStatesRow1, arrowPointerCoroutinesRow1)) return;
+        if (npcsRow2 != null && npcsRow2.Length > 0)
+            TryRotateRow(hit, npcsRow2, npcRotationStatesRow2, npcLockedRow2, targetRotationStatesRow2, arrowPointerCoroutinesRow2);
     }
 
-    private void CheckWinCondition()
+    private bool TryRotateRow(RaycastHit hit, GameObject[] npcs, int[] rotationStates, bool[] locked, int[] targetStates, Coroutine[] coroutines)
     {
-        int count = Mathf.Min(npcsRow1.Length, targetRotationStates.Length);
-        bool allCorrect = true;
-        for (int i = 0; i < count; i++)
+        if (npcs == null || rotationStates == null || locked == null || targetStates == null || coroutines == null)
+            return false;
+
+        for (int i = 0; i < npcs.Length; i++)
         {
-            if (npcRotationStates[i] == targetRotationStates[i] && arrowPointerCoroutines[i] == null && arrowPointer != null)
+            if (locked[i] || npcs[i] == null) continue;
+            if (hit.collider.gameObject == npcs[i] || hit.collider.transform.IsChildOf(npcs[i].transform))
             {
-                arrowPointerCoroutines[i] = StartCoroutine(MoveArrowPointer(i));
+                rotationStates[i] = (rotationStates[i] + 1) % 4;
+                if (rotationStates[i] == targetStates[i]) locked[i] = true;
+                RotateNPC(npcs, rotationStates, targetStates, i);
+                if (rotationStates[i] == targetStates[i] && coroutines[i] == null && arrowPointer != null)
+                    coroutines[i] = StartCoroutine(MoveArrowPointer(npcs, i));
+                CheckBothRowsComplete();
+                return true;
             }
-            if (npcRotationStates[i] != targetRotationStates[i])
-                allCorrect = false;
         }
-        if (allCorrect)
+        return false;
+    }
+
+    private void CheckWinCondition(GameObject[] npcs, int[] rotationStates, int[] targetStates, Coroutine[] coroutines)
+    {
+        CheckBothRowsComplete();
+    }
+
+    private void CheckBothRowsComplete()
+    {
+        bool row1Present = npcsRow1 != null && npcsRow1.Length > 0;
+        bool row2Present = npcsRow2 != null && npcsRow2.Length > 0;
+        bool row1Complete = true, row2Complete = true;
+
+        if (row1Present && npcRotationStatesRow1 != null && targetRotationStatesRow1 != null)
+        {
+            for (int i = 0; i < npcRotationStatesRow1.Length; i++)
+                if (npcRotationStatesRow1[i] != targetRotationStatesRow1[i]) row1Complete = false;
+        }
+
+        if (row2Present && npcRotationStatesRow2 != null && targetRotationStatesRow2 != null)
+        {
+            for (int i = 0; i < npcRotationStatesRow2.Length; i++)
+                if (npcRotationStatesRow2[i] != targetRotationStatesRow2[i]) row2Complete = false;
+        }
+
+        bool shouldEnd = true;
+        if (row1Present && !row1Complete) shouldEnd = false;
+        if (row2Present && !row2Complete) shouldEnd = false;
+
+        if (shouldEnd)
         {
             gameWon = true;
             EndMinigame();
         }
     }
 
-    private IEnumerator MoveArrowPointer(int index)
+    private IEnumerator MoveArrowPointer(GameObject[] npcs, int index)
     {
+        if (npcs == null || npcs.Length == 0 || index >= npcs.Length || npcs[index] == null)
+            yield break;
+
+        if (index == npcs.Length - 1)
+            yield break;
+
         while (true)
         {
-            Vector3 startPos = npcsRow1[index].transform.position;
-            Vector3 endPos;
-            Quaternion rotation;
-
-            if (index == npcsRow1.Length - 1)
-            {
-                endPos = startPos + new Vector3(-2f, 0, 0);
-                rotation = Quaternion.Euler(0, 270f, 0);
-            }
-            else
-            {
-                endPos = npcsRow1[index + 1].transform.position;
-                Vector3 dir = endPos - startPos;
-                dir.y = 0;
-                rotation = Quaternion.LookRotation(dir);
-            }
+            Vector3 startPos = npcs[index].transform.position;
+            Vector3 endPos = npcs[index + 1].transform.position;
+            Vector3 dir = endPos - startPos;
+            dir.y = 0;
+            Quaternion rotation = Quaternion.LookRotation(dir);
 
             ParticleSystem ps = Instantiate(arrowPointer, startPos, rotation);
             activeArrowPointers.Add(ps);
@@ -175,15 +232,17 @@ public class UsheringMiniGame : MiniGameBase
         }
     }
 
-    private void RotateNPC(int index)
+    private void RotateNPC(GameObject[] npcs, int[] rotationStates, int[] targetStates, int index)
     {
-        StartCoroutine(RotateNPCGradual(index));
+        if (npcs == null || npcs.Length == 0 || index >= npcs.Length || npcs[index] == null)
+            return;
+        StartCoroutine(RotateNPCGradual(npcs, rotationStates, targetStates, index));
     }
 
-    private IEnumerator RotateNPCGradual(int index)
+    private IEnumerator RotateNPCGradual(GameObject[] npcs, int[] rotationStates, int[] targetStates, int index)
     {
-        float startAngle = npcsRow1[index].transform.eulerAngles.y;
-        float targetAngle = npcRotationStates[index] * 90f;
+        float startAngle = npcs[index].transform.eulerAngles.y;
+        float targetAngle = rotationStates[index] * 90f;
         float duration = 0.3f;
         float elapsed = 0f;
 
@@ -192,44 +251,58 @@ public class UsheringMiniGame : MiniGameBase
             elapsed += Time.deltaTime;
             float t = elapsed / duration;
             float angle = Mathf.LerpAngle(startAngle, targetAngle, t);
-            Vector3 euler = npcsRow1[index].transform.eulerAngles;
+            Vector3 euler = npcs[index].transform.eulerAngles;
             euler.y = angle;
-            npcsRow1[index].transform.eulerAngles = euler;
+            npcs[index].transform.eulerAngles = euler;
             yield return null;
         }
 
-        Vector3 finalEuler = npcsRow1[index].transform.eulerAngles;
+        Vector3 finalEuler = npcs[index].transform.eulerAngles;
         finalEuler.y = targetAngle;
-        npcsRow1[index].transform.eulerAngles = finalEuler;
+        npcs[index].transform.eulerAngles = finalEuler;
 
-        if (npcRotationStates[index] == targetRotationStates[index])
+        if (rotationStates[index] == targetStates[index])
         {
-            SnapToNextNPC(index);
+            SnapToNextNPC(npcs, index);
         }
     }
 
-    private void SnapToNextNPC(int index)
+    private void SnapToNextNPC(GameObject[] npcs, int index)
     {
-        if (index == npcsRow1.Length - 1)
+        if (npcs == null || npcs.Length == 0 || index >= npcs.Length || npcs[index] == null)
+            return;
+
+        if (index == npcs.Length - 1)
         {
-            Vector3 euler = npcsRow1[index].transform.eulerAngles;
+            Vector3 euler = npcs[index].transform.eulerAngles;
             euler.y = 270f;
-            npcsRow1[index].transform.eulerAngles = euler;
+            npcs[index].transform.eulerAngles = euler;
         }
         else
         {
-            Vector3 dir = npcsRow1[index + 1].transform.position - npcsRow1[index].transform.position;
+            Vector3 dir = npcs[index + 1].transform.position - npcs[index].transform.position;
             dir.y = 0;
-            npcsRow1[index].transform.rotation = Quaternion.LookRotation(dir);
+            npcs[index].transform.rotation = Quaternion.LookRotation(dir);
         }
     }
 
     protected override void OnMinigameEnd()
     {
-        for (int i = 0; i < arrowPointerCoroutines.Length; i++)
+        if (arrowPointerCoroutinesRow1 != null)
         {
-            if (arrowPointerCoroutines[i] != null)
-                StopCoroutine(arrowPointerCoroutines[i]);
+            for (int i = 0; i < arrowPointerCoroutinesRow1.Length; i++)
+            {
+                if (arrowPointerCoroutinesRow1[i] != null)
+                    StopCoroutine(arrowPointerCoroutinesRow1[i]);
+            }
+        }
+        if (arrowPointerCoroutinesRow2 != null)
+        {
+            for (int i = 0; i < arrowPointerCoroutinesRow2.Length; i++)
+            {
+                if (arrowPointerCoroutinesRow2[i] != null)
+                    StopCoroutine(arrowPointerCoroutinesRow2[i]);
+            }
         }
         foreach (var ps in activeArrowPointers)
         {
