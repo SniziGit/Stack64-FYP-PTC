@@ -18,7 +18,8 @@ public class UsheringMiniGame : MiniGameBase
 
     [Header("Mini Game Specific GameObject References/Settings")]
     [SerializeField] private GameObject usher;
-    [SerializeField] private GameObject[] npcs;
+    [SerializeField] private GameObject[] npcsRow1;
+    [SerializeField] private GameObject[] npcsRow2;
     [SerializeField] private int[] targetRotationStates;
     [SerializeField] private ParticleSystem arrowPointer;
 
@@ -31,9 +32,9 @@ public class UsheringMiniGame : MiniGameBase
     void Start()
     {
         base.Start();
-        npcRotationStates = new int[npcs.Length];
-        npcLocked = new bool[npcs.Length];
-        arrowPointerCoroutines = new Coroutine[npcs.Length];
+        npcRotationStates = new int[npcsRow1.Length];
+        npcLocked = new bool[npcsRow1.Length];
+        arrowPointerCoroutines = new Coroutine[npcsRow1.Length];
         StartCoroutine(StartMinigameSequence());
     }
 
@@ -50,25 +51,25 @@ public class UsheringMiniGame : MiniGameBase
         if (instructionsText != null)
             instructionsText.gameObject.SetActive(false);
 
-        if (targetRotationStates == null || targetRotationStates.Length != npcs.Length)
+        if (targetRotationStates == null || targetRotationStates.Length != npcsRow1.Length)
         {
-            targetRotationStates = new int[npcs.Length];
-            for (int i = 0; i < npcs.Length; i++)
+            targetRotationStates = new int[npcsRow1.Length];
+            for (int i = 0; i < npcsRow1.Length; i++)
                 targetRotationStates[i] = 3;
         }
 
-        for (int i = 0; i < npcs.Length; i++)
+        for (int i = 0; i < npcsRow1.Length; i++)
         {
             npcRotationStates[i] = Random.Range(0, 3);
             npcLocked[i] = false;
-            Vector3 euler = npcs[i].transform.eulerAngles;
+            Vector3 euler = npcsRow1[i].transform.eulerAngles;
             euler.y = npcRotationStates[i] * 90f;
-            npcs[i].transform.eulerAngles = euler;
+            npcsRow1[i].transform.eulerAngles = euler;
         }
 
-        if (usher != null && npcs.Length > 0)
+        if (usher != null && npcsRow1.Length > 0)
         {
-            Vector3 dir = npcs[0].transform.position - usher.transform.position;
+            Vector3 dir = npcsRow1[0].transform.position - usher.transform.position;
             dir.y = 0;
             usher.transform.rotation = Quaternion.LookRotation(dir);
         }
@@ -97,10 +98,10 @@ public class UsheringMiniGame : MiniGameBase
         if (usher != null && (hit.collider.gameObject == usher || hit.collider.transform.IsChildOf(usher.transform)))
             return;
 
-        for (int i = 0; i < npcs.Length; i++)
+        for (int i = 0; i < npcsRow1.Length; i++)
         {
-            if (npcLocked[i] || npcs[i] == null) continue;
-            if (hit.collider.gameObject == npcs[i] || hit.collider.transform.IsChildOf(npcs[i].transform))
+            if (npcLocked[i] || npcsRow1[i] == null) continue;
+            if (hit.collider.gameObject == npcsRow1[i] || hit.collider.transform.IsChildOf(npcsRow1[i].transform))
             {
                 npcRotationStates[i] = (npcRotationStates[i] + 1) % 4;
                 if (npcRotationStates[i] == targetRotationStates[i]) npcLocked[i] = true;
@@ -113,7 +114,7 @@ public class UsheringMiniGame : MiniGameBase
 
     private void CheckWinCondition()
     {
-        int count = Mathf.Min(npcs.Length, targetRotationStates.Length);
+        int count = Mathf.Min(npcsRow1.Length, targetRotationStates.Length);
         bool allCorrect = true;
         for (int i = 0; i < count; i++)
         {
@@ -135,18 +136,18 @@ public class UsheringMiniGame : MiniGameBase
     {
         while (true)
         {
-            Vector3 startPos = npcs[index].transform.position;
+            Vector3 startPos = npcsRow1[index].transform.position;
             Vector3 endPos;
             Quaternion rotation;
 
-            if (index == npcs.Length - 1)
+            if (index == npcsRow1.Length - 1)
             {
                 endPos = startPos + new Vector3(-2f, 0, 0);
                 rotation = Quaternion.Euler(0, 270f, 0);
             }
             else
             {
-                endPos = npcs[index + 1].transform.position;
+                endPos = npcsRow1[index + 1].transform.position;
                 Vector3 dir = endPos - startPos;
                 dir.y = 0;
                 rotation = Quaternion.LookRotation(dir);
@@ -181,7 +182,7 @@ public class UsheringMiniGame : MiniGameBase
 
     private IEnumerator RotateNPCGradual(int index)
     {
-        float startAngle = npcs[index].transform.eulerAngles.y;
+        float startAngle = npcsRow1[index].transform.eulerAngles.y;
         float targetAngle = npcRotationStates[index] * 90f;
         float duration = 0.3f;
         float elapsed = 0f;
@@ -191,15 +192,15 @@ public class UsheringMiniGame : MiniGameBase
             elapsed += Time.deltaTime;
             float t = elapsed / duration;
             float angle = Mathf.LerpAngle(startAngle, targetAngle, t);
-            Vector3 euler = npcs[index].transform.eulerAngles;
+            Vector3 euler = npcsRow1[index].transform.eulerAngles;
             euler.y = angle;
-            npcs[index].transform.eulerAngles = euler;
+            npcsRow1[index].transform.eulerAngles = euler;
             yield return null;
         }
 
-        Vector3 finalEuler = npcs[index].transform.eulerAngles;
+        Vector3 finalEuler = npcsRow1[index].transform.eulerAngles;
         finalEuler.y = targetAngle;
-        npcs[index].transform.eulerAngles = finalEuler;
+        npcsRow1[index].transform.eulerAngles = finalEuler;
 
         if (npcRotationStates[index] == targetRotationStates[index])
         {
@@ -209,17 +210,17 @@ public class UsheringMiniGame : MiniGameBase
 
     private void SnapToNextNPC(int index)
     {
-        if (index == npcs.Length - 1)
+        if (index == npcsRow1.Length - 1)
         {
-            Vector3 euler = npcs[index].transform.eulerAngles;
+            Vector3 euler = npcsRow1[index].transform.eulerAngles;
             euler.y = 270f;
-            npcs[index].transform.eulerAngles = euler;
+            npcsRow1[index].transform.eulerAngles = euler;
         }
         else
         {
-            Vector3 dir = npcs[index + 1].transform.position - npcs[index].transform.position;
+            Vector3 dir = npcsRow1[index + 1].transform.position - npcsRow1[index].transform.position;
             dir.y = 0;
-            npcs[index].transform.rotation = Quaternion.LookRotation(dir);
+            npcsRow1[index].transform.rotation = Quaternion.LookRotation(dir);
         }
     }
 
