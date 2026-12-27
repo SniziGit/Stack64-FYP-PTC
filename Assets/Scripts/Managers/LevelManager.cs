@@ -35,8 +35,8 @@ public class LevelManager : MonoBehaviour
     [SerializeField] private NPCStorylineController[] npcControllers;
 
     [Header("Level Conclusion Settings cum GameObject list")]
-    [Tooltip("Cutscene director to handle ending cutscene")]
-    [SerializeField] private CutsceneDirector cutsceneDirector;
+    [Tooltip("Level director to handle ending cutscene")]
+    [SerializeField] private LevelDirectors levelDirector;
     [Tooltip("UI text to show when level ends")]
     [SerializeField] private GameObject endLevelMessage;
     [Tooltip("SitInteraction benches to disable")]
@@ -168,16 +168,16 @@ public class LevelManager : MonoBehaviour
         // 10. Wait a moment for UI to display
         yield return new WaitForSeconds(1f);
 
-        // 11. Use CutsceneDirector to handle the ending cutscene (camera, bus, actor positions)
-        if (cutsceneDirector != null)
+        // 11. Use LevelDirector to handle the ending cutscene (camera, bus, actor positions)
+        if (levelDirector != null)
         {
-            cutsceneDirector.SetupCutscene();
+            levelDirector.SetupCutscene();
             yield return new WaitForSeconds(0.5f);
-            cutsceneDirector.PlayEndingCutscene();
+            levelDirector.PlayEndingCutscene();
         }
         else
         {
-            Debug.LogWarning("LevelManager: No CutsceneDirector assigned!");
+            Debug.LogWarning("LevelManager: No LevelDirector assigned!");
         }
 
         // 12. Mark level as completed
