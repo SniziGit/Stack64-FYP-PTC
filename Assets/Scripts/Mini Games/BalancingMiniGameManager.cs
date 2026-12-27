@@ -19,7 +19,7 @@ public class BalancingMiniGameManager : MiniGameBase, IPointerDownHandler, IPoin
     [SerializeField] private Image holdRightIcon;
     [SerializeField] GameObject failVFX;
     [SerializeField] GameObject winVFX;
-    //[SerializeField] private CutsceneDirector cutsceneDirector;
+    //[SerializeField] private LevelDirector level1Director;
 
     [Header("Balance Settings")]
     [Tooltip("Grandpa's balance - rotation speed when tilting")]

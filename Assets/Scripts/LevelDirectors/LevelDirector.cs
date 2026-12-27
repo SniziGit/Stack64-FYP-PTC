@@ -13,7 +13,7 @@ using TypewriterDialoguePackage.VisualEditor;
 /// level-specific subclasses like Level1Director).
 ///
 /// The implementation is split across internal helper classes
-/// (SceneSequenceRunner, SeatConditionMonitor) for code organization.
+/// (SceneSequenceRunner, SeatConditionMonitor) - add and configure only this component.
 /// </summary>
 public class LevelDirector : MonoBehaviour
 {

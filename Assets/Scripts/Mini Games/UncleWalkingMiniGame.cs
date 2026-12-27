@@ -21,7 +21,7 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] private Image tapRightIcon;
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] GameObject endTrigger;
-    [SerializeField] private CutsceneDirector cutsceneDirector;
+    [SerializeField] private LevelDirector level1Director;
 
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
