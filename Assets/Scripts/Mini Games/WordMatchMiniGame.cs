@@ -125,6 +125,8 @@ public class WordMatchMiniGame : MiniGameBase
                 trigger.triggers.Add(pointerClick);
             }
         }
+
+        OnTimeUp += HandleTimeUp;
     }
 
     private IEnumerator StartMinigameSequence()
@@ -166,6 +168,18 @@ public class WordMatchMiniGame : MiniGameBase
         {
             Instantiate(loseVFX, NPC.transform.position, Quaternion.identity);
         }
+
+        OnTimeUp -= HandleTimeUp;
+    }
+
+    private void HandleTimeUp()
+    {
+        gameWon = false;
+    }
+
+    private void OnDestroy()
+    {
+        OnTimeUp -= HandleTimeUp;
     }
 
     protected override void OnMinigameUpdate()

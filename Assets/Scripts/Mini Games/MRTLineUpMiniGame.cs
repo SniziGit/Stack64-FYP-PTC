@@ -164,6 +164,7 @@ public class MRTLineUpMiniGame : MiniGameBase
 
     private void HandleTimeUp()
     {
+        gameWon = true;
         StartCoroutine(OpenDoorsThenReleaseNPCs());
     }
 
@@ -415,6 +416,11 @@ public class MRTLineUpMiniGame : MiniGameBase
     protected override void OnMinigameEnd()
     {
         SetStandIndicators(false);
+    }
+
+    private void OnDestroy()
+    {
+        OnTimeUp -= HandleTimeUp;
     }
 
 }

@@ -100,6 +100,8 @@ public class BlindManNavigationMiniGame : MiniGameBase
         isTurningCamera = false;
         timerPaused = false;
 
+        OnTimeUp += HandleTimeUp;
+
         if (pointStickLeft != null)
             pointStickLeft.gameObject.SetActive(true);
         if (pointStickRight != null)
@@ -244,6 +246,13 @@ public class BlindManNavigationMiniGame : MiniGameBase
 
         if (cinemachineCamera != null)
             cinemachineCamera.Follow = originalFollowTarget;
+
+        OnTimeUp -= HandleTimeUp;
+    }
+
+    private void HandleTimeUp()
+    {
+        gameWon = false;
     }
 
     private void OnTapLeft()
@@ -311,6 +320,7 @@ public class BlindManNavigationMiniGame : MiniGameBase
             Vector3.Distance(blindUncStick.transform.position, endPoint.transform.position) <= waypointDetectionRadius)
         {
             Debug.Log("Reached end point - ending minigame");
+            gameWon = true;
             EndMinigame();
         }
     }
@@ -580,5 +590,10 @@ public class BlindManNavigationMiniGame : MiniGameBase
             wrongTurnText.gameObject.SetActive(false);
         }
         wrongTurnFadeCoroutine = null;
+    }
+
+    private void OnDestroy()
+    {
+        OnTimeUp -= HandleTimeUp;
     }
 }
