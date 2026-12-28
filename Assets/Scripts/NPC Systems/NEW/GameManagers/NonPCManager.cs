@@ -4,7 +4,12 @@ using UnityEngine;
 
 namespace NPC_Systems
 {
-    [RequireComponent(typeof(WorldGrid))]
+    /// <summary>
+    /// Central registry + perception driver for all <see cref="NonPC"/>s.
+    /// The <see cref="WorldGrid"/> is OPTIONAL: when present it accelerates
+    /// vision scans for large crowds; without it a simple distance-based
+    /// fallback is used, which is fine for small/medium scenes.
+    /// </summary>
     public partial class NonPCManager : MonoBehaviour
     {
         #region Singleton
@@ -46,6 +51,9 @@ namespace NPC_Systems
         {
             npcList.Add(npc);
 
+            if (Grid == null)
+                return;
+
             npc.GridPosition = Grid.WorldToGrid(npc.Position);
 
             WorldTile tile = Grid.GetTile(npc.GridPosition);
@@ -64,6 +72,12 @@ namespace NPC_Systems
         public void RemoveNonPC(NonPC npc)
         {
             npcList.Remove(npc);
+
+            if (Grid != null)
+            {
+                WorldTile tile = Grid.GetTile(npc.GridPosition);
+                tile?.NPCList.Remove(npc);
+            }
         }
 
 
@@ -93,6 +107,9 @@ namespace NPC_Systems
 
         void UpdateGridPositions()
         {
+            if (Grid == null)
+                return;
+
             foreach (NonPC npc in npcList)
             {
                 Vector2Int gridPos = Grid.WorldToGrid(npc.Position);

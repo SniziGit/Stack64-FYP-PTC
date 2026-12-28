@@ -7,7 +7,7 @@ namespace NPC_Systems
     public class NonPCGroupCreator : MonoBehaviour
     {
         [SerializeField] Formation[] Formations;
-        [SerializeField] Area[] Areas;
+        [SerializeField] NPCZone[] Areas;
 
         [Header("Prefabs")]
         [SerializeField] NonPC NonPCLeaderPrefab;
@@ -18,14 +18,14 @@ namespace NPC_Systems
         [SerializeField] int MaxGroupSize = 5;
         [SerializeField] int GroupCount = 6;
 
-        List<Area> RandomAreaList = new List<Area>();
+        List<NPCZone> RandomAreaList = new List<NPCZone>();
 
         NonPCGroupManager NonPCGroupManager;
 
 
         private void Start()
         {
-            RandomAreaList = new List<Area>(Areas);
+            RandomAreaList = new List<NPCZone>(Areas);
 
             // shuffling the area list so groups spawn in a random order
             for (int i = 1; i < Areas.Length; i++)
@@ -45,11 +45,11 @@ namespace NPC_Systems
             }
         }
 
-        Area GetRandomArea()
+        NPCZone GetRandomArea()
         {
             // picking the first area in the shuffled list, then moving it to the end
             // so each area gets used once before repeating
-            Area area = RandomAreaList[0];
+            NPCZone area = RandomAreaList[0];
 
             RandomAreaList.RemoveAt(0);
             RandomAreaList.Add(area);
@@ -66,7 +66,7 @@ namespace NPC_Systems
         {
             Group group = NonPCGroupManager.CreateGroup();
 
-            Area area = GetRandomArea();
+            NPCZone area = GetRandomArea();
             Formation formation = GetRandomFormation();
 
             Vector3 leaderPosition = area.GetRandomPoint();

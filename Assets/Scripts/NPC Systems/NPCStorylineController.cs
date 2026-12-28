@@ -3,7 +3,7 @@ using UnityEngine.AI;
 using UnityEngine.Events;
 using System.Collections;
 
-namespace Storyline
+namespace Storyline //DONT NEED
 {
     /// <summary>
     /// Manages storyline progression for a single NPC using a state machine

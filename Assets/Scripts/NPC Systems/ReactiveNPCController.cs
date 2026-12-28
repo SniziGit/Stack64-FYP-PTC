@@ -2,7 +2,7 @@ using UnityEngine;
 using TMPro;
 using System.Collections;
 
-namespace Storyline
+namespace Storyline 
 {
     /// <summary>
     /// Simple NPC controller that shows dialogue when player enters range

@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Collections.Generic;
 using System.Linq;
 using Storyline;
+using NPC_Systems;
 
 /// <summary>
 /// Registry and occupancy tracker for seats. SitInteraction benches register
@@ -16,6 +17,19 @@ public class SeatManager : MonoBehaviour
     public static SeatManager Instance { get; private set; }
 
     /// <summary>
+    /// Designer-controlled availability of an individual seat.
+    ///  - Occupied:        reserved or currently occupied — never handed to an NPC.
+    ///  - Vacant:          unoccupied and unavailable for NPC assignment (players may still use it).
+    ///  - NPCAssignable:   available for NPCs to occupy (default for every seat).
+    /// </summary>
+    public enum SeatState
+    {
+        Occupied,
+        Vacant,
+        NPCAssignable
+    }
+
+    /// <summary>
     /// A single sit spot on a bench. Occupancy is owned by SeatManager; the
     /// SitInteraction bench only performs the hop animation.
     /// </summary>
@@ -26,7 +40,13 @@ public class SeatManager : MonoBehaviour
         public Transform Position { get; }
         public GameObject Occupant { get; internal set; }
 
+        /// <summary>Designer-set availability (see <see cref="SeatManager.SeatState"/>).</summary>
+        public SeatState State = SeatState.NPCAssignable;
+
         public bool IsOccupied => Occupant != null;
+
+        /// <summary>Free and allowed to be taken by an NPC.</summary>
+        public bool IsAvailableForNPC => !IsOccupied && State == SeatState.NPCAssignable;
 
         internal Seat(SitInteraction bench, int seatIndex, Transform position)
         {
@@ -142,6 +162,53 @@ public class SeatManager : MonoBehaviour
         return seats.FirstOrDefault(s => s.Bench == bench && s.SeatIndex == seatIndex);
     }
 
+    // ==================================================
+    // SEAT STATE (NPC Level Director / seat management)
+    // ==================================================
+
+    /// <summary>Returns the designer-set state of a seat, or null if unknown.</summary>
+    public SeatState? GetSeatState(SitInteraction bench, int seatIndex)
+    {
+        Seat seat = FindSeat(GetBenchRoot(bench), seatIndex);
+        return seat?.State;
+    }
+
+    /// <summary>Sets the designer-set state of a seat (Occupied / Vacant / NPCAssignable).</summary>
+    public void SetSeatState(SitInteraction bench, int seatIndex, SeatState state)
+    {
+        Seat seat = FindSeat(GetBenchRoot(bench), seatIndex);
+        if (seat != null)
+            seat.State = state;
+    }
+
+    /// <summary>Sets the designer-set state of a seat by its flattened Seat record.</summary>
+    public void SetSeatState(Seat seat, SeatState state)
+    {
+        if (seat != null)
+            seat.State = state;
+    }
+
+    /// <summary>Every seat that is free and allowed for NPC assignment.</summary>
+    public IEnumerable<Seat> GetNPCAssignableSeats()
+    {
+        return seats.Where(s => s.IsAvailableForNPC);
+    }
+
+    /// <summary>The seat a character is currently sitting on, or null.</summary>
+    public Seat GetSeatOf(GameObject character)
+    {
+        return character == null ? null : seats.FirstOrDefault(s => s.Occupant == character);
+    }
+
+    /// <summary>
+    /// Stands up whichever character occupies the given seat (used when an NPC
+    /// is reassigned away from a seat it is sitting in).
+    /// </summary>
+    public bool StandUpSeat(SitInteraction bench, int seatIndex)
+    {
+        return StandUp(bench, seatIndex);
+    }
+
     private bool IsCharacterSeated(GameObject character)
     {
         return character != null && seats.Any(s => s.Occupant == character);
@@ -158,7 +225,7 @@ public class SeatManager : MonoBehaviour
     public void TryInteract(SitInteraction seat)
     {
         SitInteraction bench = GetBenchRoot(seat);
-        if (!IsRegisteredBench(bench))
+        if (!IsRegisteredBench(bench) || !bench.AllowPlayerSeating)
             return;
 
         // Check if the bench has any free seat
@@ -249,11 +316,46 @@ public class SeatManager : MonoBehaviour
     {
         SitInteraction bench = GetBenchRoot(seat);
 
-        if (!IsRegisteredBench(bench) || character == null || IsCharacterSeated(character))
+        if (player == null)
+            player = GameObject.FindGameObjectWithTag("Player");
+
+        if (!IsRegisteredBench(bench) || character == null || IsCharacterSeated(character) ||
+            (character == player && !bench.AllowPlayerSeating))
             return false;
 
         int seatIndex = FindNearestAvailableSeatIndex(bench, character.transform.position);
         return seatIndex >= 0 && TrySit(bench, seatIndex, character);
+    }
+
+    /// <summary>
+    /// Sits the character on the nearest seat of the given bench that is free
+    /// AND marked <see cref="SeatState.NPCAssignable"/>. Used by NPC assignment;
+    /// player seating keeps using <see cref="TrySit(SitInteraction, GameObject)"/>.
+    /// </summary>
+    public bool TrySitNPC(SitInteraction seat, GameObject character)
+    {
+        SitInteraction bench = GetBenchRoot(seat);
+
+        if (!IsRegisteredBench(bench) || character == null || IsCharacterSeated(character))
+            return false;
+
+        Seat best = null;
+        float bestDistance = Mathf.Infinity;
+
+        foreach (Seat s in seats)
+        {
+            if (s.Bench != bench || !s.IsAvailableForNPC || s.Position == null)
+                continue;
+
+            float distance = Vector3.Distance(character.transform.position, s.Position.position);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                best = s;
+            }
+        }
+
+        return best != null && TrySit(bench, best.SeatIndex, character);
     }
 
     /// <summary>
@@ -268,7 +370,9 @@ public class SeatManager : MonoBehaviour
 
         Seat seatState = FindSeat(bench, seatIndex);
 
-        if (seatState == null || seatState.IsOccupied)
+        // NPCs may only take seats explicitly marked assignable; players are unaffected.
+        if (seatState == null || seatState.IsOccupied ||
+            (character.GetComponent<NonPC>() != null && seatState.State != SeatState.NPCAssignable))
             return false;
 
         if (!bench.BeginSit(character, seatIndex))
@@ -449,6 +553,31 @@ public class SeatManager : MonoBehaviour
         {
             nearest.StartFollowing(player.transform);
             Debug.Log($"NPC '{nearest.name}' started following '{player.name}'");
+        }
+    }
+
+    // ==================================================
+    // GIZMOS — colour-code each seat by its assignable state
+    // ==================================================
+
+    private void OnDrawGizmos()
+    {
+        if (!Application.isPlaying || seats == null)
+            return;
+
+        foreach (Seat seat in seats)
+        {
+            if (seat?.Position == null)
+                continue;
+
+            Gizmos.color = seat.State switch
+            {
+                SeatState.Occupied => new Color(1f, 0.3f, 0.3f, 0.9f),
+                SeatState.Vacant => new Color(0.6f, 0.6f, 0.6f, 0.5f),
+                _ => new Color(0.3f, 1f, 0.5f, 0.8f),
+            };
+
+            Gizmos.DrawSphere(seat.Position.position + Vector3.up * 0.15f, 0.12f);
         }
     }
 }
