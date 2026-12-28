@@ -330,3 +330,58 @@ Shared `SetObjectsActive` helper added.
 - Level flags are cleared in `LevelManager.Start` — safe to read during gameplay,
   not reliable inside other `Start` methods.
 - New `.cs` files require Unity to regenerate `.csproj` (happens on editor focus).
+
+---
+
+## Unified NPC System (`Assets/Scripts/NPC Systems/`)
+
+The old scripts (`NPC`, `NPCFollow`, `NPCStorylineController`, `ReactiveNPCController`)
+and the NEW folder now form ONE system: **`NPC` inherits `NonPC`**, so every NPC —
+legacy or ambient — shares the same components and capabilities.
+
+### Simple mode (recommended for commuter NPCs)
+Add to an NPC prefab:
+1. `NonPC` (or legacy `NPC`) + `SpriteAnimator` + `NavMeshAgent`
+2. `SimpleNPCBrain` — auto-adds `AIController` if movement isn't wired
+3. Assign a `NPCZone` (on the brain or the NPC's `HomeZone` field)
+4. Optionally: `NonPCSensor`, `NonPCSpeechBubble`, `QueueZone`s, `NPCPointOfInterest`s
+
+The brain re-decides every ~2s using weighted scores driven by the NPC's
+**Personality** (Irritation / Kaypoh / Vocal sliders on `NonPC.Personality`):
+wander, join queues, investigate noises/POIs/crowds, socialize, or avoid when annoyed.
+It yields automatically if a `BehaviorTree` is present, and disables `NonPCWander`
+to avoid destination fights.
+
+### NPCZone — walkable areas (in-editor drawing)
+`NPCZone` replaces `Area` (`Area` is now a subclass alias — old references still work).
+- Circle mode: just set `Radius`.
+- Polygon mode: select the zone → **Edit Polygon** in inspector → in Scene view:
+  **Shift+Click** add point, **drag** move, **Delete** remove, **right-click** finish.
+- `Contains(pos)`, `GetRandomPoint()`, `GetRandomPointNear(center, radius, stayInZone)`.
+
+### QueueZone — lines and formations
+Place at the front of a queue; `Direction` points toward the back. NPCs join via the
+brain (weighted by Kaypoh/Irritation and `Attractiveness`). Members get small random
+slot offsets plus occasional "bad" slots (misbehavior). Front member is served after
+`FrontWaitTime` and `OnMemberServed` fires. Group/formation cohesion is still handled
+by `Group` + `Formation` ScriptableObjects + BehaviorTree tasks.
+
+### Perception
+`NonPCSensor` (vision FOV + raycast, hearing via `NoiseSystem`) is driven by
+`NonPCManager`. **WorldGrid is now optional** — without it the manager falls back to
+a simple distance scan, fine for small/medium crowds. `SimpleNPCBrain` also does its
+own cheap proximity scan each decision tick, so basic awareness works even without
+a sensor or manager.
+
+### Personality effects (SimpleNPCBrain)
+- **Irritation**: builds `annoyance` in crowds; high annoyance/hostiles → Avoid state,
+  more misbehavior, more complaining.
+- **Kaypoh**: boosts Investigate (noise/POI/crowd/herd effect), Queue joining, Socialize.
+- **Vocal**: gates speech frequency via `ChatterLines` + `NonPCSpeechBubble`.
+
+### Gotchas
+- Old `NPC`/`NPCFollow`/`NPCStorylineController`/`ReactiveNPCController`/`DialogueNPCTrigger`
+  APIs are unchanged — scene and prefab references are preserved.
+- Don't put `SimpleNPCBrain` and `NonPCWander`/`BehaviorTree` on the same NPC expecting
+  both to drive it — the brain disables `NonPCWander` and idles when a `BehaviorTree` exists.
+- `NPCZone.Polygon` points are LOCAL space (XZ plane) — keep zone objects unrotated/level.

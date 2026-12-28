@@ -1,13 +1,18 @@
 using UnityEngine;
+using NPC_Systems;
 
 
 /// <summary>
-/// NPC character facade that delegates follow movement to the unified
-/// NPCFollow component (direct transform mode, preserving legacy behavior).
+/// Legacy NPC facade — now a <see cref="NonPC"/>, so every NPC automatically
+/// gets the unified systems: personality traits, home zone, perception
+/// (sensor), speech bubbles, queues and the SimpleNPCBrain decision loop.
+///
+/// Keeps the original follow-the-player behaviour via the NPCFollow
+/// component (direct transform mode, preserving legacy behavior).
 /// Uses SpriteAnimator component for bounce animation.
 /// </summary>
 [RequireComponent(typeof(SpriteAnimator))]
-public class NPC : MonoBehaviour
+public class NPC : NonPC
 {
     [Header("References")]
     [SerializeField] private GameObject characterSprite;
@@ -28,9 +33,21 @@ public class NPC : MonoBehaviour
     /// </summary>
     public bool followingPlayer => follow != null && follow.IsFollowing;
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
+
         spriteAnimator = GetComponent<SpriteAnimator>();
+
+        // Auto-assign character sprite if not set
+        if (characterSprite == null)
+            characterSprite = gameObject;
+
+        // Configure SpriteAnimator target
+        if (spriteAnimator != null)
+        {
+            spriteAnimator.SetTargetSprite(characterSprite);
+        }
 
         // Only configure NPCFollow when this NPC added it.
         // A pre-existing (scene-serialized or shared) NPCFollow keeps its
@@ -43,16 +60,6 @@ public class NPC : MonoBehaviour
             follow = gameObject.AddComponent<NPCFollow>();
             follow.SetMoveSpeed(followSpeed);
             follow.SetFollowRange(followStopDistance, followStopDistance);
-        }
-
-        // Auto-assign character sprite if not set
-        if (characterSprite == null)
-            characterSprite = gameObject;
-
-        // Configure SpriteAnimator target
-        if (spriteAnimator != null)
-        {
-            spriteAnimator.SetTargetSprite(characterSprite);
         }
     }
 

@@ -18,6 +18,9 @@ public class SitInteraction : MonoBehaviour
     [SerializeField] private string seatPositionTag = "Seat";
     [SerializeField] private float seatHeightOffset = 0f;
 
+    [Tooltip("Allow the player to sit on this bench. Disable for NPC-only map seats.")]
+    public bool AllowPlayerSeating = true;
+
     [Header("Animation Settings")]
     [SerializeField] private float sitAnimationDuration = 0.4f;
     [SerializeField] private float standAnimationDuration = 0.4f;
@@ -34,9 +37,19 @@ public class SitInteraction : MonoBehaviour
     private SitInteraction benchRoot;
 
     /// <summary>The bench this object belongs to (itself when it is the bench).</summary>
-    public SitInteraction BenchRoot => benchRoot != null ? benchRoot : this;
+    public SitInteraction BenchRoot => benchRoot != null ? benchRoot : FindBenchRoot();
 
     public int TotalSeats => BenchRoot.GetSeatCount();
+
+    /// <summary>
+    /// Resolves serialized or auto-collected seat positions without requiring
+    /// Awake. Safe to call from editor tooling before play mode.
+    /// </summary>
+    public void RefreshSeatPositions()
+    {
+        if (seatPositions == null || seatPositions.Length == 0)
+            ResolveSeatPositions();
+    }
 
     private void Awake()
     {
@@ -159,6 +172,7 @@ public class SitInteraction : MonoBehaviour
 
     public Transform GetSeatPosition(int seatIndex)
     {
+        BenchRoot.RefreshSeatPositions();
         return BenchRoot.GetSeatPositionInternal(seatIndex);
     }
 
@@ -169,6 +183,7 @@ public class SitInteraction : MonoBehaviour
     /// </summary>
     public Vector3 GetInteractionPoint(Vector3 fromPosition)
     {
+        BenchRoot.RefreshSeatPositions();
         Transform[] positions = BenchRoot.seatPositions;
         if (positions == null || positions.Length == 0)
             return transform.position;
@@ -194,6 +209,7 @@ public class SitInteraction : MonoBehaviour
 
     private int GetSeatCount()
     {
+        RefreshSeatPositions();
         return seatPositions != null ? seatPositions.Length : 0;
     }
 

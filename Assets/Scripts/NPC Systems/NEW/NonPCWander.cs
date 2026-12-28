@@ -7,7 +7,7 @@ namespace NPC_Systems
 {
     public class NonPCWander : NonPCComponent
     {
-        public Area Area;
+        public NPCZone Area;
 
         enum EState
         {
@@ -82,7 +82,7 @@ namespace NPC_Systems
 
         private void Update()
         {
-            if (npc.Wander == false)
+            if (npc.Wander == false || npc.Stationary)
             {
                 return;
             }

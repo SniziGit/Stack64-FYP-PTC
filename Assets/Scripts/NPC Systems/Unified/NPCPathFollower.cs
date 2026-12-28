@@ -1,0 +1,499 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+using NPC_Systems.TaskSystem;
+
+namespace NPC_Systems
+{
+    /// <summary>
+    /// Drives an NPC along a traffic path, to an idle point, or into a formation.
+    /// Suppresses the NPC's own brain/wander while active.
+    /// </summary>
+    public class NPCPathFollower : NonPCComponent
+    {
+        public enum FollowerMode { None, Path, Idle, Formation }
+
+        [Header("State")]
+        [SerializeField] FollowerMode mode = FollowerMode.None;
+
+        [Header("Path")]
+        [SerializeField] TrafficPath path;
+        [SerializeField] bool goingToEnd = true;
+
+        [Header("Idle")]
+        [SerializeField] IdlePointMarker idlePoint;
+
+        [Header("Formation")]
+        [SerializeField] FormationMarker formation;
+        [SerializeField] int formationSlot;
+
+        [Header("Settings")]
+        [Tooltip("Distance at which the NPC counts as arrived.")]
+        public float ArriveDistance = 0.5f;
+
+        [Header("Bump Recovery")]
+        [Tooltip("Chance an NPC pushes through and keeps walking when bumped, instead of waiting for the player to move.")]
+        [Range(0f, 1f)] public float ResumeChance = 0.5f;
+
+        [Tooltip("Seconds of zero movement while trying to walk before counting as bumped.")]
+        public float StuckThreshold = 0.6f;
+
+        [Tooltip("How long the NPC stops and reacts after being bumped, before deciding to resume or wait.")]
+        public float BumpPauseDuration = 1f;
+
+        [Tooltip("How far the NPC gets shoved when bumped into.")]
+        public float BumpPushDistance = 0.4f;
+
+        [Tooltip("Distance to the player at which a walking NPC counts as bumped.")]
+        public float BumpTriggerDistance = 0.8f;
+
+        [Tooltip("Minimum seconds between bump reactions on the same NPC.")]
+        public float BumpCooldown = 1.5f;
+
+        [Tooltip("Chance the NPC says a line from Bump Lines during the pause.")]
+        [Range(0f, 1f)] public float BumpSayChance = 0.5f;
+
+        [Tooltip("Lines the NPC may say when bumped (needs a NonPCSpeechBubble on the prefab).")]
+        public string[] BumpLines;
+
+        [Tooltip("Distance from the player at which a waiting NPC resumes walking.")]
+        public float ResumeDistance = 2f;
+
+        [Header("Debug")]
+        [SerializeField] Vector3 currentTarget;
+        [SerializeField] bool destinationIssued;
+        [SerializeField] float stuckTimer;
+        [SerializeField] bool waitingForPlayer;
+        [SerializeField] bool inBumpPause;
+        [SerializeField] float bumpPauseTimer;
+        [SerializeField] Vector3 lastPosition;
+        float nextBumpTime;
+
+        public FollowerMode Mode => mode;
+        public TrafficPath Path => path;
+        public IdlePointMarker IdlePoint => idlePoint;
+        public FormationMarker Formation => formation;
+
+        private void Awake()
+        {
+            base.Awake();
+            EnsureMover();
+        }
+
+        void EnsureMover()
+        {
+            if (npc == null || npc.SetDestination != null)
+                return;
+
+            if (GetComponent<NavMeshAgent>() == null)
+                gameObject.AddComponent<NavMeshAgent>();
+
+            if (GetComponent<AIController>() == null)
+                gameObject.AddComponent<AIController>();
+        }
+
+        /// <summary>Assign this NPC to walk a traffic path.</summary>
+        public void SetPath(TrafficPath trafficPath)
+        {
+            ClearAssignment();
+            path = trafficPath;
+            mode = FollowerMode.Path;
+            goingToEnd = true;
+            BeginAssignment();
+            GoTo(path.EndPosition);
+        }
+
+        /// <summary>Assign this NPC to an idle point.</summary>
+        public void SetIdlePoint(IdlePointMarker point)
+        {
+            ClearAssignment();
+            idlePoint = point;
+            mode = FollowerMode.Idle;
+            BeginAssignment();
+            GoTo(point.Position);
+        }
+
+        /// <summary>Assign this NPC to a formation slot.</summary>
+        public void SetFormationSlot(FormationMarker marker, int slot)
+        {
+            ClearAssignment();
+            formation = marker;
+            formationSlot = slot;
+            mode = FollowerMode.Formation;
+            BeginAssignment();
+            GoTo(marker.GetSlotPosition(slot));
+        }
+
+        /// <summary>Release this NPC back to normal brain/wander behavior.</summary>
+        public void ClearAssignment()
+        {
+            path = null;
+            idlePoint = null;
+            formation = null;
+            mode = FollowerMode.None;
+            destinationIssued = false;
+            hasLastRawTarget = false;
+            stuckTimer = 0f;
+            waitingForPlayer = false;
+            inBumpPause = false;
+            bumpPauseTimer = 0f;
+
+            foreach (Behaviour b in suppressed)
+            {
+                if (b != null) b.enabled = true;
+            }
+            suppressed.Clear();
+
+            if (npc != null)
+            {
+                npc.Stationary = false;
+                npc.CanMove = true;
+            }
+        }
+
+        readonly List<Behaviour> suppressed = new List<Behaviour>();
+
+        /// <summary>
+        /// Marks the NPC as externally driven: Stationary suppresses brains that
+        /// check the flag, and we additionally disable wander/brain/behavior-tree
+        /// components so nothing else can push a competing destination.
+        /// </summary>
+        void BeginAssignment()
+        {
+            npc.Stationary = true;
+            npc.CanMove = true;
+
+            Suppress<NonPCWander>();
+            Suppress<SimpleNPCBrain>();
+            Suppress<BehaviorTree>();
+        }
+
+        void Suppress<T>() where T : Behaviour
+        {
+            T b = GetComponent<T>();
+            if (b != null && b.enabled)
+            {
+                b.enabled = false;
+                suppressed.Add(b);
+            }
+        }
+
+        Vector3 lastRawTarget;
+        bool hasLastRawTarget;
+
+        /// <summary>Snaps to the navmesh and issues the move; arrival is measured
+        /// against this snapped point, not the raw marker position.</summary>
+        void GoTo(Vector3 rawTarget, bool force = false)
+        {
+            if (!force && hasLastRawTarget && (rawTarget - lastRawTarget).sqrMagnitude < 0.01f)
+                return;
+
+            lastRawTarget = rawTarget;
+            hasLastRawTarget = true;
+            currentTarget = SnapToNavMesh(rawTarget);
+            npc.SetDestination?.Invoke(currentTarget);
+            destinationIssued = true;
+        }
+
+        /// <summary>Re-issues whatever the current mode's destination is.</summary>
+        void ReissueDestination()
+        {
+            hasLastRawTarget = false;
+            switch (mode)
+            {
+                case FollowerMode.Path:      if (path != null)      GoTo(goingToEnd ? path.EndPosition : path.StartPosition, true); break;
+                case FollowerMode.Idle:      if (idlePoint != null) GoTo(idlePoint.Position, true); break;
+                case FollowerMode.Formation: if (formation != null) GoTo(formation.GetSlotPosition(formationSlot), true); break;
+            }
+        }
+
+        NavMeshAgent agent;
+
+        void Update()
+        {
+            if (npc == null || mode == FollowerMode.None)
+                return;
+
+            // Assignment may have been serialized in edit mode — the destination
+            // delegates aren't wired until Awake/Start, so issue it on first Update.
+            if (!destinationIssued)
+            {
+                switch (mode)
+                {
+                    case FollowerMode.Path:     if (path != null)     { BeginAssignment(); GoTo(path.EndPosition); } break;
+                    case FollowerMode.Idle:     if (idlePoint != null) { BeginAssignment(); GoTo(idlePoint.Position); } break;
+                    case FollowerMode.Formation: if (formation != null) { BeginAssignment(); GoTo(formation.GetSlotPosition(formationSlot)); } break;
+                }
+                if (mode != FollowerMode.None && !destinationIssued)
+                    ClearAssignment();
+                else if (mode == FollowerMode.None)
+                    return;
+            }
+
+            // Waiting NPCs stand still until the player moves away.
+            if (waitingForPlayer)
+            {
+                if (playerTransform == null)
+                    playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
+
+                if (playerTransform == null ||
+                    Vector3.Distance(npc.Position, playerTransform.position) > ResumeDistance)
+                {
+                    waitingForPlayer = false;
+                    npc.CanMove = true;
+                    ReissueDestination();
+                }
+
+                UpdateAnimation();
+                return;
+            }
+
+            // Bump pause: NPC has stopped to react — count down, then decide.
+            if (inBumpPause)
+            {
+                bumpPauseTimer -= Time.deltaTime;
+                if (bumpPauseTimer <= 0f)
+                {
+                    inBumpPause = false;
+
+                    if (Random.value < ResumeChance)
+                    {
+                        // resume: push through with a fresh path
+                        if (agent == null)
+                            agent = GetComponent<NavMeshAgent>();
+                        agent?.ResetPath();
+                        ReissueDestination();
+                        npc.CanMove = true;
+                    }
+                    else
+                    {
+                        // refuse: stand still until the player moves away
+                        waitingForPlayer = true;
+                    }
+                }
+            }
+
+            UpdateBumpDetection();
+
+            switch (mode)
+            {
+                case FollowerMode.Path:
+                    UpdatePath();
+                    break;
+                case FollowerMode.Idle:
+                    UpdateIdle();
+                    break;
+                case FollowerMode.Formation:
+                    UpdateFormation();
+                    break;
+            }
+
+            UpdateAnimation();
+        }
+
+        Transform playerTransform;
+
+        /// <summary>
+        /// Detects a bump: either the player enters BumpTriggerDistance while the
+        /// NPC is trying to walk, or the NPC has been stationary for
+        /// StuckThreshold (blocked by something else). On a bump the NPC stops,
+        /// gets shoved, maybe talks, then resumes or waits for the player.
+        /// </summary>
+        void UpdateBumpDetection()
+        {
+            // Only counts while the NPC is supposed to be moving.
+            if (!npc.CanMove)
+            {
+                stuckTimer = 0f;
+                lastPosition = npc.Position;
+                return;
+            }
+
+            if (playerTransform == null)
+                playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
+
+            // Proximity trigger — player walked into / through the NPC.
+            bool playerClose = false;
+            if (playerTransform != null)
+            {
+                Vector3 toPlayer = npc.Position - playerTransform.position;
+                toPlayer.y = 0f;
+                playerClose = toPlayer.sqrMagnitude < BumpTriggerDistance * BumpTriggerDistance;
+            }
+
+            // Stuck fallback — blocked by something that isn't the player.
+            if ((npc.Position - lastPosition).sqrMagnitude < 0.0001f)
+                stuckTimer += Time.deltaTime;
+            else
+                stuckTimer = 0f;
+
+            lastPosition = npc.Position;
+
+            bool bumped = playerClose || stuckTimer >= StuckThreshold;
+            if (!bumped || Time.time < nextBumpTime)
+                return;
+
+            nextBumpTime = Time.time + BumpCooldown;
+            stuckTimer = 0f;
+
+            // stop and react first — get shoved, maybe say something, then decide
+            inBumpPause = true;
+            bumpPauseTimer = BumpPauseDuration;
+            npc.CanMove = false;
+            DoPush();
+            MaybeSayBumpLine();
+        }
+
+        /// <summary>Warps the NPC a short distance away from the player so a
+        /// bump reads as a physical shove rather than just stopping dead.</summary>
+        void DoPush()
+        {
+            if (playerTransform == null)
+                playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
+
+            Vector3 awayFrom = playerTransform != null ? playerTransform.position : npc.Position + Random.insideUnitSphere;
+            Vector3 away = npc.Position - awayFrom;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.001f)
+            {
+                away = Random.insideUnitSphere;
+                away.y = 0f;
+            }
+            away.Normalize();
+
+            Vector3 pushed = SnapToNavMesh(npc.Position + away * BumpPushDistance);
+
+            if (agent == null)
+                agent = GetComponent<NavMeshAgent>();
+
+            if (agent != null)
+                agent.Warp(pushed);
+            else
+                transform.position = pushed;
+
+            lastPosition = pushed;
+        }
+
+        void MaybeSayBumpLine()
+        {
+            if (BumpLines == null || BumpLines.Length == 0) return;
+            if (Random.value >= BumpSayChance) return;
+
+            npc.SayLine(BumpLines[Random.Range(0, BumpLines.Length)]);
+        }
+
+        bool HasArrived()
+        {
+            if (Vector3.Distance(npc.Position, currentTarget) <= ArriveDistance)
+                return true;
+
+            if (agent == null)
+                agent = GetComponent<NavMeshAgent>();
+
+            // Agent-based arrival catches cases where the snapped destination is
+            // unreachable or the NPC stops just short of the sample point.
+            return agent != null && !agent.pathPending && agent.hasPath &&
+                   agent.remainingDistance <= agent.stoppingDistance + ArriveDistance * 0.5f;
+        }
+
+        void UpdatePath()
+        {
+            if (path == null)
+            {
+                ClearAssignment();
+                return;
+            }
+
+            if (HasArrived())
+            {
+                if (goingToEnd)
+                {
+                    if (path.DespawnAtEnd)
+                    {
+                        path.RemoveNPC(npc);
+                        Destroy(gameObject);
+                        return;
+                    }
+                    goingToEnd = false;
+                    GoTo(path.StartPosition);
+                }
+                else
+                {
+                    goingToEnd = true;
+                    GoTo(path.EndPosition);
+                }
+            }
+            else if (npc.CanMove)
+            {
+                // keep destination fresh
+                GoTo(goingToEnd ? path.EndPosition : path.StartPosition);
+            }
+        }
+
+        void UpdateIdle()
+        {
+            if (idlePoint == null)
+            {
+                ClearAssignment();
+                return;
+            }
+
+            if (HasArrived())
+                npc.CanMove = false;
+        }
+
+        void UpdateFormation()
+        {
+            if (formation == null)
+            {
+                ClearAssignment();
+                return;
+            }
+
+            if (HasArrived())
+            {
+                npc.CanMove = false;
+            }
+            else if (npc.CanMove)
+            {
+                GoTo(formation.GetSlotPosition(formationSlot));
+            }
+        }
+
+        void UpdateAnimation()
+        {
+            if (npc.SpriteAnimator == null) return;
+
+            if (agent == null)
+                agent = GetComponent<NavMeshAgent>();
+
+            // Drive SpriteAnimator from actual agent velocity — handles walk state,
+            // animator params, facing flip, and procedural bounce automatically.
+            npc.SpriteAnimator.SetMovingFromAgent(agent);
+        }
+
+        static Vector3 SnapToNavMesh(Vector3 point)
+        {
+            return NavMesh.SamplePosition(point, out NavMeshHit hit, 8f, NavMesh.AllAreas)
+                ? hit.position
+                : point;
+        }
+
+        private void OnDisable()
+        {
+            if (npc != null)
+                npc.Stationary = false;
+
+            foreach (Behaviour b in suppressed)
+            {
+                if (b != null) b.enabled = true;
+            }
+            suppressed.Clear();
+        }
+
+        private void OnDestroy()
+        {
+            OnDisable();
+        }
+    }
+}

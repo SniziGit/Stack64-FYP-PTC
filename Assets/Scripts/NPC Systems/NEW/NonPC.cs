@@ -27,6 +27,13 @@ namespace NPC_Systems
 
         public bool InScene = true;
         public bool Wander = false; //NonPCGroupMember will control
+
+        /// <summary>
+        /// When true the NPC ignores its own decision making (SimpleNPCBrain,
+        /// NonPCWander) and only moves where an external system (e.g.
+        /// <see cref="NPCPathFollower"/>) tells it to.
+        /// </summary>
+        public bool Stationary = false;
         public Group Group = null;
 
         public Vector3 Velocity = Vector3.zero;
@@ -36,6 +43,13 @@ namespace NPC_Systems
         public Vector3 Position => transform.position;
 
         public virtual bool Alive => true;
+
+        [Header("Personalities")]
+        [Tooltip("Individual traits: Irritation, Kaypoh (curiosity), Vocal. Used by SimpleNPCBrain.")]
+        public NPCPersonality Personality = new NPCPersonality();
+
+        [Tooltip("Zone this NPC prefers to stay in. Used by SimpleNPCBrain when no zone is set on the brain.")]
+        public NPCZone HomeZone;
 
         [Header("Detection")]
         [Tooltip("NPCs with a different faction are considered hostile.")]
@@ -91,6 +105,16 @@ namespace NPC_Systems
 
         #endregion
 
+        #region Speech Helper
+
+        /// <summary>Sends a line to the speech bubble (if a NonPCSpeechBubble is present).</summary>
+        public void SayLine(string text)
+        {
+            Say?.Invoke(text);
+        }
+
+        #endregion
+
         #region Convenient Group Checking Methods
 
         public bool HasGroup()
@@ -117,7 +141,7 @@ namespace NPC_Systems
 
         #region Untiy Callbacks
 
-        private void OnEnable()
+        protected virtual void OnEnable()
         {
             try
             {
@@ -130,7 +154,7 @@ namespace NPC_Systems
         }
 
 
-        private void OnDisable()
+        protected virtual void OnDisable()
         {
             try
             {
@@ -143,8 +167,11 @@ namespace NPC_Systems
         }
 
 
-        private void Awake()
+        protected virtual void Awake()
         {
+            if (Personality == null)
+                Personality = new NPCPersonality();
+
             //Agent = GetComponent<NavMeshAgent>();
             if (SpriteAnimator == null)
             {
@@ -156,7 +183,7 @@ namespace NPC_Systems
             }
         }
 
-        private void LateUpdate()
+        protected virtual void LateUpdate()
         {
             //if (CurrentSpeed > 0.1f)
             //{

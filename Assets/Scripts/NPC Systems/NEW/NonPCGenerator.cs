@@ -5,7 +5,7 @@ namespace NPC_Systems
     public class NonPCGenerator : MonoBehaviour
     {
         [SerializeField] NonPC NPCPrefab;
-        [SerializeField] Area Area;
+        [SerializeField] NPCZone Area;
         [SerializeField] int Count = 15;
 
         private void Start()
