@@ -50,11 +50,20 @@ namespace NPC_Systems
         [Tooltip("Minimum seconds between bump reactions on the same NPC.")]
         public float BumpCooldown = 1.5f;
 
-        [Tooltip("Chance the NPC says a line from Bump Lines during the pause.")]
+        [Tooltip("Annoyance added to the NPC's brain each time it's bumped.")]
+        [Range(0f, 1f)] public float BumpAnnoyance = 0.3f;
+
+        [Tooltip("Chance the NPC says a line during the bump pause.")]
         [Range(0f, 1f)] public float BumpSayChance = 0.5f;
 
-        [Tooltip("Lines the NPC may say when bumped (needs a NonPCSpeechBubble on the prefab).")]
+        [Tooltip("Reaction lines shown while stopped after a bump.")]
         public string[] BumpLines;
+
+        [Tooltip("Lines shown when the NPC chooses to keep walking after a bump.")]
+        public string[] ResumeLines;
+
+        [Tooltip("Lines shown when the NPC refuses to move until the player leaves.")]
+        public string[] RefuseLines;
 
         [Tooltip("Distance from the player at which a waiting NPC resumes walking.")]
         public float ResumeDistance = 2f;
@@ -74,10 +83,12 @@ namespace NPC_Systems
         public IdlePointMarker IdlePoint => idlePoint;
         public FormationMarker Formation => formation;
 
-        private void Awake()
+        protected override void Awake()
         {
             base.Awake();
             EnsureMover();
+            bubble = GetComponentInChildren<NonPCSpeechBubble>(true);
+            brain = GetComponent<SimpleNPCBrain>();
         }
 
         void EnsureMover()
@@ -154,17 +165,16 @@ namespace NPC_Systems
         readonly List<Behaviour> suppressed = new List<Behaviour>();
 
         /// <summary>
-        /// Marks the NPC as externally driven: Stationary suppresses brains that
-        /// check the flag, and we additionally disable wander/brain/behavior-tree
-        /// components so nothing else can push a competing destination.
+        /// Marks the NPC as externally driven. Stationary already makes
+        /// SimpleNPCBrain and NonPCWander yield (they check the flag before
+        /// deciding), so they stay enabled — dialogue/chatter keeps working.
+        /// Only BehaviorTree ignores Stationary, so it gets disabled outright.
         /// </summary>
         void BeginAssignment()
         {
             npc.Stationary = true;
             npc.CanMove = true;
 
-            Suppress<NonPCWander>();
-            Suppress<SimpleNPCBrain>();
             Suppress<BehaviorTree>();
         }
 
@@ -243,6 +253,11 @@ namespace NPC_Systems
                     npc.CanMove = true;
                     ReissueDestination();
                 }
+                else
+                {
+                    // still being blocked — annoyance keeps climbing while refusing
+                    brain?.AddAnnoyance(BumpAnnoyance * 0.4f * Time.deltaTime);
+                }
 
                 UpdateAnimation();
                 return;
@@ -264,11 +279,13 @@ namespace NPC_Systems
                         agent?.ResetPath();
                         ReissueDestination();
                         npc.CanMove = true;
+                        Speak(ResumeLines, FallbackResumeLines);
                     }
                     else
                     {
                         // refuse: stand still until the player moves away
                         waitingForPlayer = true;
+                        Speak(RefuseLines, FallbackRefuseLines);
                     }
                 }
             }
@@ -292,6 +309,8 @@ namespace NPC_Systems
         }
 
         Transform playerTransform;
+        NonPCSpeechBubble bubble;
+        SimpleNPCBrain brain;
 
         /// <summary>
         /// Detects a bump: either the player enters BumpTriggerDistance while the
@@ -335,13 +354,14 @@ namespace NPC_Systems
 
             nextBumpTime = Time.time + BumpCooldown;
             stuckTimer = 0f;
+            brain?.AddAnnoyance(BumpAnnoyance);
 
             // stop and react first — get shoved, maybe say something, then decide
             inBumpPause = true;
             bumpPauseTimer = BumpPauseDuration;
             npc.CanMove = false;
             DoPush();
-            MaybeSayBumpLine();
+            Speak(BumpLines, FallbackBumpLines);
         }
 
         /// <summary>Warps the NPC a short distance away from the player so a
@@ -374,13 +394,41 @@ namespace NPC_Systems
             lastPosition = pushed;
         }
 
-        void MaybeSayBumpLine()
+        /// <summary>Picks a random line and shows it — directly on the
+        /// NonPCSpeechBubble when the prefab has one, otherwise through npc.Say.
+        /// Falls back to built-in quips when the array is empty.</summary>
+        void Speak(string[] lines, string[] fallbackLines)
         {
-            if (BumpLines == null || BumpLines.Length == 0) return;
+            if (lines == null || lines.Length == 0)
+                lines = fallbackLines;
+            if (lines == null || lines.Length == 0) return;
             if (Random.value >= BumpSayChance) return;
 
-            npc.SayLine(BumpLines[Random.Range(0, BumpLines.Length)]);
+            string line = lines[Random.Range(0, lines.Length)];
+
+            if (bubble == null)
+                bubble = GetComponentInChildren<NonPCSpeechBubble>(true);
+
+            if (bubble != null)
+            {
+                bubble.SayText(line);
+            }
+            else
+            {
+                if (!warnedNoBubble)
+                {
+                    warnedNoBubble = true;
+                    Debug.LogWarning($"NPCPathFollower: '{name}' has no NonPCSpeechBubble — bump lines can't be displayed. Add one to the prefab or assign Say subscribers.", this);
+                }
+                npc.SayLine(line);
+            }
         }
+
+        bool warnedNoBubble;
+
+        static readonly string[] FallbackBumpLines = { "Oi!", "Watch it ah!", "Tsk!" };
+        static readonly string[] FallbackResumeLines = { "Excuse me...", "Sorry ah", "Can you watch where you're going?" };
+        static readonly string[] FallbackRefuseLines = { "Please move aside", "Excuse me?", "Hello?" };
 
         bool HasArrived()
         {
@@ -411,7 +459,7 @@ namespace NPC_Systems
                     if (path.DespawnAtEnd)
                     {
                         path.RemoveNPC(npc);
-                        Destroy(gameObject);
+                        Destroy(gameObject);    
                         return;
                     }
                     goingToEnd = false;

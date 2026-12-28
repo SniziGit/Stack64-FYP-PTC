@@ -30,6 +30,12 @@ namespace NPC_Systems
 			typingEffect.StartTyping(text, typingDuration);
 		}
 
+		/// <summary>Shows a line in the bubble directly, without going through npc.Say.</summary>
+		public void SayText(string text)
+		{
+			OnSay(text);
+		}
+
 
 		private void Start()
 		{

@@ -150,7 +150,7 @@ MonoBehaviour:
   Group: {fileID: 0}
   Velocity: {x: 0, y: 0, z: 0}
   Personality:
-    Irritation: 0
+    Irritation: 1
     Kaypoh: 1
     Vocal: 0.5
   HomeZone: {fileID: 0}

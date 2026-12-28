@@ -190,9 +190,12 @@ namespace NPC_Systems
             if (npc == null || hasBehaviorTree) return;
 
             // Pinned/assigned NPCs (e.g. NPCPathFollower) drive themselves —
-            // the brain only keeps the walk animation in sync and stays out of decisions.
+            // the brain skips decisions but still mirrors movement into its
+            // debug state and lets annoyance drift so the Inspector stays honest.
             if (npc.Stationary)
             {
+                state = npc.CanMove ? BrainState.Moving : BrainState.Idle;
+                annoyance = Mathf.Clamp01(annoyance - Time.deltaTime * 0.08f);
                 UpdateAnimation();
                 return;
             }
@@ -505,6 +508,15 @@ namespace NPC_Systems
         }
 
         #endregion
+
+        /// <summary>
+        /// Externally driven NPCs (e.g. <see cref="NPCPathFollower"/>) report
+        /// being bumped/blocked here so annoyance builds even while Stationary.
+        /// </summary>
+        public void AddAnnoyance(float amount)
+        {
+            annoyance = Mathf.Clamp01(annoyance + amount);
+        }
 
         #region Speech
 
