@@ -270,4 +270,9 @@ public class CatchChildrenMiniGame : MiniGameBase
             if (rb) rb.isKinematic = false;
         }
     }
+
+    private void OnDestroy()
+    {
+        OnTimeUp -= HandleTimeUp;
+    }
 }

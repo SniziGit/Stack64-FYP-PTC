@@ -113,6 +113,7 @@ public class UsheringMiniGame : MiniGameBase
 
     protected override void OnMinigameStart()
     {
+        OnTimeUp += HandleTimeUp;
     }
 
     protected override void OnMinigameUpdate()
@@ -310,5 +311,17 @@ public class UsheringMiniGame : MiniGameBase
                 Destroy(ps.gameObject);
         }
         activeArrowPointers.Clear();
+
+        OnTimeUp -= HandleTimeUp;
+    }
+
+    private void HandleTimeUp()
+    {
+        gameWon = false;
+    }
+
+    private void OnDestroy()
+    {
+        OnTimeUp -= HandleTimeUp;
     }
 }

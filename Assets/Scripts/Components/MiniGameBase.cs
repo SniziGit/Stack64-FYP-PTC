@@ -43,6 +43,12 @@ public abstract class   MiniGameBase : MonoBehaviour
     [Tooltip("Invoked when the minigame ends")]
     [SerializeField] protected UnityEvent onMinigameEnd;
 
+    [Tooltip("Invoked when the minigame is won")]
+    [SerializeField] protected UnityEvent onMinigameWin;
+
+    [Tooltip("Invoked when the minigame is lost")]
+    [SerializeField] protected UnityEvent onMinigameLose;
+
     // Internal state
     protected float currentTime;
     protected bool gameActive;
@@ -134,6 +140,17 @@ public abstract class   MiniGameBase : MonoBehaviour
     public void EndMinigame()
     {
         gameActive = false;
+
+        // Invoke win/lose events based on gameWon state
+        if (gameWon)
+        {
+            onMinigameWin?.Invoke();
+        }
+        else
+        {
+            onMinigameLose?.Invoke();
+        }
+
         onMinigameEnd?.Invoke();
         RestoreGameState();
         OnMinigameEnd();

@@ -21,7 +21,6 @@ public class UncleWalkingMiniGame : MiniGameBase
     [SerializeField] private Image tapRightIcon;
     [SerializeField] private float moveSpeed = 5f;
     [SerializeField] GameObject endTrigger;
-    [SerializeField] private Level1Director level1Director;
 
     private bool shouldKeepPlayerActive = false;
     private Player playerScript;
@@ -115,9 +114,6 @@ public class UncleWalkingMiniGame : MiniGameBase
             triggerCollider.enabled = true;
         }
 
-        // Invoke UnityEvent
-        onMinigameEnd?.Invoke();
-
         gameObject.SetActive(false);
     }
 
@@ -127,6 +123,18 @@ public class UncleWalkingMiniGame : MiniGameBase
     public new void EndMinigame()
     {
         gameActive = false;
+
+        // Invoke win/lose events based on gameWon state
+        if (gameWon)
+        {
+            onMinigameWin?.Invoke();
+        }
+        else
+        {
+            onMinigameLose?.Invoke();
+        }
+
+        onMinigameEnd?.Invoke();
 
         if (!skipCameraRestore)
         {
@@ -282,6 +290,7 @@ public class UncleWalkingMiniGame : MiniGameBase
         // Wait for camera fall to complete
         float waitTime = cameraController != null ? 2.5f : 2.5f;
         yield return new WaitForSeconds(waitTime);
+        gameWon = false;
         EndMinigameWithKnockout();
     }
 
@@ -415,6 +424,7 @@ public class UncleWalkingMiniGame : MiniGameBase
 
     private IEnumerator EndTriggerSequence()
     {
+        gameWon = true;
         yield return new WaitForSeconds(1.5f);
         player.transform.position = new Vector3(12.73918f, -0.197f, -3.443f);
         player.transform.rotation = Quaternion.Euler(0, 0, 0);

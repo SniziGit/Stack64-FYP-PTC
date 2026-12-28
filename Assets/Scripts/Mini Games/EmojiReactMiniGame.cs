@@ -110,6 +110,8 @@ public class EmojiReactMiniGame : MiniGameBase
         if (busDriverThoughts != null)
             busDriverThoughts.gameObject.SetActive(true);
         SetThoughts($"Please <color=#{ColorUtility.ToHtmlStringRGBA(waitColor)}><b>wait</b></color>.");
+
+        OnTimeUp += HandleTimeUp;
     }
 
     protected override void OnMinigameEnd()
@@ -139,6 +141,18 @@ public class EmojiReactMiniGame : MiniGameBase
         {
             Instantiate(loseVFX, NPC.transform.position, Quaternion.identity);
         }
+
+        OnTimeUp -= HandleTimeUp;
+    }
+
+    private void HandleTimeUp()
+    {
+        gameWon = false;
+    }
+
+    private void OnDestroy()
+    {
+        OnTimeUp -= HandleTimeUp;
     }
 
     protected override void OnMinigameUpdate()

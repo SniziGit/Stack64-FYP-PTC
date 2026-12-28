@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine.Events;
 using Storyline;
 using System.Collections;
+using LevelDirectors;
 
 /// <summary>
 /// LevelManager manages level-specific settings including timer duration, UI references, storyline configuration, and NPC registration.
@@ -35,8 +36,8 @@ public class LevelManager : MonoBehaviour
     [SerializeField] private NPCStorylineController[] npcControllers;
 
     [Header("Level Conclusion Settings cum GameObject list")]
-    [Tooltip("Level director to handle ending cutscene")]
-    [SerializeField] private LevelDirectors levelDirector;
+    [Tooltip("Cutscene sequencer to handle ending cutscene")]
+    [SerializeField] private CutsceneSequencer cutsceneSequencer;
     [Tooltip("UI text to show when level ends")]
     [SerializeField] private GameObject endLevelMessage;
     [Tooltip("SitInteraction benches to disable")]
@@ -168,16 +169,16 @@ public class LevelManager : MonoBehaviour
         // 10. Wait a moment for UI to display
         yield return new WaitForSeconds(1f);
 
-        // 11. Use LevelDirector to handle the ending cutscene (camera, bus, actor positions)
-        if (levelDirector != null)
+        // 11. Use CutsceneSequencer to handle the ending cutscene (camera, bus, actor positions)
+        if (cutsceneSequencer != null)
         {
-            levelDirector.SetupCutscene();
+            cutsceneSequencer.ExecuteSequenceByName("SetupCutscene");
             yield return new WaitForSeconds(0.5f);
-            levelDirector.PlayEndingCutscene();
+            cutsceneSequencer.ExecuteSequenceByName("EndingCutscene");
         }
         else
         {
-            Debug.LogWarning("LevelManager: No LevelDirector assigned!");
+            Debug.LogWarning("LevelManager: No CutsceneSequencer assigned!");
         }
 
         // 12. Mark level as completed
