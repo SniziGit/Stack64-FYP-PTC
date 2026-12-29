@@ -429,10 +429,20 @@ MonoBehaviour:
   WalkSpeed: 2
   RunSpeed: 6
   SpriteAnimator: {fileID: 0}
+  Sensor: {fileID: 0}
+  GridPosition: {x: 0, y: 0}
   InScene: 1
   Wander: 1
+  Stationary: 0
   Group: {fileID: 0}
   Velocity: {x: 0, y: 0, z: 0}
+  Personality:
+    Irritation: 0.5
+    Kaypoh: 0.5
+    Vocal: 0.5
+  HomeZone: {fileID: 0}
+  Faction: 0
+  sensorOffset: {x: 0, y: 0, z: 0}
 --- !u!114 &2895716237228834674
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -635,9 +645,3 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NPC_Systems.GuardAIController
   Agent: {fileID: 166575088309547823}
-  wanderParameters:
-    SearchRadius: 30
-    maxWanderTime: 10
-    maxWanderTimeRandom: 50
-    maxWaitTime: 1
-    maxWaitTimeRandom: 3

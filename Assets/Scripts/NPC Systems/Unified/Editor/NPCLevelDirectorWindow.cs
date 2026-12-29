@@ -22,8 +22,8 @@ namespace NPC_Systems.EditorTools
     {
         const float PaletteWidth = 200f;
 
-        enum PlacementTool { None, Path, IdlePoint, Formation, NPC }
-        enum MapSelectionType { None, Path, IdlePoint, Formation, NPC }
+        enum PlacementTool { None, Path, IdlePoint, Formation, NPC, PathCurvePoint, Zone }
+        enum MapSelectionType { None, Path, IdlePoint, Formation, NPC, CurvePoint, Zone }
 
         class MapSelection
         {
@@ -37,7 +37,7 @@ namespace NPC_Systems.EditorTools
         Vector3 mapCenter;
         float mapSize = 30f;
         bool mapFrameAll = true;
-        bool showPaths = true, showIdlePoints = true, showFormations = true, showNPCs = true;
+        bool showPaths = true, showIdlePoints = true, showFormations = true, showNPCs = true, showZones = true;
 
         PlacementTool tool = PlacementTool.None;
         GameObject npcPrefab;
@@ -60,6 +60,7 @@ namespace NPC_Systems.EditorTools
         List<TrafficPath> paths = new List<TrafficPath>();
         List<IdlePointMarker> idlePoints = new List<IdlePointMarker>();
         List<FormationMarker> formations = new List<FormationMarker>();
+        List<NPCZone> zones = new List<NPCZone>();
         List<NonPC> npcs = new List<NonPC>();
 
         [MenuItem("Window/NPC Traffic Builder")]
@@ -68,12 +69,6 @@ namespace NPC_Systems.EditorTools
             NPCLevelDirectorWindow w = GetWindow<NPCLevelDirectorWindow>("NPC Traffic Builder");
             w.minSize = new Vector2(700, 620);
             w.Show();
-        }
-
-        [MenuItem("Window/NPC Level Director")]
-        static void OpenLegacy()
-        {
-            Open();
         }
 
         void OnEnable()
@@ -104,6 +99,7 @@ namespace NPC_Systems.EditorTools
             paths = new List<TrafficPath>(FindObjectsByType<TrafficPath>(FindObjectsSortMode.None));
             idlePoints = new List<IdlePointMarker>(FindObjectsByType<IdlePointMarker>(FindObjectsSortMode.None));
             formations = new List<FormationMarker>(FindObjectsByType<FormationMarker>(FindObjectsSortMode.None));
+            zones = new List<NPCZone>(FindObjectsByType<NPCZone>(FindObjectsSortMode.None));
             npcs = new List<NonPC>(FindObjectsByType<NonPC>(FindObjectsSortMode.None));
         }
 
@@ -149,6 +145,9 @@ namespace NPC_Systems.EditorTools
             tool = DrawToolButton(tool, PlacementTool.IdlePoint, "Idle Point", "Create a point NPCs walk to and stay.");
             tool = DrawToolButton(tool, PlacementTool.Formation, "Formation", "Create a line/circle formation for NPCs.");
             tool = DrawToolButton(tool, PlacementTool.NPC, "NPC", "Place an NPC prefab instance from the folder.");
+            tool = DrawToolButton(tool, PlacementTool.Zone, "Zone", "Create an NPC wander zone (circle or polygon).");
+            if (selection.Type == MapSelectionType.Path && selection.Target is TrafficPath)
+                tool = DrawToolButton(tool, PlacementTool.PathCurvePoint, "Curve Pt", "Click map to add a curve point to the selected path.");
 
             EditorGUILayout.Space(6);
             EditorGUILayout.LabelField("Placement", EditorStyles.miniBoldLabel);
@@ -296,6 +295,7 @@ namespace NPC_Systems.EditorTools
             showIdlePoints = GUILayout.Toggle(showIdlePoints, "Idle", EditorStyles.toolbarButton, GUILayout.Width(45));
             showFormations = GUILayout.Toggle(showFormations, "Form", EditorStyles.toolbarButton, GUILayout.Width(45));
             showNPCs = GUILayout.Toggle(showNPCs, "NPCs", EditorStyles.toolbarButton, GUILayout.Width(50));
+            showZones = GUILayout.Toggle(showZones, "Zones", EditorStyles.toolbarButton, GUILayout.Width(50));
 
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("Frame All", EditorStyles.toolbarButton, GUILayout.Width(70)))
@@ -310,6 +310,8 @@ namespace NPC_Systems.EditorTools
                 PlacementTool.IdlePoint => "Click map: place idle point",
                 PlacementTool.Formation => "Click map: place formation",
                 PlacementTool.NPC => "Click map: place NPC",
+                PlacementTool.PathCurvePoint => "Click map: add curve point to selected path",
+                PlacementTool.Zone => "Click map: place NPC zone",
                 _ => "Click: select • Drag: move • Right-drag/Alt+drag: pan • Scroll: zoom • Del: delete"
             };
             EditorGUILayout.LabelField(hint, EditorStyles.miniLabel);
@@ -388,9 +390,19 @@ namespace NPC_Systems.EditorTools
                 if (path == null) continue;
                 if (path.StartPoint != null) Include(path.StartPoint.position);
                 if (path.EndPoint != null) Include(path.EndPoint.position);
+                foreach (Transform point in path.CurvePoints)
+                    if (point != null) Include(point.position);
             }
             foreach (IdlePointMarker point in idlePoints) if (point != null) Include(point.Position);
             foreach (FormationMarker formation in formations) if (formation != null) Include(formation.transform.position);
+            foreach (NPCZone zone in zones)
+            {
+                if (zone == null) continue;
+                Include(zone.transform.position + new Vector3(zone.Radius, 0f, 0f));
+                Include(zone.transform.position + new Vector3(-zone.Radius, 0f, -zone.Radius));
+                Include(zone.transform.position + new Vector3(zone.Radius, 0f, -zone.Radius));
+                Include(zone.transform.position + new Vector3(-zone.Radius, 0f, zone.Radius));
+            }
             if (showNPCs)
                 foreach (NonPC npc in npcs) if (npc != null) Include(npc.Position);
 
@@ -511,8 +523,13 @@ namespace NPC_Systems.EditorTools
                         dragTransform = tp.transform;
                     }
                     break;
+                case MapSelectionType.CurvePoint:
+                    if (hit.Target is Transform point)
+                        dragTransform = point;
+                    break;
                 case MapSelectionType.IdlePoint:
                 case MapSelectionType.Formation:
+                case MapSelectionType.Zone:
                     if (hit.Target is Component comp)
                         dragTransform = comp.transform;
                     break;
@@ -572,12 +589,33 @@ namespace NPC_Systems.EditorTools
                 foreach (TrafficPath path in paths)
                 {
                     if (path == null) continue;
+                    if (path.CurvePoints != null)
+                    {
+                        foreach (Transform point in path.CurvePoints)
+                        {
+                            if (point == null) continue;
+                            if (Vector2.Distance(WorldToMap(point.position), mousePos) <= markerRadius)
+                                return new MapSelection { Type = MapSelectionType.CurvePoint, Target = point };
+                        }
+                    }
                     if (path.StartPoint != null &&
                         Vector2.Distance(WorldToMap(path.StartPoint.position), mousePos) <= markerRadius)
                         return new MapSelection { Type = MapSelectionType.Path, Target = path };
                     if (path.EndPoint != null &&
                         Vector2.Distance(WorldToMap(path.EndPoint.position), mousePos) <= markerRadius)
                         return new MapSelection { Type = MapSelectionType.Path, Target = path };
+                }
+            }
+
+            // Zones last — they're large areas, everything else wins
+            if (showZones)
+            {
+                Vector3 world = MapToWorld(mousePos);
+                for (int i = zones.Count - 1; i >= 0; i--)
+                {
+                    NPCZone zone = zones[i];
+                    if (zone != null && zone.Contains(world))
+                        return new MapSelection { Type = MapSelectionType.Zone, Target = zone };
                 }
             }
 
@@ -608,6 +646,12 @@ namespace NPC_Systems.EditorTools
                     break;
                 case PlacementTool.NPC:
                     CreateNPCInstance(position);
+                    break;
+                case PlacementTool.PathCurvePoint:
+                    PlaceCurvePoint(position);
+                    break;
+                case PlacementTool.Zone:
+                    CreateZone(position);
                     break;
             }
         }
@@ -682,6 +726,25 @@ namespace NPC_Systems.EditorTools
             Selection.activeGameObject = go;
         }
 
+        void PlaceCurvePoint(Vector3 position)
+        {
+            if (selection.Type == MapSelectionType.Path && selection.Target is TrafficPath path)
+            {
+                AddCurvePoint(path, position);
+                selection = new MapSelection { Type = MapSelectionType.Path, Target = path };
+            }
+        }
+
+        void CreateZone(Vector3 position)
+        {
+            GameObject go = CreateMapObject($"NPC Zone {zones.Count + 1}", position);
+            NPCZone zone = go.AddComponent<NPCZone>();
+            zone.Radius = 8f;
+
+            selection = new MapSelection { Type = MapSelectionType.Zone, Target = zone };
+            Selection.activeGameObject = go;
+        }
+
         void CreateNPCInstance(Vector3 position)
         {
             if (npcPrefab == null)
@@ -704,9 +767,24 @@ namespace NPC_Systems.EditorTools
         {
             switch (selection.Type)
             {
+                case MapSelectionType.CurvePoint:
+                    if (selection.Target is Transform point)
+                    {
+                        TrafficPath owner = point.GetComponentInParent<TrafficPath>();
+                        if (owner != null)
+                        {
+                            Undo.RecordObject(owner, "Remove Curve Point");
+                            owner.CurvePoints.Remove(point);
+                            EditorUtility.SetDirty(owner);
+                        }
+                        Undo.DestroyObjectImmediate(point.gameObject);
+                        selection.Type = MapSelectionType.None;
+                    }
+                    break;
                 case MapSelectionType.Path:
                 case MapSelectionType.IdlePoint:
                 case MapSelectionType.Formation:
+                case MapSelectionType.Zone:
                     if (selection.Target is Component component)
                     {
                         Undo.DestroyObjectImmediate(component.gameObject);
@@ -752,32 +830,55 @@ namespace NPC_Systems.EditorTools
                 foreach (NonPC npc in npcs)
                     if (npc != null) DrawNPCOnMap(npc);
 
+            if (showZones)
+                foreach (NPCZone zone in zones)
+                    if (zone != null) DrawZoneOnMap(zone);
+
             Handles.EndGUI();
         }
 
         void DrawPathOnMap(TrafficPath path)
         {
-            if (path.StartPoint == null || path.EndPoint == null) return;
+            List<Vector2> pts = new List<Vector2>();
+            if (path.StartPoint != null) pts.Add(WorldToMap(path.StartPoint.position));
+            if (path.CurvePoints != null)
+                foreach (Transform point in path.CurvePoints)
+                    if (point != null) pts.Add(WorldToMap(point.position));
+            if (path.EndPoint != null) pts.Add(WorldToMap(path.EndPoint.position));
+            if (pts.Count < 2) return;
 
-            Vector2 start = WorldToMap(path.StartPoint.position);
-            Vector2 end = WorldToMap(path.EndPoint.position);
             bool sel = selection.Type == MapSelectionType.Path && selection.Target == path;
+            bool pointSel = selection.Type == MapSelectionType.CurvePoint &&
+                            selection.Target is Transform t && t.GetComponentInParent<TrafficPath>() == path;
 
-            Handles.color = sel ? Color.white : PathColor;
-            Handles.DrawLine(new Vector3(start.x, start.y, 0f), new Vector3(end.x, end.y, 0f), 3f);
+            Handles.color = (sel || pointSel) ? Color.white : PathColor;
+            for (int i = 0; i < pts.Count - 1; i++)
+                Handles.DrawLine(new Vector3(pts[i].x, pts[i].y, 0f), new Vector3(pts[i + 1].x, pts[i + 1].y, 0f), 3f);
 
-            // arrow at midpoint
-            Vector2 mid = (start + end) * 0.5f;
-            Vector2 dir = (end - start).normalized;
-            Vector2 perp = new Vector2(-dir.y, dir.x) * 6f;
-            Handles.DrawLine(new Vector3(mid.x, mid.y, 0f), new Vector3(mid.x + dir.x * 10f - perp.x, mid.y + dir.y * 10f - perp.y, 0f), 2f);
-            Handles.DrawLine(new Vector3(mid.x, mid.y, 0f), new Vector3(mid.x + dir.x * 10f + perp.x, mid.y + dir.y * 10f + perp.y, 0f), 2f);
+            // direction arrow on every segment so curves read correctly
+            int midSeg = (pts.Count - 1) / 2;
+            Vector2 labelPos = (pts[midSeg] + pts[midSeg + 1]) * 0.5f;
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                Vector2 mid = (pts[i] + pts[i + 1]) * 0.5f;
+                Vector2 dir = pts[i + 1] - pts[i];
+                if (dir.sqrMagnitude < 0.01f) continue;
+                dir.Normalize();
+                Vector2 perp = new Vector2(-dir.y, dir.x) * 6f;
+                Handles.DrawLine(new Vector3(mid.x, mid.y, 0f), new Vector3(mid.x + dir.x * 10f - perp.x, mid.y + dir.y * 10f - perp.y, 0f), 2f);
+                Handles.DrawLine(new Vector3(mid.x, mid.y, 0f), new Vector3(mid.x + dir.x * 10f + perp.x, mid.y + dir.y * 10f + perp.y, 0f), 2f);
+            }
 
-            Handles.DrawSolidDisc(new Vector3(start.x, start.y, 0f), Vector3.forward, sel ? 10f : 8f);
-            Handles.DrawSolidDisc(new Vector3(end.x, end.y, 0f), Vector3.forward, sel ? 10f : 8f);
-            Handles.Label(start + new Vector2(10, -10), "A", EditorStyles.miniBoldLabel);
-            Handles.Label(end + new Vector2(10, -10), "B", EditorStyles.miniBoldLabel);
-            Handles.Label(mid + new Vector2(0, -12), path.name, EditorStyles.miniLabel);
+            Handles.DrawSolidDisc(new Vector3(pts[0].x, pts[0].y, 0f), Vector3.forward, sel ? 10f : 8f);
+            Handles.DrawSolidDisc(new Vector3(pts[pts.Count - 1].x, pts[pts.Count - 1].y, 0f), Vector3.forward, sel ? 10f : 8f);
+            for (int i = 1; i < pts.Count - 1; i++)
+                Handles.DrawSolidDisc(new Vector3(pts[i].x, pts[i].y, 0f), Vector3.forward, pointSel ? 9f : 6f);
+
+            Handles.Label(pts[0] + new Vector2(10, -10), "A", EditorStyles.miniBoldLabel);
+            Handles.Label(pts[pts.Count - 1] + new Vector2(10, -10), "B", EditorStyles.miniBoldLabel);
+            for (int i = 1; i < pts.Count - 1; i++)
+                Handles.Label(pts[i] + new Vector2(10, -10), $"CP{i}", EditorStyles.miniLabel);
+            Handles.Label(labelPos + new Vector2(0, -12), path.name, EditorStyles.miniLabel);
         }
 
         void DrawIdlePointOnMap(IdlePointMarker point)
@@ -821,6 +922,33 @@ namespace NPC_Systems.EditorTools
             Handles.Label(sp + new Vector2(9, -9), npc.name, EditorStyles.miniLabel);
         }
 
+        static readonly Color ZoneColor = new Color(0.4f, 0.7f, 1f, 0.35f);
+
+        void DrawZoneOnMap(NPCZone zone)
+        {
+            bool sel = selection.Type == MapSelectionType.Zone && selection.Target == zone;
+            Handles.color = sel ? new Color(1f, 1f, 1f, 0.8f) : ZoneColor;
+
+            if (zone.IsPolygon)
+            {
+                int n = zone.Polygon.Count;
+                for (int i = 0; i < n; i++)
+                {
+                    Vector2 a = WorldToMap(zone.transform.TransformPoint(zone.Polygon[i]));
+                    Vector2 b = WorldToMap(zone.transform.TransformPoint(zone.Polygon[(i + 1) % n]));
+                    Handles.DrawLine(new Vector3(a.x, a.y, 0f), new Vector3(b.x, b.y, 0f), 2f);
+                }
+            }
+            else
+            {
+                Vector2 center = WorldToMap(zone.transform.position);
+                Handles.DrawWireDisc(new Vector3(center.x, center.y, 0f), Vector3.forward, zone.Radius * MapPixelsPerUnit);
+            }
+
+            Vector2 labelPos = WorldToMap(zone.transform.position);
+            Handles.Label(labelPos + new Vector2(10, -10), zone.gameObject.name, EditorStyles.miniLabel);
+        }
+
         void DrawPlacementGhost()
         {
             if (tool == PlacementTool.None || !mapRect.Contains(Event.current.mousePosition))
@@ -833,6 +961,7 @@ namespace NPC_Systems.EditorTools
             switch (tool)
             {
                 case PlacementTool.Path:
+                case PlacementTool.PathCurvePoint:
                     Handles.color = new Color(PathColor.r, PathColor.g, PathColor.b, 0.6f);
                     Handles.DrawWireDisc(new Vector3(p.x, p.y, 0f), Vector3.forward, 10f);
                     break;
@@ -847,6 +976,10 @@ namespace NPC_Systems.EditorTools
                 case PlacementTool.NPC:
                     Handles.color = new Color(NpcColor.r, NpcColor.g, NpcColor.b, 0.8f);
                     Handles.DrawSolidDisc(new Vector3(p.x, p.y, 0f), Vector3.forward, 7f);
+                    break;
+                case PlacementTool.Zone:
+                    Handles.color = new Color(ZoneColor.r, ZoneColor.g, ZoneColor.b, 0.8f);
+                    Handles.DrawWireDisc(new Vector3(p.x, p.y, 0f), Vector3.forward, 8f * MapPixelsPerUnit);
                     break;
             }
 
@@ -884,6 +1017,12 @@ namespace NPC_Systems.EditorTools
                 case MapSelectionType.NPC:
                     DrawNPCDetails((NonPC)selection.Target);
                     break;
+                case MapSelectionType.CurvePoint:
+                    DrawCurvePointDetails((Transform)selection.Target);
+                    break;
+                case MapSelectionType.Zone:
+                    DrawZoneDetails((NPCZone)selection.Target);
+                    break;
             }
             EditorGUILayout.EndVertical();
         }
@@ -916,12 +1055,132 @@ namespace NPC_Systems.EditorTools
             EditorGUILayout.LabelField($"Active NPCs: {path.ActiveNPCCount}", EditorStyles.miniLabel);
 
             EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField("Curve Points", EditorStyles.miniBoldLabel);
+            DrawCurvePointList(path);
+
+            EditorGUILayout.Space(4);
             EditorGUILayout.LabelField("NPC Prefabs", EditorStyles.miniBoldLabel);
             DrawPrefabList(path.Prefabs);
 
             EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Select in Hierarchy")) Selection.activeGameObject = path.gameObject;
             if (GUILayout.Button("Delete Path")) { Undo.DestroyObjectImmediate(path.gameObject); selection.Type = MapSelectionType.None; }
+            EditorGUILayout.EndHorizontal();
+        }
+
+        void DrawCurvePointList(TrafficPath path)
+        {
+            if (path.CurvePoints == null)
+                path.CurvePoints = new List<Transform>();
+
+            for (int i = path.CurvePoints.Count - 1; i >= 0; i--)
+            {
+                Transform point = path.CurvePoints[i];
+                EditorGUILayout.BeginHorizontal();
+                EditorGUILayout.ObjectField(point, typeof(Transform), true);
+                if (GUILayout.Button("Remove", GUILayout.Width(60)))
+                {
+                    Undo.RecordObject(path, "Remove Curve Point");
+                    path.CurvePoints.RemoveAt(i);
+                    EditorUtility.SetDirty(path);
+                    if (point != null)
+                        Undo.DestroyObjectImmediate(point.gameObject);
+                }
+                EditorGUILayout.EndHorizontal();
+            }
+
+            if (path.CurvePoints.Count == 0)
+                EditorGUILayout.LabelField("No curve points — path is a straight line.", EditorStyles.miniLabel);
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Add Curve Point"))
+                AddCurvePoint(path);
+            if (GUILayout.Button("Add at Map Click"))
+                tool = PlacementTool.PathCurvePoint;
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.LabelField("Curve points can also be dragged on the map.", EditorStyles.miniLabel);
+        }
+
+        void AddCurvePoint(TrafficPath path, Vector3? position = null)
+        {
+            Undo.RecordObject(path, "Add Curve Point");
+
+            GameObject go = new GameObject($"Curve Point {path.CurvePoints.Count + 1}");
+            Undo.RegisterCreatedObjectUndo(go, "Add Curve Point");
+            go.transform.SetParent(path.transform, true);
+
+            Vector3 pos;
+            if (position.HasValue)
+            {
+                pos = SnapToGround(position.Value);
+            }
+            else if (path.EndPoint != null)
+            {
+                pos = SnapToGround(path.EndPoint.position + new Vector3(2f, 0f, 2f));
+            }
+            else
+            {
+                pos = SnapToGround(path.transform.position + new Vector3(3f, 0f, 0f));
+            }
+            go.transform.position = pos;
+
+            path.CurvePoints.Add(go.transform);
+            EditorUtility.SetDirty(path);
+
+            selection = new MapSelection { Type = MapSelectionType.CurvePoint, Target = go.transform };
+        }
+
+        void DrawCurvePointDetails(Transform point)
+        {
+            if (point == null) { selection.Type = MapSelectionType.None; return; }
+
+            EditorGUILayout.ObjectField("Curve Point", point, typeof(Transform), true);
+
+            TrafficPath owner = point.GetComponentInParent<TrafficPath>();
+            if (owner != null && GUILayout.Button("Select Path"))
+            {
+                selection = new MapSelection { Type = MapSelectionType.Path, Target = owner };
+                Selection.activeObject = owner;
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Select in Hierarchy")) Selection.activeGameObject = point.gameObject;
+            if (GUILayout.Button("Delete Point"))
+            {
+                if (owner != null)
+                {
+                    Undo.RecordObject(owner, "Remove Curve Point");
+                    owner.CurvePoints.Remove(point);
+                    EditorUtility.SetDirty(owner);
+                }
+                Undo.DestroyObjectImmediate(point.gameObject);
+                selection.Type = MapSelectionType.None;
+            }
+            EditorGUILayout.EndHorizontal();
+        }
+
+        void DrawZoneDetails(NPCZone zone)
+        {
+            if (zone == null) { selection.Type = MapSelectionType.None; return; }
+
+            EditorGUILayout.ObjectField("Zone", zone, typeof(NPCZone), true);
+
+            EditorGUI.BeginChangeCheck();
+            float radius = EditorGUILayout.FloatField("Radius", zone.Radius);
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(zone, "Edit NPC Zone");
+                zone.Radius = Mathf.Max(1f, radius);
+                EditorUtility.SetDirty(zone);
+            }
+
+            EditorGUILayout.LabelField(zone.IsPolygon
+                ? $"Polygon mode — {zone.PointCount} points (edit in Scene view)"
+                : "Circle mode", EditorStyles.miniLabel);
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Select in Hierarchy")) Selection.activeGameObject = zone.gameObject;
+            if (GUILayout.Button("Delete Zone")) { Undo.DestroyObjectImmediate(zone.gameObject); selection.Type = MapSelectionType.None; }
             EditorGUILayout.EndHorizontal();
         }
 

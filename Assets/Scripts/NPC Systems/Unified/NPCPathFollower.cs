@@ -19,6 +19,7 @@ namespace NPC_Systems
         [Header("Path")]
         [SerializeField] TrafficPath path;
         [SerializeField] bool goingToEnd = true;
+        [SerializeField] int routeIndex = 1;
 
         [Header("Idle")]
         [SerializeField] IdlePointMarker idlePoint;
@@ -110,8 +111,9 @@ namespace NPC_Systems
             path = trafficPath;
             mode = FollowerMode.Path;
             goingToEnd = true;
+            routeIndex = 1;
             BeginAssignment();
-            GoTo(path.EndPosition);
+            GoTo(PathTargetAt(routeIndex));
         }
 
         /// <summary>Assign this NPC to an idle point.</summary>
@@ -142,6 +144,7 @@ namespace NPC_Systems
             idlePoint = null;
             formation = null;
             mode = FollowerMode.None;
+            routeIndex = 1;
             destinationIssued = false;
             hasLastRawTarget = false;
             stuckTimer = 0f;
@@ -203,6 +206,7 @@ namespace NPC_Systems
             currentTarget = SnapToNavMesh(rawTarget);
             npc.SetDestination?.Invoke(currentTarget);
             destinationIssued = true;
+            lastMoveIssuedTime = Time.time;
         }
 
         /// <summary>Re-issues whatever the current mode's destination is.</summary>
@@ -211,13 +215,14 @@ namespace NPC_Systems
             hasLastRawTarget = false;
             switch (mode)
             {
-                case FollowerMode.Path:      if (path != null)      GoTo(goingToEnd ? path.EndPosition : path.StartPosition, true); break;
+                case FollowerMode.Path:      if (path != null)      GoTo(PathTargetAt(routeIndex), true); break;
                 case FollowerMode.Idle:      if (idlePoint != null) GoTo(idlePoint.Position, true); break;
                 case FollowerMode.Formation: if (formation != null) GoTo(formation.GetSlotPosition(formationSlot), true); break;
             }
         }
 
         NavMeshAgent agent;
+        float lastMoveIssuedTime;
 
         void Update()
         {
@@ -230,7 +235,7 @@ namespace NPC_Systems
             {
                 switch (mode)
                 {
-                    case FollowerMode.Path:     if (path != null)     { BeginAssignment(); GoTo(path.EndPosition); } break;
+                    case FollowerMode.Path:     if (path != null)     { BeginAssignment(); routeIndex = 1; GoTo(PathTargetAt(routeIndex)); } break;
                     case FollowerMode.Idle:     if (idlePoint != null) { BeginAssignment(); GoTo(idlePoint.Position); } break;
                     case FollowerMode.Formation: if (formation != null) { BeginAssignment(); GoTo(formation.GetSlotPosition(formationSlot)); } break;
                 }
@@ -340,11 +345,23 @@ namespace NPC_Systems
                 playerClose = toPlayer.sqrMagnitude < BumpTriggerDistance * BumpTriggerDistance;
             }
 
-            // Stuck fallback — blocked by something that isn't the player.
-            if ((npc.Position - lastPosition).sqrMagnitude < 0.0001f)
-                stuckTimer += Time.deltaTime;
-            else
+            // Stuck fallback — blocked by geometry or another NPC. Don't count
+            // stillness while the agent is still pathing to a fresh destination.
+            if (agent == null)
+                agent = GetComponent<NavMeshAgent>();
+            bool pathing = agent != null && (agent.pathPending || !agent.hasPath);
+            if (pathing && Time.time - lastMoveIssuedTime < 1.5f)
+            {
                 stuckTimer = 0f;
+            }
+            else if ((npc.Position - lastPosition).sqrMagnitude < 0.0001f)
+            {
+                stuckTimer += Time.deltaTime;
+            }
+            else
+            {
+                stuckTimer = 0f;
+            }
 
             lastPosition = npc.Position;
 
@@ -354,6 +371,17 @@ namespace NPC_Systems
 
             nextBumpTime = Time.time + BumpCooldown;
             stuckTimer = 0f;
+
+            if (!playerClose)
+            {
+                // Stuck but not bumped by the player — just repath. No stop,
+                // no shove, no scolding.
+                brain?.AddAnnoyance(BumpAnnoyance * 0.25f);
+                agent?.ResetPath();
+                ReissueDestination();
+                return;
+            }
+
             brain?.AddAnnoyance(BumpAnnoyance);
 
             // stop and react first — get shoved, maybe say something, then decide
@@ -444,6 +472,17 @@ namespace NPC_Systems
                    agent.remainingDistance <= agent.stoppingDistance + ArriveDistance * 0.5f;
         }
 
+        /// <summary>World position of the route point at the given index,
+        /// clamped to the route bounds. Falls back to EndPosition when the
+        /// path has no resolvable points.</summary>
+        Vector3 PathTargetAt(int index)
+        {
+            List<Vector3> route = path.GetRoute();
+            if (route.Count == 0)
+                return path.EndPosition;
+            return route[Mathf.Clamp(index, 0, route.Count - 1)];
+        }
+
         void UpdatePath()
         {
             if (path == null)
@@ -452,29 +491,45 @@ namespace NPC_Systems
                 return;
             }
 
+            List<Vector3> route = path.GetRoute();
+            if (route.Count == 0)
+            {
+                ClearAssignment();
+                return;
+            }
+
+            routeIndex = Mathf.Clamp(routeIndex, 0, route.Count - 1);
+            Vector3 target = route[routeIndex];
+
             if (HasArrived())
             {
-                if (goingToEnd)
+                int next = routeIndex + (goingToEnd ? 1 : -1);
+                if (next < 0 || next >= route.Count)
                 {
-                    if (path.DespawnAtEnd)
+                    // reached the far end of the route
+                    if (goingToEnd)
                     {
-                        path.RemoveNPC(npc);
-                        Destroy(gameObject);    
-                        return;
+                        if (path.DespawnAtEnd)
+                        {
+                            path.RemoveNPC(npc);
+                            Destroy(gameObject);
+                            return;
+                        }
+                        goingToEnd = false;
                     }
-                    goingToEnd = false;
-                    GoTo(path.StartPosition);
+                    else
+                    {
+                        goingToEnd = true;
+                    }
+                    next = Mathf.Clamp(routeIndex + (goingToEnd ? 1 : -1), 0, route.Count - 1);
                 }
-                else
-                {
-                    goingToEnd = true;
-                    GoTo(path.EndPosition);
-                }
+                routeIndex = next;
+                GoTo(route[routeIndex], true);
             }
             else if (npc.CanMove)
             {
-                // keep destination fresh
-                GoTo(goingToEnd ? path.EndPosition : path.StartPosition);
+                // keep destination fresh in case route points moved
+                GoTo(target);
             }
         }
 
