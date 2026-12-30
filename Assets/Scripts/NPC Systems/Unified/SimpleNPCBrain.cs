@@ -29,7 +29,7 @@ namespace NPC_Systems
     [DefaultExecutionOrder(-50)] // before NPCPathFollower so path/idle assignments win
     public class SimpleNPCBrain : NonPCComponent
     {
-        public enum BrainState { Idle, Moving, Queuing, Socializing, Investigating, Avoiding }
+        public enum BrainState { Idle, Moving, Queuing, Socializing, Investigating, Avoiding, Chasing, Fleeing }
 
         [Header("Zone")]
         [Tooltip("Zone this NPC prefers to stay in. Falls back to the NPC's HomeZone field.")]
@@ -68,6 +68,27 @@ namespace NPC_Systems
         public float MisbehaviorChance = 0.15f;
         public float MisbehaviorRadius = 6f;
 
+        [Header("Chase")]
+        [Tooltip("Allow this NPC to chase others. Auto-enabled for story NPCs (DialogueNPCTrigger / NPCStorylineController); tick for ambient NPCs.")]
+        public bool CanChase;
+        [Tooltip("Base chance per decision to chase a nearby NPC. Scaled by Kaypoh, reduced by annoyance.")]
+        [Range(0f, 1f)]
+        public float ChaseChance = 0.3f;
+        [Tooltip("Max distance to notice a chase target. Cannot exceed NoticeRadius.")]
+        public float ChaseRadius = 7f;
+        [Tooltip("Distance at which the chase ends in a tag.")]
+        public float ChaseCatchDistance = 1.2f;
+        [Tooltip("Seconds before the chaser gives up.")]
+        public float ChaseTimeLimit = 15f;
+        [Tooltip("How often the chaser re-aims at the target's current position.")]
+        public float ChaseTargetRefresh = 0.4f;
+        [Tooltip("Chaser speed multiplier vs RunSpeed — must exceed 1 so fleeing NPCs can be caught.")]
+        public float ChaseSpeedMultiplier = 1.25f;
+        [Tooltip("How often a fleeing NPC picks a new escape point.")]
+        public float FleeRefreshInterval = 0.6f;
+        [Tooltip("Specific NPC to chase. When set, this NPC prioritizes them over random targets.")]
+        public NonPC ChaseTarget;
+
         [Header("Debug")]
         [SerializeField] BrainState state = BrainState.Idle;
         [SerializeField] float annoyance;
@@ -86,6 +107,15 @@ namespace NPC_Systems
         float nextSayTime;
         QueueZone myQueue;
         NPCZone activeZone;
+        NonPC chaseTarget;
+        SimpleNPCBrain chaseTargetBrain;
+        SimpleNPCBrain chasedBy;
+        float chaseTimer;
+        float chaseRefreshTimer;
+        float fleeRefreshTimer;
+        bool isStoryCharacter;
+
+        bool ChaseAllowed => CanChase || isStoryCharacter;
 
         #region Setup
 
@@ -98,6 +128,11 @@ namespace NPC_Systems
 
             // a BehaviorTree takes precedence — this brain stays out of the way
             hasBehaviorTree = GetComponent<BehaviorTree>() != null;
+
+            // story/scripted NPCs are allowed to chase; ambient NPCs are not
+            // unless CanChase is ticked in the Inspector
+            isStoryCharacter = GetComponent<DialogueNPCTrigger>() != null ||
+                               GetComponent<Storyline.NPCStorylineController>() != null;
 
             // NonPCWander would fight this brain for destinations — disable it
             NonPCWander wander = GetComponent<NonPCWander>();
@@ -220,6 +255,21 @@ namespace NPC_Systems
                 return;
             }
 
+            // chasing/fleeing are continuous behaviors — they refresh their own
+            // targets every frame and don't go through the decision loop
+            if (state == BrainState.Chasing)
+            {
+                UpdateChase();
+                UpdateAnimation();
+                return;
+            }
+            if (state == BrainState.Fleeing)
+            {
+                UpdateFlee();
+                UpdateAnimation();
+                return;
+            }
+
             decisionTimer -= Time.deltaTime;
             if (decisionTimer <= 0f)
             {
@@ -286,6 +336,8 @@ namespace NPC_Systems
             Vector3? stimulus = FindStimulus(out float stimulusStrength);
             QueueZone queue = FindBestQueue(p);
             NonPC socialTarget = FindSocialTarget(p);
+            NonPC chaseTarget = ChaseAllowed ? FindChaseTarget() : null;
+            bool hasFixedTarget = chaseTarget != null && chaseTarget == ChaseTarget;
 
             float wanderScore = 0.35f;
             float investigateScore = stimulus.HasValue ? (0.1f + 0.7f * p.Kaypoh) * stimulusStrength : 0f;
@@ -295,6 +347,11 @@ namespace NPC_Systems
                 : 0f;
             float socialScore = socialTarget != null
                 ? Mathf.Max(0f, 0.15f + 0.45f * p.Kaypoh + 0.3f * p.Vocal - 0.25f * annoyance)
+                : 0f;
+            float chaseScore = chaseTarget != null
+                ? hasFixedTarget
+                    ? 0.95f // pinned target beats everything except emergencies
+                    : Mathf.Max(0f, ChaseChance * (0.4f + 0.9f * p.Kaypoh + 0.3f * (1f - p.Irritation)) * (1f - 0.7f * annoyance))
                 : 0f;
 
             // herd effect: if a nearby NPC is investigating something, curiosity spreads
@@ -324,6 +381,7 @@ namespace NPC_Systems
             if (investigateScore > best) { best = investigateScore; bestAction = () => StartInvestigate(stimulus.Value, p); }
             if (queueScore > best)       { best = queueScore;       bestAction = () => StartQueue(queue); }
             if (socialScore > best)     { best = socialScore;     bestAction = () => StartSocialize(socialTarget); }
+            if (chaseScore > best)      { best = chaseScore;      bestAction = () => StartChase(chaseTarget); }
 
             bestAction();
             MaybeSay(p, 0f);
@@ -415,6 +473,212 @@ namespace NPC_Systems
             npc.SetDestination?.Invoke(currentTarget);
         }
 
+        /// <summary>Starts chasing another NPC. Public so a tagged NPC can
+        /// turn around and chase back.</summary>
+        public void StartChase(NonPC target)
+        {
+            if (!ChaseAllowed || target == null || target == npc || !target.Alive || target.Stationary)
+                return;
+
+            chaseTarget = target;
+            chaseTargetBrain = target.GetComponent<SimpleNPCBrain>();
+            chaseTimer = ChaseTimeLimit;
+            chaseRefreshTimer = 0f;
+            state = BrainState.Chasing;
+            npc.CanMove = true;
+            npc.SetMaxSpeed?.Invoke(npc.RunSpeed * ChaseSpeedMultiplier);
+
+            currentTarget = target.Position;
+            npc.SetDestination?.Invoke(currentTarget);
+
+            // the target knows it's being chased and runs
+            chaseTargetBrain?.NotifyChasedBy(this);
+        }
+
+        void UpdateChase()
+        {
+            chaseTimer -= Time.deltaTime;
+            chaseRefreshTimer -= Time.deltaTime;
+
+            bool valid = chaseTarget != null && chaseTarget.Alive && chaseTimer > 0f;
+
+            // give up if the target leaves the zone or loses us entirely
+            NPCZone zone = GetZone();
+            if (valid && zone != null && !zone.Contains(chaseTarget.Position))
+                valid = false;
+
+            // on a zone ring chase the pair can end up on opposite sides —
+            // scale the leash to the zone instead of the notice radius
+            float giveUpDistance = zone != null
+                ? zone.InnerRadius * 2.5f + 4f
+                : ChaseRadius * 1.75f;
+            if (valid && Vector3.Distance(npc.Position, chaseTarget.Position) > giveUpDistance)
+                valid = false;
+
+            if (!valid)
+            {
+                EndChase();
+                return;
+            }
+
+            if (Vector3.Distance(npc.Position, chaseTarget.Position) <= ChaseCatchDistance)
+            {
+                NonPC caught = chaseTarget;
+                SimpleNPCBrain caughtBrain = chaseTargetBrain;
+                NPCPersonality p = npc.Personality ?? new NPCPersonality();
+                EndChase();
+                caughtBrain?.ReactToBeingTagged(npc);
+                MaybeSay(p, 0.9f);
+                return;
+            }
+
+            if (chaseRefreshTimer <= 0f)
+            {
+                chaseRefreshTimer = ChaseTargetRefresh;
+                currentTarget = chaseTarget.Position;
+                npc.SetDestination?.Invoke(currentTarget);
+            }
+        }
+
+        void EndChase()
+        {
+            if (chaseTargetBrain != null)
+                chaseTargetBrain.ClearChasedBy(this);
+            chaseTarget = null;
+            chaseTargetBrain = null;
+            state = BrainState.Idle;
+            idleTimer = IdleTime * 0.5f + Random.Range(0f, IdleTime * 0.5f);
+            if (ChaseTarget != null)
+            {
+                // pinned chase pairs restart almost immediately
+                idleTimer = 0.3f;
+                decisionTimer = 0.2f;
+            }
+            npc.CanMove = false;
+            npc.SetMaxSpeed?.Invoke(npc.WalkSpeed);
+        }
+
+        /// <summary>Called by a chasing NPC when they pick this NPC as a target.</summary>
+        public void NotifyChasedBy(SimpleNPCBrain chaser)
+        {
+            chasedBy = chaser;
+            fleeRefreshTimer = 0f;
+
+            // don't interrupt an existing chase or a queue slot
+            if (state == BrainState.Chasing || state == BrainState.Queuing || state == BrainState.Fleeing)
+                return;
+
+            StartFlee();
+        }
+
+        /// <summary>Called by the chaser when the chase ends so this NPC stops running.</summary>
+        public void ClearChasedBy(SimpleNPCBrain chaser)
+        {
+            if (chasedBy != chaser)
+                return;
+
+            chasedBy = null;
+            if (state == BrainState.Fleeing)
+                EndFlee();
+        }
+
+        void StartFlee()
+        {
+            state = BrainState.Fleeing;
+            npc.CanMove = true;
+            npc.SetMaxSpeed?.Invoke(npc.RunSpeed);
+            fleeRefreshTimer = 0f;
+            PickFleePoint();
+            npc.SetDestination?.Invoke(currentTarget);
+        }
+
+        void PickFleePoint()
+        {
+            NPCZone zone = GetZone();
+
+            if (zone != null)
+            {
+                // run a ring inside the zone, staying ahead of the chaser —
+                // produces a circular chase that stretches with the zone
+                float ringRadius = Mathf.Max(2f, zone.InnerRadius * 0.7f);
+                Vector3 center = zone.transform.position;
+
+                Vector3 toChaser = chasedBy != null
+                    ? chasedBy.npc.Position - center
+                    : npc.Position - center;
+                toChaser.y = 0f;
+                float chaserAngle = toChaser.sqrMagnitude > 0.01f
+                    ? Mathf.Atan2(toChaser.z, toChaser.x) * Mathf.Rad2Deg
+                    : 0f;
+
+                // pick a point 70–130° ahead of the chaser on the ring
+                float angle = (chaserAngle + Random.Range(70f, 130f)) * Mathf.Deg2Rad;
+                Vector3 ringPoint = center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * ringRadius;
+                currentTarget = zone.GetRandomPointNear(ringPoint, 1.5f, stayInZone: true);
+            }
+            else
+            {
+                // no zone — just run directly away from the chaser
+                Vector3 threatPos = chasedBy != null ? chasedBy.npc.Position : npc.Position + Vector3.forward;
+                Vector3 away = npc.Position - threatPos;
+                away.y = 0f;
+                if (away.sqrMagnitude < 0.01f)
+                {
+                    away = Random.insideUnitSphere;
+                    away.y = 0f;
+                }
+                away.Normalize();
+
+                currentTarget = RandomNavPoint(npc.Position + away * Random.Range(4f, 7f), 3f);
+            }
+        }
+
+        void UpdateFlee()
+        {
+            // chaser gave up, died, or left — stop running
+            if (chasedBy == null || chasedBy.npc == null || !chasedBy.npc.Alive ||
+                chasedBy.state != BrainState.Chasing)
+            {
+                EndFlee();
+                return;
+            }
+
+            fleeRefreshTimer -= Time.deltaTime;
+            if (fleeRefreshTimer <= 0f)
+            {
+                fleeRefreshTimer = FleeRefreshInterval;
+                PickFleePoint();
+                npc.SetDestination?.Invoke(currentTarget);
+            }
+        }
+
+        void EndFlee()
+        {
+            chasedBy = null;
+            state = BrainState.Idle;
+            idleTimer = IdleTime * 0.5f + Random.Range(0f, IdleTime * 0.5f);
+            if (ChaseTarget != null)
+            {
+                idleTimer = 0.3f;
+                decisionTimer = 0.2f;
+            }
+            npc.CanMove = false;
+            npc.SetMaxSpeed?.Invoke(npc.WalkSpeed);
+        }
+
+        /// <summary>Called on the NPC that got tagged. Adds annoyance and turns
+        /// them around to chase the tagger — that's the back-and-forth.</summary>
+        public void ReactToBeingTagged(NonPC tagger)
+        {
+            AddAnnoyance(0.35f);
+
+            if (state != BrainState.Chasing && tagger != null && tagger.Alive &&
+                !tagger.Stationary && ChaseAllowed)
+            {
+                StartChase(tagger);
+            }
+        }
+
         void OnArrive(NPCPersonality p)
         {
             switch (state)
@@ -496,6 +760,41 @@ namespace NPC_Systems
             return best;
         }
 
+        NonPC FindChaseTarget()
+        {
+            // an explicitly assigned target always wins
+            if (ChaseTarget != null && ChaseTarget != npc && ChaseTarget.Alive && !ChaseTarget.Stationary)
+                return ChaseTarget;
+
+            NPCZone zone = GetZone();
+            NonPC best = null;
+            float bestScore = 0f;
+
+            foreach (NonPC other in nearbyNPCs)
+            {
+                if (other == null || !other.Alive || other.Stationary)
+                    continue;
+
+                float d = Vector3.Distance(npc.Position, other.Position);
+                if (d > ChaseRadius)
+                    continue;
+
+                // only chase NPCs inside the same zone
+                if (zone != null && !zone.Contains(other.Position))
+                    continue;
+
+                // queued NPCs aren't going anywhere — nothing to catch
+                SimpleNPCBrain otherBrain = other.GetComponent<SimpleNPCBrain>();
+                if (otherBrain != null && otherBrain.state == BrainState.Queuing)
+                    continue;
+
+                float score = 1f - d / ChaseRadius;
+                if (score > bestScore) { bestScore = score; best = other; }
+            }
+
+            return best;
+        }
+
         NonPC FindSocialTarget(NPCPersonality p)
         {
             NonPC nearest = NearestNPC();
@@ -572,7 +871,9 @@ namespace NPC_Systems
 
             if (Application.isPlaying && currentTarget != Vector3.zero)
             {
-                Gizmos.color = state == BrainState.Avoiding ? Color.red : Color.cyan;
+                Gizmos.color = state == BrainState.Avoiding ? Color.red
+                    : state == BrainState.Chasing ? Color.magenta
+                    : Color.cyan;
                 Gizmos.DrawLine(transform.position, currentTarget);
                 Gizmos.DrawWireSphere(currentTarget, 0.3f);
             }

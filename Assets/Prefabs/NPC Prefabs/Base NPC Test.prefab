@@ -187,6 +187,15 @@ MonoBehaviour:
   ChatterCooldown: 10
   MisbehaviorChance: 0.15
   MisbehaviorRadius: 6
+  CanChase: 0
+  ChaseChance: 0.3
+  ChaseRadius: 7
+  ChaseCatchDistance: 1.2
+  ChaseTimeLimit: 8
+  ChaseTargetRefresh: 0.4
+  ChaseSpeedMultiplier: 1.25
+  FleeRefreshInterval: 0.6
+  ChaseTarget: {fileID: 0}
   state: 0
   annoyance: 0
   currentTarget: {x: 0, y: 0, z: 0}

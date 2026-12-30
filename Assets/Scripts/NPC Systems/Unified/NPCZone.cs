@@ -31,6 +31,22 @@ namespace NPC_Systems
         /// <summary>Number of polygon points (0 when in circle mode).</summary>
         public int PointCount => Polygon != null ? Polygon.Count : 0;
 
+        /// <summary>
+        /// Radius of the largest circle centered on the zone that stays inside it.
+        /// For polygon zones this is half the smaller bounds extent, minus a margin.
+        /// </summary>
+        public float InnerRadius
+        {
+            get
+            {
+                if (!IsPolygon)
+                    return Radius;
+
+                GetLocalBounds(out Vector3 min, out Vector3 max);
+                return Mathf.Max(1f, Mathf.Min(max.x - min.x, max.z - min.z) * 0.5f - 1f);
+            }
+        }
+
         #region Containment
 
         /// <summary>Whether a world position lies inside this zone.</summary>

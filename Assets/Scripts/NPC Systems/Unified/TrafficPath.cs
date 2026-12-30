@@ -16,6 +16,9 @@ namespace NPC_Systems
         [Tooltip("Where NPCs exit/despawn.")]
         public Transform EndPoint;
 
+        [Tooltip("Optional intermediate points NPCs walk through between start and end.")]
+        public List<Transform> CurvePoints = new List<Transform>();
+
         [Header("Behavior")]
         [Tooltip("Base seconds between spawning new NPCs on this path.")]
         public float SpawnInterval = 3f;
@@ -91,6 +94,17 @@ namespace NPC_Systems
         public Vector3 StartPosition => StartPoint != null ? StartPoint.position : transform.position;
         public Vector3 EndPosition => EndPoint != null ? EndPoint.position : transform.position;
 
+        /// <summary>Ordered route from start to end, including any curve points.</summary>
+        public List<Vector3> GetRoute()
+        {
+            var route = new List<Vector3>(CurvePoints.Count + 2);
+            if (StartPoint != null) route.Add(StartPoint.position);
+            foreach (Transform point in CurvePoints)
+                if (point != null) route.Add(point.position);
+            if (EndPoint != null) route.Add(EndPoint.position);
+            return route;
+        }
+
         public void RemoveNPC(NonPC npc)
         {
             pathNPCs.Remove(npc);
@@ -99,16 +113,23 @@ namespace NPC_Systems
 
         private void OnDrawGizmos()
         {
-            if (StartPoint != null && EndPoint != null)
+            List<Vector3> route = GetRoute();
+            if (route.Count >= 2)
             {
                 Gizmos.color = new Color(0.2f, 0.8f, 1f, 0.9f);
-                Gizmos.DrawLine(StartPoint.position, EndPoint.position);
-                Gizmos.DrawWireSphere(StartPoint.position, 0.5f);
-                Gizmos.DrawWireSphere(EndPoint.position, 0.5f);
+                for (int i = 0; i < route.Count - 1; i++)
+                    Gizmos.DrawLine(route[i], route[i + 1]);
+
+                Gizmos.DrawWireSphere(route[0], 0.5f);
+                Gizmos.DrawWireSphere(route[route.Count - 1], 0.5f);
+                for (int i = 1; i < route.Count - 1; i++)
+                    Gizmos.DrawWireSphere(route[i], 0.35f);
 
 #if UNITY_EDITOR
-                UnityEditor.Handles.Label(StartPoint.position + Vector3.up, "Start");
-                UnityEditor.Handles.Label(EndPoint.position + Vector3.up, "End");
+                UnityEditor.Handles.Label(route[0] + Vector3.up, "Start");
+                UnityEditor.Handles.Label(route[route.Count - 1] + Vector3.up, "End");
+                for (int i = 1; i < route.Count - 1; i++)
+                    UnityEditor.Handles.Label(route[i] + Vector3.up, $"CP{i}");
 #endif
             }
         }
