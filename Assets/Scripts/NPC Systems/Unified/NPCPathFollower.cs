@@ -51,9 +51,6 @@ namespace NPC_Systems
         [Tooltip("Minimum seconds between bump reactions on the same NPC.")]
         public float BumpCooldown = 1.5f;
 
-        [Tooltip("Annoyance added to the NPC's brain each time it's bumped.")]
-        [Range(0f, 1f)] public float BumpAnnoyance = 0.3f;
-
         [Tooltip("Chance the NPC says a line during the bump pause.")]
         [Range(0f, 1f)] public float BumpSayChance = 0.5f;
 
@@ -89,7 +86,10 @@ namespace NPC_Systems
             base.Awake();
             EnsureMover();
             bubble = GetComponentInChildren<NonPCSpeechBubble>(true);
-            brain = GetComponent<SimpleNPCBrain>();
+
+            // Edit-mode assignments (idle points, formations) serialize a stale
+            // destinationIssued flag — force a fresh issue on first Update.
+            destinationIssued = false;
         }
 
         void EnsureMover()
@@ -204,9 +204,16 @@ namespace NPC_Systems
             lastRawTarget = rawTarget;
             hasLastRawTarget = true;
             currentTarget = SnapToNavMesh(rawTarget);
-            npc.SetDestination?.Invoke(currentTarget);
-            destinationIssued = true;
-            lastMoveIssuedTime = Time.time;
+
+            // In edit mode SetDestination isn't wired yet (AIController hooks
+            // up in Awake). Only mark the destination as issued if it actually
+            // went out, otherwise serialized NPCs never move at runtime.
+            if (npc.SetDestination != null)
+            {
+                npc.SetDestination.Invoke(currentTarget);
+                destinationIssued = true;
+                lastMoveIssuedTime = Time.time;
+            }
         }
 
         /// <summary>Re-issues whatever the current mode's destination is.</summary>
@@ -224,9 +231,12 @@ namespace NPC_Systems
         NavMeshAgent agent;
         float lastMoveIssuedTime;
 
+        [Tooltip("When true the follower stops issuing destinations — SimpleNPCBrain uses this during chase/flee/photo.")]
+        public bool YieldToBrain;
+
         void Update()
         {
-            if (npc == null || mode == FollowerMode.None)
+            if (npc == null || mode == FollowerMode.None || YieldToBrain)
                 return;
 
             // Assignment may have been serialized in edit mode — the destination
@@ -260,8 +270,7 @@ namespace NPC_Systems
                 }
                 else
                 {
-                    // still being blocked — annoyance keeps climbing while refusing
-                    brain?.AddAnnoyance(BumpAnnoyance * 0.4f * Time.deltaTime);
+                    // still being blocked — nothing to do, keep waiting
                 }
 
                 UpdateAnimation();
@@ -315,7 +324,6 @@ namespace NPC_Systems
 
         Transform playerTransform;
         NonPCSpeechBubble bubble;
-        SimpleNPCBrain brain;
 
         /// <summary>
         /// Detects a bump: either the player enters BumpTriggerDistance while the
@@ -376,13 +384,10 @@ namespace NPC_Systems
             {
                 // Stuck but not bumped by the player — just repath. No stop,
                 // no shove, no scolding.
-                brain?.AddAnnoyance(BumpAnnoyance * 0.25f);
                 agent?.ResetPath();
                 ReissueDestination();
                 return;
             }
-
-            brain?.AddAnnoyance(BumpAnnoyance);
 
             // stop and react first — get shoved, maybe say something, then decide
             inBumpPause = true;

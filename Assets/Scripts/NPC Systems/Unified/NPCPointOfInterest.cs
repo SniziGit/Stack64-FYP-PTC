@@ -26,5 +26,11 @@ namespace NPC_Systems
 
         /// <summary>Distance from a world position to this POI.</summary>
         public float DistanceTo(Vector3 position) => Vector3.Distance(position, transform.position);
+
+        private void OnDrawGizmosSelected()
+        {
+            Gizmos.color = new Color(1f, 0.8f, 0.2f, 0.9f);
+            Gizmos.DrawWireSphere(transform.position, Radius);
+        }
     }
 }
