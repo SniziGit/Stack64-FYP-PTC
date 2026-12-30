@@ -547,7 +547,21 @@ namespace NPC_Systems
             if (!IdleTakesPhotos && state != BrainState.Idle) return;
 
             NPCPersonality p = npc.Personality ?? new NPCPersonality();
+
+            // photos only happen inside a point of interest's radius
+            bool inPoi = false;
+            foreach (NPCPointOfInterest poi in NPCPointOfInterest.All)
+            {
+                if (poi.DistanceTo(npc.Position) <= poi.Radius)
+                {
+                    inPoi = true;
+                    break;
+                }
+            }
+            if (!inPoi) return;
+
             float chance = Mathf.Clamp01(PhotoChance * (0.3f + 1.4f * p.Kaypoh));
+
             if (Random.value >= chance) return;
 
             StartPhoto();

@@ -153,7 +153,7 @@ MonoBehaviour:
   Velocity: {x: 0, y: 0, z: 0}
   Personality:
     Irritation: 1
-    Kaypoh: 1
+    Kaypoh: 0.1
     Vocal: 0.5
   HomeZone: {fileID: 0}
   Faction: 1
@@ -193,6 +193,7 @@ MonoBehaviour:
   PhotoDuration: 4
   FlashInterval: 1.1
   FlashDuration: 0.15
+  PoiPhotoBoost: 2.5
   state: 0
   currentTarget: {x: 0, y: 0, z: 0}
 --- !u!1 &2038971582858038457
