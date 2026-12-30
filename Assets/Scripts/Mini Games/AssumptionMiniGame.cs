@@ -40,6 +40,7 @@ public class AssumptionMiniGame : MiniGameBase
     private float baseFOV;
     private float originalCameraY;
     private float originalCameraZ;
+    private bool[] deductionPressed = new bool[5];
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -66,6 +67,8 @@ public class AssumptionMiniGame : MiniGameBase
             backButton.gameObject.SetActive(false);
             backButton.onClick.AddListener(OnBackClicked);
         }
+
+        SetupDeductionButtons();
     }
 
     private IEnumerator StartMinigameSequence()
@@ -104,6 +107,8 @@ public class AssumptionMiniGame : MiniGameBase
             examineButton.onClick.RemoveListener(OnExamineClicked);
         if (backButton != null)
             backButton.onClick.RemoveListener(OnBackClicked);
+
+        RemoveDeductionButtonListeners();
     }
 
     protected override void OnMinigameUpdate()
@@ -179,6 +184,8 @@ public class AssumptionMiniGame : MiniGameBase
             if (backButton != null)
                 backButton.gameObject.SetActive(true);
 
+            ShowDeductionButtonForNPC(currentNPCIndex);
+
             StartCoroutine(LockCameraOntoNPC(npcs[currentNPCIndex]));
         }
     }
@@ -189,6 +196,8 @@ public class AssumptionMiniGame : MiniGameBase
 
         if (backButton != null)
             backButton.gameObject.SetActive(false);
+
+        HideAllDeductionButtons();
 
         if (cinemachineCamera != null)
         {
@@ -233,6 +242,136 @@ public class AssumptionMiniGame : MiniGameBase
         }
 
         camera.transform.position = new Vector3(camera.transform.position.x, targetY, targetZ);
+    }
+
+    private void SetupDeductionButtons()
+    {
+        Button[] deductionButtons = { deductionButton1, deductionButton2, deductionButton3, deductionButton4, deductionButton5 };
+        string[] deductionTexts = {
+            "His leg is in a cast... He might have difficulty standing for long periods.",
+            "He's busy looking at his phone. Maybe he's catching up on some work.",
+            "She looks rather tired... Standing for too long might be difficult for her",
+            "Oh, she has the 'May I have a seat' card, I shouldn't ask her then.",
+            "He's asleep, wouldn't want to wake her up."
+        };
+
+        for (int i = 0; i < deductionButtons.Length; i++)
+        {
+            if (deductionButtons[i] != null)
+            {
+                deductionButtons[i].gameObject.SetActive(false);
+                int index = i;
+                string text = deductionTexts[i];
+                deductionButtons[i].onClick.AddListener(() => OnDeductionButtonClicked(index, text));
+            }
+        }
+
+        if (finishDeductionButton != null)
+        {
+            finishDeductionButton.gameObject.SetActive(false);
+            finishDeductionButton.onClick.AddListener(OnFinishDeductionClicked);
+        }
+    }
+
+    private void RemoveDeductionButtonListeners()
+    {
+        Button[] deductionButtons = { deductionButton1, deductionButton2, deductionButton3, deductionButton4, deductionButton5 };
+        for (int i = 0; i < deductionButtons.Length; i++)
+        {
+            if (deductionButtons[i] != null)
+            {
+                deductionButtons[i].onClick.RemoveAllListeners();
+            }
+        }
+
+        if (finishDeductionButton != null)
+        {
+            finishDeductionButton.onClick.RemoveAllListeners();
+        }
+    }
+
+    private void ShowDeductionButtonForNPC(int npcIndex)
+    {
+        HideAllDeductionButtons();
+
+        Button[] deductionButtons = { deductionButton1, deductionButton2, deductionButton3, deductionButton4, deductionButton5 };
+        if (npcIndex >= 0 && npcIndex < deductionButtons.Length && deductionButtons[npcIndex] != null && !deductionPressed[npcIndex])
+        {
+            deductionButtons[npcIndex].gameObject.SetActive(true);
+        }
+    }
+
+    private void HideAllDeductionButtons()
+    {
+        Button[] deductionButtons = { deductionButton1, deductionButton2, deductionButton3, deductionButton4, deductionButton5 };
+        for (int i = 0; i < deductionButtons.Length; i++)
+        {
+            if (deductionButtons[i] != null)
+            {
+                deductionButtons[i].gameObject.SetActive(false);
+            }
+        }
+    }
+
+    private void OnDeductionButtonClicked(int index, string text)
+    {
+        deductionPressed[index] = true;
+
+        Button[] deductionButtons = { deductionButton1, deductionButton2, deductionButton3, deductionButton4, deductionButton5 };
+        if (deductionButtons[index] != null)
+        {
+            deductionButtons[index].gameObject.SetActive(false);
+        }
+
+        StartCoroutine(ShowDeductionThoughts(text));
+
+        CheckAllDeductionsPressed();
+    }
+
+    private IEnumerator ShowDeductionThoughts(string text)
+    {
+        if (deductionThoughts != null)
+        {
+            deductionThoughts.text = text;
+            deductionThoughts.gameObject.SetActive(true);
+            deductionThoughts.alpha = 1f;
+
+            yield return new WaitForSeconds(4f);
+
+            float fadeSpeed = 2f;
+            while (deductionThoughts.alpha > 0f)
+            {
+                deductionThoughts.alpha -= fadeSpeed * Time.deltaTime;
+                yield return null;
+            }
+
+            deductionThoughts.gameObject.SetActive(false);
+            deductionThoughts.alpha = 1f;
+        }
+    }
+
+    private void CheckAllDeductionsPressed()
+    {
+        bool allPressed = true;
+        for (int i = 0; i < deductionPressed.Length; i++)
+        {
+            if (!deductionPressed[i])
+            {
+                allPressed = false;
+                break;
+            }
+        }
+
+        if (allPressed && finishDeductionButton != null)
+        {
+            finishDeductionButton.gameObject.SetActive(true);
+        }
+    }
+
+    private void OnFinishDeductionClicked()
+    {
+        gameWon = true;
+        EndMinigame();
     }
 
 }
