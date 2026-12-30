@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Storyline;
 
 public class CatchChildrenMiniGame : MiniGameBase
 {
@@ -240,10 +241,9 @@ public class CatchChildrenMiniGame : MiniGameBase
         if (gameWon)
         {
             benches.ForEach(b => b.SetActive(false));
-            var boolTracker = BoolTracker.Find();
-            if (boolTracker != null)
+            if (GameStateTracker.Instance != null)
             {
-                boolTracker.BusStation_stoppedBoys = true;
+                GameStateTracker.Instance.BusStation_stoppedBoys = true;
             }
         }
         else

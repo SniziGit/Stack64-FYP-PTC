@@ -104,7 +104,7 @@ StartCoroutine(StartCameraDolly());
 
 ### Step 4: Handle Conditional Logic (Advanced)
 
-Level1Director had conditional actor ordering based on `BoolTracker`. For complex conditional logic:
+Level1Director had conditional actor ordering based on `BoolTracker` (now removed). Use `GameStateTracker` for conditional logic:
 
 **Option A: Use CustomEvent steps**
 - Create a step with `CustomEvent` type

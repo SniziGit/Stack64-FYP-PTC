@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 360921476517079955}
   - component: {fileID: 5087763585934704257}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: dustbin
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -101,7 +101,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2432780401921386311}
   - component: {fileID: 8015684964155546376}
-  m_Layer: 0
+  m_Layer: 8
   m_Name: Dustbin
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -136,7 +136,7 @@ NavMeshObstacle:
   m_Shape: 1
   m_Extents: {x: 0.5, y: 0.5, z: 0.25}
   m_MoveThreshold: 0.1
-  m_Carve: 0
+  m_Carve: 1
   m_CarveOnlyStationary: 1
   m_Center: {x: 0, y: 0.5, z: 0}
   m_TimeToStationary: 0.5

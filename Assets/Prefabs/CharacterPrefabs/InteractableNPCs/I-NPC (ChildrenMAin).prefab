@@ -193,10 +193,10 @@ MonoBehaviour:
   squashAmount: 0.05
   teeterAmount: 10
   resetLerpSpeed: 10
+  autoDetectMovement: 1
+  movementThreshold: 0.001
   autoFlip: 1
   flipThreshold: 0.01
-  idleSprite: {fileID: 0}
-  walkSprite: {fileID: 0}
   walkBoolParam: IsWalking
   speedFloatParam: Speed
   targetSprite: {fileID: 1389678202895973983}
@@ -580,10 +580,10 @@ MonoBehaviour:
   squashAmount: 0.05
   teeterAmount: 10
   resetLerpSpeed: 10
+  autoDetectMovement: 1
+  movementThreshold: 0.001
   autoFlip: 1
   flipThreshold: 0.01
-  idleSprite: {fileID: 0}
-  walkSprite: {fileID: 0}
   walkBoolParam: IsWalking
   speedFloatParam: Speed
   targetSprite: {fileID: 5401816744311472635}

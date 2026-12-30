@@ -307,11 +307,16 @@ managed elsewhere).
 state from agent velocity. `Player`, `NPC`, and `UncleWalkingMiniGame` all use these —
 do not set `IsAnimating`/`SetWalkMaterials` manually for movement.
 
-### GameStateTracker flags + BoolTracker facade
-`GameStateTracker` owns a named flag store (`SetFlag`/`GetFlag`/`ClearFlags`), cleared by
-`LevelManager.Start` each level. `BoolTracker`'s four `BusStation_*` properties now
-delegate to it (with a local fallback when no GameStateTracker exists) — all existing
-call sites work unchanged.
+### GameStateTracker flags (BoolTracker removed)
+`GameStateTracker` now owns all game state tracking including:
+- Level flags (cleared per level): `SetLevelFlag`/`GetLevelFlag`/`ClearLevelFlags`
+- Persistent flags (story decisions): `SetPersistentFlag`/`GetPersistentFlag`
+- Variables: `SetInt`/`GetInt`, `SetFloat`/`GetFloat`, `SetString`/`GetString`
+- Dialogue history: `RecordDialoguePlayed`, `HasPlayedDialogue`, `GetTimesTalkedTo`
+- Relationships: `SetRelationship`, `GetRelationship`, `ModifyRelationship`
+- Backward compatibility: `BusStation_*` properties kept for existing code
+
+BoolTracker has been removed. All usages migrated to GameStateTracker directly.
 
 ### SitInteraction
 Hop-on/hop-off coroutines unified into `HopArcRoutine`. ~180 lines of physics

@@ -62,8 +62,7 @@ public class LevelManager : MonoBehaviour
     private void Start()
     {
         // Reset per-level flags for this level
-        GameStateTracker.Instance?.ClearFlags();
-        BoolTracker.Find()?.ResetLocalFlags();
+        GameStateTracker.Instance?.ClearLevelFlags();
 
         // Subscribe to GameManager events
         if (GameManager.Instance != null)

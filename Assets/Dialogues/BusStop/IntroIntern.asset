@@ -1,0 +1,77 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d6cf4a93ff5baab4b88703ab6c09d6ec, type: 3}
+  m_Name: IntroIntern
+  m_EditorClassIdentifier: Assembly-CSharp::TypewriterDialoguePackage.VisualEditor.DialogueGraph
+  nodes:
+  - rid: 4069955128830459984
+  - rid: 4069955128830459985
+  - rid: 4069955128830459986
+  - rid: 4069955128830459987
+  startNodeGuid: 63f7a8a5-5883-4e6d-9850-266b68f85995
+  variables: []
+  functionNames: []
+  buttonInputNames: []
+  speakerNames:
+  - Xin Min
+  references:
+    version: 2
+    RefIds:
+    - rid: 4069955128830459984
+      type: {class: StartNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 63f7a8a5-5883-4e6d-9850-266b68f85995
+        nodeName: Start
+        nodePosition: {x: 515, y: 220}
+        connectedNodeGuids:
+        - 56819cd2-4c75-4c34-9a2d-7ec69f16a4bf
+    - rid: 4069955128830459985
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: 56819cd2-4c75-4c34-9a2d-7ec69f16a4bf
+        nodeName: Text
+        nodePosition: {x: 626, y: 220}
+        connectedNodeGuids:
+        - ddd53773-7429-4cd1-a67e-d6d827b70b10
+        dialogueText: "\u201CAiya, my bus is arriving soon. I have to hurry up and
+          get there!\u201D "
+        speakerName: Xin Min
+        speakerSprite: {fileID: 0}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 4069955128830459986
+      type: {class: TextNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: ddd53773-7429-4cd1-a67e-d6d827b70b10
+        nodeName: Text
+        nodePosition: {x: 1149, y: 220}
+        connectedNodeGuids:
+        - a62302c7-12d7-4180-b9c1-640a3f34a8b7
+        dialogueText: '[Hold the left part of the screen to move around the joystick.]'
+        speakerName: 
+        speakerSprite: {fileID: 0}
+        typingSpeed: 60
+        clickToProceed: 1
+        autoAdvanceDelay: 1.5
+        enableTypewriterEffect: 1
+        displayInWorldSpace: 0
+    - rid: 4069955128830459987
+      type: {class: EndNode, ns: TypewriterDialoguePackage.VisualEditor, asm: Assembly-CSharp}
+      data:
+        nodeGuid: a62302c7-12d7-4180-b9c1-640a3f34a8b7
+        nodeName: End
+        nodePosition: {x: 1629, y: 220}
+        connectedNodeGuids: []
+        endReason: Dialogue Complete

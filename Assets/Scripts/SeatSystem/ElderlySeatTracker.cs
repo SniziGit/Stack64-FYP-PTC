@@ -1,9 +1,10 @@
 using UnityEngine;
+using Storyline;
 
 /// <summary>
 /// Scene-level tracker that reports when the assigned "elderly" character
 /// sits on any registered seat, recording which side group
-/// ("Left Seats" / "Right Seats") the seat belongs to into a BoolTracker.
+/// ("Left Seats" / "Right Seats") the seat belongs to into GameStateTracker.
 ///
 /// Add ONE instance per scene that needs elderly-seat tracking — it observes
 /// every SeatManager.Seat, so SitInteraction stays generic and reusable.
@@ -13,14 +14,11 @@ public class ElderlySeatTracker : MonoBehaviour
     [Tooltip("The NPC considered 'elderly' for tracking purposes")]
     [SerializeField] private GameObject elderlyNPC;
 
-    [Tooltip("BoolTracker that receives the seating flags")]
-    [SerializeField] private BoolTracker boolTracker;
-
     private bool tracked;
 
     private void Update()
     {
-        if (tracked || elderlyNPC == null || boolTracker == null)
+        if (tracked || elderlyNPC == null)
             return;
 
         SeatManager seatManager = SeatManager.Instance;
@@ -42,13 +40,13 @@ public class ElderlySeatTracker : MonoBehaviour
             {
                 if (currentParent.name == "Left Seats")
                 {
-                    boolTracker.BusStation_elderlySatOnLeftSeats = true;
+                    GameStateTracker.Instance.BusStation_elderlySatOnLeftSeats = true;
                     Debug.Log("Elderly sat on Left Seats");
                     break;
                 }
                 else if (currentParent.name == "Right Seats")
                 {
-                    boolTracker.BusStation_elderlySatOnRightSeats = true;
+                    GameStateTracker.Instance.BusStation_elderlySatOnRightSeats = true;
                     Debug.Log("Elderly sat on Right Seats");
                     break;
                 }

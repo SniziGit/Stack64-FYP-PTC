@@ -4,8 +4,9 @@ using System.Collections.Generic;
 namespace Storyline
 {
     /// <summary>
-    /// Tracks overall game state including minigame results, endings, and unlocked POVs
-    /// Singleton for easy access across scenes
+    /// Central story state manager for branching narratives.
+    /// Tracks minigame results, objectives, dialogue history, relationships,
+    /// and level-specific flags. Singleton for easy access across scenes.
     /// </summary>
     public class GameStateTracker : Singleton<GameStateTracker>
     {
@@ -21,7 +22,14 @@ namespace Storyline
 
         // Runtime data
         private Dictionary<string, MinigameResult> minigameResults;
-        private Dictionary<string, bool> levelFlags;
+        private Dictionary<string, bool> levelFlags; // Cleared per level
+        private Dictionary<string, bool> persistentFlags; // Persists across levels
+        private Dictionary<string, int> intVariables;
+        private Dictionary<string, float> floatVariables;
+        private Dictionary<string, string> stringVariables;
+        private Dictionary<string, int> dialoguePlayCount;
+        private HashSet<string> playedDialogues; // "npcId_dialogueIndex" format
+        private Dictionary<string, int> relationships; // npcId -> relationship value
         private List<POVType> unlockedPOVs;
         private EndingType finalEnding;
 
@@ -29,7 +37,6 @@ namespace Storyline
         {
             base.Awake();
 
-            // Destroyed as a duplicate instance
             if (Instance != this)
                 return;
 
@@ -40,18 +47,21 @@ namespace Storyline
         {
             minigameResults = new Dictionary<string, MinigameResult>();
             levelFlags = new Dictionary<string, bool>();
+            persistentFlags = new Dictionary<string, bool>();
+            intVariables = new Dictionary<string, int>();
+            floatVariables = new Dictionary<string, float>();
+            stringVariables = new Dictionary<string, string>();
+            dialoguePlayCount = new Dictionary<string, int>();
+            playedDialogues = new HashSet<string>();
+            relationships = new Dictionary<string, int>();
             unlockedPOVs = new List<POVType>();
             finalEnding = EndingType.Neutral;
 
-            // Default unlock: Player POV
             UnlockPOV(POVType.Player);
         }
 
         #region Minigame Tracking
 
-        /// <summary>
-        /// Record the result of a minigame
-        /// </summary>
         public void RecordMinigameResult(string minigameName, MinigameResult result)
         {
             if (!string.IsNullOrEmpty(minigameName))
@@ -62,63 +72,144 @@ namespace Storyline
             }
         }
 
-        /// <summary>
-        /// Get the result of a specific minigame
-        /// </summary>
         public MinigameResult GetMinigameResult(string minigameName)
         {
-            if (minigameResults.ContainsKey(minigameName))
-            {
-                return minigameResults[minigameName];
-            }
-            return MinigameResult.Skipped;
+            return minigameResults.TryGetValue(minigameName, out var result) ? result : MinigameResult.Skipped;
         }
 
-        /// <summary>
-        /// Check if a minigame was won
-        /// </summary>
-        public bool IsMinigameWon(string minigameName)
-        {
-            return GetMinigameResult(minigameName) == MinigameResult.Won;
-        }
+        public bool IsMinigameWon(string minigameName) => GetMinigameResult(minigameName) == MinigameResult.Won;
+        public bool IsMinigameLost(string minigameName) => GetMinigameResult(minigameName) == MinigameResult.Lost;
 
-        /// <summary>
-        /// Check if a minigame was lost
-        /// </summary>
-        public bool IsMinigameLost(string minigameName)
-        {
-            return GetMinigameResult(minigameName) == MinigameResult.Lost;
-        }
-
-        /// <summary>
-        /// Get the total number of minigames won
-        /// </summary>
         public int GetTotalMinigamesWon()
         {
             int count = 0;
             foreach (var result in minigameResults.Values)
-            {
-                if (result == MinigameResult.Won)
-                    count++;
-            }
+                if (result == MinigameResult.Won) count++;
             return count;
         }
 
-        /// <summary>
-        /// Get the total number of minigames completed
-        /// </summary>
-        public int GetTotalMinigamesCompleted()
+        public int GetTotalMinigamesCompleted() => minigameResults.Count;
+
+        #endregion
+
+        #region Level Flags (Cleared per level)
+
+        public void SetLevelFlag(string name, bool value)
         {
-            return minigameResults.Count;
+            if (!string.IsNullOrEmpty(name))
+                levelFlags[name] = value;
+        }
+
+        public bool GetLevelFlag(string name)
+        {
+            return !string.IsNullOrEmpty(name) && levelFlags.TryGetValue(name, out bool value) && value;
+        }
+
+        public void ClearLevelFlags() => levelFlags?.Clear();
+
+        #endregion
+
+        #region Persistent Flags (Story decisions)
+
+        public void SetPersistentFlag(string name, bool value)
+        {
+            if (!string.IsNullOrEmpty(name))
+                persistentFlags[name] = value;
+        }
+
+        public bool GetPersistentFlag(string name)
+        {
+            return !string.IsNullOrEmpty(name) && persistentFlags.TryGetValue(name, out bool value) && value;
+        }
+
+        #endregion
+
+        #region Variable System (Int/Float/String)
+
+        public void SetInt(string name, int value)
+        {
+            if (!string.IsNullOrEmpty(name))
+                intVariables[name] = value;
+        }
+
+        public int GetInt(string name, int defaultValue = 0)
+        {
+            return intVariables.TryGetValue(name, out int value) ? value : defaultValue;
+        }
+
+        public void IncrementInt(string name, int amount = 1)
+        {
+            SetInt(name, GetInt(name) + amount);
+        }
+
+        public void SetFloat(string name, float value)
+        {
+            if (!string.IsNullOrEmpty(name))
+                floatVariables[name] = value;
+        }
+
+        public float GetFloat(string name, float defaultValue = 0f)
+        {
+            return floatVariables.TryGetValue(name, out float value) ? value : defaultValue;
+        }
+
+        public void SetString(string name, string value)
+        {
+            if (!string.IsNullOrEmpty(name))
+                stringVariables[name] = value ?? string.Empty;
+        }
+
+        public string GetString(string name, string defaultValue = "")
+        {
+            return stringVariables.TryGetValue(name, out string value) ? value : defaultValue;
+        }
+
+        #endregion
+
+        #region Dialogue History
+
+        public void RecordDialoguePlayed(string npcId, int dialogueIndex)
+        {
+            string key = $"{npcId}_{dialogueIndex}";
+            playedDialogues.Add(key);
+            IncrementInt($"talkedTo_{npcId}");
+        }
+
+        public bool HasPlayedDialogue(string npcId, int dialogueIndex)
+        {
+            string key = $"{npcId}_{dialogueIndex}";
+            return playedDialogues.Contains(key);
+        }
+
+        public int GetTimesTalkedTo(string npcId)
+        {
+            return GetInt($"talkedTo_{npcId}");
+        }
+
+        #endregion
+
+        #region Relationship System
+
+        public void SetRelationship(string npcId, int value)
+        {
+            if (!string.IsNullOrEmpty(npcId))
+                relationships[npcId] = value;
+        }
+
+        public int GetRelationship(string npcId, int defaultValue = 0)
+        {
+            return relationships.TryGetValue(npcId, out int value) ? value : defaultValue;
+        }
+
+        public void ModifyRelationship(string npcId, int delta)
+        {
+            SetRelationship(npcId, GetRelationship(npcId) + delta);
         }
 
         #endregion
 
         #region POV Unlocking
 
-        /// <summary>
-        /// Unlock a specific POV
-        /// </summary>
         public void UnlockPOV(POVType povType)
         {
             if (!unlockedPOVs.Contains(povType))
@@ -128,92 +219,47 @@ namespace Storyline
             }
         }
 
-        /// <summary>
-        /// Check if a POV is unlocked
-        /// </summary>
-        public bool IsPOVUnlocked(POVType povType)
-        {
-            return unlockedPOVs.Contains(povType);
-        }
+        public bool IsPOVUnlocked(POVType povType) => unlockedPOVs.Contains(povType);
+        public List<POVType> GetUnlockedPOVs() => new List<POVType>(unlockedPOVs);
 
-        /// <summary>
-        /// Get all unlocked POVs
-        /// </summary>
-        public List<POVType> GetUnlockedPOVs()
-        {
-            return new List<POVType>(unlockedPOVs);
-        }
-
-        /// <summary>
-        /// Manually unlock a POV by name (for UnityEvent)
-        /// </summary>
         public void UnlockPOVByName(string povName)
         {
             if (System.Enum.TryParse(povName, out POVType povType))
-            {
                 UnlockPOV(povType);
-            }
         }
 
         #endregion
 
         #region Ending System
 
-        /// <summary>
-        /// Set the final ending type
-        /// </summary>
         public void SetEnding(EndingType ending)
         {
             finalEnding = ending;
             Debug.Log($"Final ending set to: {ending}");
         }
 
-        /// <summary>
-        /// Get the current ending type
-        /// </summary>
-        public EndingType GetEnding()
-        {
-            return finalEnding;
-        }
+        public EndingType GetEnding() => finalEnding;
 
-        /// <summary>
-        /// Load the appropriate ending scene based on the ending type
-        /// </summary>
         public void LoadEndingScene()
         {
             string sceneName = GetEndingSceneName();
-
             if (!string.IsNullOrEmpty(sceneName))
-            {
                 UnityEngine.SceneManagement.SceneManager.LoadScene(sceneName);
-            }
             else
-            {
                 Debug.LogWarning($"No scene configured for ending: {finalEnding}");
-            }
         }
 
-        /// <summary>
-        /// Get the scene name for the current ending
-        /// </summary>
-        public string GetEndingSceneName()
+        private string GetEndingSceneName()
         {
-            switch (finalEnding)
+            return finalEnding switch
             {
-                case EndingType.Good:
-                    return goodEndingScene;
-                case EndingType.Bad:
-                    return badEndingScene;
-                case EndingType.Neutral:
-                    return neutralEndingScene;
-                default:
-                    return neutralEndingScene;
-            }
+                EndingType.Good => goodEndingScene,
+                EndingType.Bad => badEndingScene,
+                EndingType.Neutral => neutralEndingScene,
+                _ => neutralEndingScene
+            };
         }
 
-        /// <summary>
-        /// Automatically determine ending based on minigame results
-        /// </summary>
         public void CheckEndingConditions()
         {
             int totalCompleted = GetTotalMinigamesCompleted();
@@ -226,79 +272,31 @@ namespace Storyline
             }
 
             float winRate = (float)totalWon / totalCompleted;
-
-            if (winRate >= 0.7f) // 70%+ win rate = Good ending
-            {
-                finalEnding = EndingType.Good;
-            }
-            else if (winRate <= 0.3f) // 30% or less win rate = Bad ending
-            {
-                finalEnding = EndingType.Bad;
-            }
-            else
-            {
-                finalEnding = EndingType.Neutral;
-            }
-
+            finalEnding = winRate >= 0.7f ? EndingType.Good : (winRate <= 0.3f ? EndingType.Bad : EndingType.Neutral);
             Debug.Log($"Win rate: {winRate * 100:F1}%, Ending: {finalEnding}");
         }
 
-        /// <summary>
-        /// Manually set ending type (for UnityEvent)
-        /// </summary>
         public void SetEndingByName(string endingName)
         {
             if (System.Enum.TryParse(endingName, out EndingType ending))
-            {
                 SetEnding(ending);
-            }
-        }
-
-        #endregion
-
-        #region Level Flags
-
-        /// <summary>
-        /// Set a named per-level flag (e.g. "BusStation_stoppedBoys").
-        /// Flags are cleared by LevelManager at each level start.
-        /// </summary>
-        public void SetFlag(string name, bool value)
-        {
-            if (!string.IsNullOrEmpty(name))
-            {
-                levelFlags[name] = value;
-            }
-        }
-
-        /// <summary>
-        /// Get a named per-level flag. Returns false if never set.
-        /// </summary>
-        public bool GetFlag(string name)
-        {
-            return !string.IsNullOrEmpty(name)
-                && levelFlags.TryGetValue(name, out bool value)
-                && value;
-        }
-
-        /// <summary>
-        /// Clear all per-level flags. Called by LevelManager on level start.
-        /// </summary>
-        public void ClearFlags()
-        {
-            levelFlags?.Clear();
         }
 
         #endregion
 
         #region Save/Load
 
-        /// <summary>
-        /// Reset all game state (for new game)
-        /// </summary>
         public void ResetGameState()
         {
             minigameResults.Clear();
             levelFlags?.Clear();
+            persistentFlags.Clear();
+            intVariables.Clear();
+            floatVariables.Clear();
+            stringVariables.Clear();
+            dialoguePlayCount.Clear();
+            playedDialogues.Clear();
+            relationships.Clear();
             unlockedPOVs.Clear();
             finalEnding = EndingType.Neutral;
             UnlockPOV(POVType.Player);
@@ -306,11 +304,40 @@ namespace Storyline
         }
 
         #endregion
+
+        #region Backward Compatibility (BusStation properties)
+
+        // Direct property access for legacy code (previously in BoolTracker)
+        public bool BusStation_helpedElderly
+        {
+            get => GetLevelFlag(nameof(BusStation_helpedElderly));
+            set => SetLevelFlag(nameof(BusStation_helpedElderly), value);
+        }
+
+        public bool BusStation_stoppedBoys
+        {
+            get => GetLevelFlag(nameof(BusStation_stoppedBoys));
+            set => SetLevelFlag(nameof(BusStation_stoppedBoys), value);
+        }
+
+        public bool BusStation_elderlySatOnLeftSeats
+        {
+            get => GetLevelFlag(nameof(BusStation_elderlySatOnLeftSeats));
+            set => SetLevelFlag(nameof(BusStation_elderlySatOnLeftSeats), value);
+        }
+
+        public bool BusStation_elderlySatOnRightSeats
+        {
+            get => GetLevelFlag(nameof(BusStation_elderlySatOnRightSeats));
+            set => SetLevelFlag(nameof(BusStation_elderlySatOnRightSeats), value);
+        }
+
+        // GetFlagValue for Condition system
+        public bool GetFlagValue(string name) => GetLevelFlag(name);
+
+        #endregion
     }
 
-    /// <summary>
-    /// Data structure for POV unlock conditions
-    /// </summary>
     [System.Serializable]
     public class POVUnlockData
     {

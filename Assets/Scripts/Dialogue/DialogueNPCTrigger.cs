@@ -1,23 +1,32 @@
 using UnityEngine;
 using TypewriterDialoguePackage.VisualEditor;
+using Storyline;
 
 /// <summary>
-/// NPC dialogue interaction driven by the player's central
-/// PlayerProximityScanner. The NPC only accepts interaction while it is
-/// inside the scanner radius AND is the closest detected target — the
-/// interaction popup is managed centrally by the scanner.
-/// The NPC still needs a collider on a layer included in the scanner's
+/// NPC dialogue interaction with self-contained dialogue state management.
+/// Each NPC can have multiple dialogue graphs that can be swapped based on
+/// game progress (e.g., greeting, after quest complete, final goodbye).
+///
+/// The NPC only accepts interaction while inside the player's scanner radius
+/// AND is the closest detected target. The interaction popup is managed centrally
+/// by the scanner. The NPC needs a collider on a layer included in the scanner's
 /// Target Layers mask.
 /// </summary>
 public class DialogueNPCTrigger : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private DialogueGraphRunner dialogueRunner;
-    [SerializeField] private DialogueGraph dialogueGraph;
+
+    [Header("Dialogue Graphs")]
+    [Tooltip("Array of dialogue graphs for this NPC. Use dialogueIndex to swap between them.")]
+    [SerializeField] private DialogueGraph[] dialogueGraphs;
+
+    [Tooltip("Unique identifier for this NPC (used for dialogue history tracking)")]
+    [SerializeField] private string npcId;
 
     [Header("Settings")]
     [SerializeField] private bool isInteractable = true;
-    // Interaction key is handled centrally by PlayerInteractionManager (E).
+    [SerializeField] private int currentDialogueIndex = 0;
 
     [Tooltip("Central scanner on the player. Auto-assigned from PlayerProximityScanner.Instance if empty.")]
     [SerializeField] private PlayerProximityScanner proximityScanner;
@@ -36,6 +45,24 @@ public class DialogueNPCTrigger : MonoBehaviour
         set => isInteractable = value;
     }
 
+    /// <summary>
+    /// Current dialogue index being used.
+    /// </summary>
+    public int CurrentDialogueIndex => currentDialogueIndex;
+
+    /// <summary>
+    /// Get the currently active dialogue graph.
+    /// </summary>
+    public DialogueGraph CurrentDialogueGraph
+    {
+        get
+        {
+            if (dialogueGraphs == null || currentDialogueIndex < 0 || currentDialogueIndex >= dialogueGraphs.Length)
+                return null;
+            return dialogueGraphs[currentDialogueIndex];
+        }
+    }
+
     /// <summary>True while this NPC is inside the scanner radius</summary>
     private bool PlayerInRange =>
         proximityScanner != null &&
@@ -47,8 +74,7 @@ public class DialogueNPCTrigger : MonoBehaviour
         proximityScanner.IsClosestTargetOf(transform);
 
     /// <summary>
-    /// False while the player is seated or otherwise movement-locked —
-    /// NPC interaction is unavailable in that state.
+    /// False while the player is seated or otherwise movement-locked.
     /// </summary>
     private bool PlayerCanMove
     {
@@ -61,8 +87,7 @@ public class DialogueNPCTrigger : MonoBehaviour
     }
 
     /// <summary>
-    /// True when PlayerInteractionManager suppresses NPC interaction —
-    /// an NPC is following and a seat is nearer to the player.
+    /// True when PlayerInteractionManager suppresses NPC interaction.
     /// </summary>
     private bool InteractionBlocked
     {
@@ -78,6 +103,10 @@ public class DialogueNPCTrigger : MonoBehaviour
     {
         if (proximityScanner == null)
             proximityScanner = PlayerProximityScanner.Instance;
+
+        // Auto-generate npcId from GameObject name if not set
+        if (string.IsNullOrEmpty(npcId))
+            npcId = gameObject.name;
     }
 
     private void Start()
@@ -88,20 +117,19 @@ public class DialogueNPCTrigger : MonoBehaviour
         if (proximityScanner == null)
             proximityScanner = PlayerProximityScanner.Instance;
 
-        // Check for old legacy references and clear them to prevent errors
         if (dialogueRunner == null)
         {
-            Debug.LogWarning($"DialogueNPCTrigger on {gameObject.name} is missing DialogueGraphRunner reference. Please assign it in the inspector.", this);
+            Debug.LogWarning($"DialogueNPCTrigger on {gameObject.name} is missing DialogueGraphRunner reference.", this);
         }
 
-        if (dialogueGraph == null)
+        if (dialogueGraphs == null || dialogueGraphs.Length == 0)
         {
-            Debug.LogWarning($"DialogueNPCTrigger on {gameObject.name} is missing DialogueGraph reference. Please assign it in the inspector.", this);
+            Debug.LogWarning($"DialogueNPCTrigger on {gameObject.name} has no dialogue graphs assigned.", this);
         }
 
         if (proximityScanner == null)
         {
-            Debug.LogWarning($"DialogueNPCTrigger on {gameObject.name} could not find a PlayerProximityScanner. Add one to the player.", this);
+            Debug.LogWarning($"DialogueNPCTrigger on {gameObject.name} could not find a PlayerProximityScanner.", this);
         }
 
         if (dialogueRunner != null)
@@ -126,33 +154,68 @@ public class DialogueNPCTrigger : MonoBehaviour
             player = FindFirstObjectByType<Player>();
 
         // Only the trigger that started this dialogue manages movement.
-        // Other triggers sharing the same DialogueGraphRunner must not
-        // capture/restore canMove — their snapshot would be the already-
-        // locked value and would re-lock the player on dialogue end.
         if (isDialogueActive && player != null)
         {
             canMoveBeforeDialogue = player.canMove;
             player.canMove = false;
             movementManaged = true;
         }
+
+        // Record that this dialogue was played
+        if (GameStateTracker.Instance != null && !string.IsNullOrEmpty(npcId))
+        {
+            GameStateTracker.Instance.RecordDialoguePlayed(npcId, currentDialogueIndex);
+        }
     }
 
     private void OnDialogEnd()
     {
         isDialogueActive = false;
-        // Restore the movement permission the player had before the dialogue
-        // (a seated/locked player keeps canMove = false)
         if (movementManaged && player != null)
             player.canMove = canMoveBeforeDialogue;
         movementManaged = false;
     }
 
     /// <summary>
-    /// Set the dialogue graph for this NPC. Called by DialogueBrain.
+    /// Set the dialogue index to use. Call this to swap dialogue states.
+    /// </summary>
+    public void SetDialogueIndex(int index)
+    {
+        if (dialogueGraphs == null || dialogueGraphs.Length == 0)
+        {
+            Debug.LogWarning($"No dialogue graphs assigned to {gameObject.name}", this);
+            return;
+        }
+
+        if (index < 0 || index >= dialogueGraphs.Length)
+        {
+            Debug.LogWarning($"Invalid dialogue index {index} for {gameObject.name}. Valid range: 0-{dialogueGraphs.Length - 1}", this);
+            return;
+        }
+
+        currentDialogueIndex = index;
+        Debug.Log($"{gameObject.name} dialogue set to index {index}");
+    }
+
+    /// <summary>
+    /// Set the dialogue graph directly (for dynamic assignment).
     /// </summary>
     public void SetDialogueGraph(DialogueGraph graph)
     {
-        dialogueGraph = graph;
+        if (graph == null)
+        {
+            Debug.LogWarning($"Cannot set null dialogue graph on {gameObject.name}", this);
+            return;
+        }
+
+        if (dialogueGraphs == null)
+            dialogueGraphs = new DialogueGraph[1];
+        else if (dialogueGraphs.Length == 0)
+            dialogueGraphs = new DialogueGraph[1];
+        else
+            dialogueGraphs[0] = graph;
+
+        currentDialogueIndex = 0;
     }
 
     /// <summary>
@@ -163,12 +226,30 @@ public class DialogueNPCTrigger : MonoBehaviour
         isInteractable = interactable;
     }
 
+    /// <summary>
+    /// Check if a specific dialogue has been played before.
+    /// </summary>
+    public bool HasPlayedDialogue(int dialogueIndex)
+    {
+        if (GameStateTracker.Instance == null || string.IsNullOrEmpty(npcId))
+            return false;
+        return GameStateTracker.Instance.HasPlayedDialogue(npcId, dialogueIndex);
+    }
+
+    /// <summary>
+    /// Get how many times the player has talked to this NPC.
+    /// </summary>
+    public int GetTimesTalkedTo()
+    {
+        if (GameStateTracker.Instance == null || string.IsNullOrEmpty(npcId))
+            return 0;
+        return GameStateTracker.Instance.GetTimesTalkedTo(npcId);
+    }
+
     public void StartDialogue()
     {
         if (isDialogueActive)
-        {
             return;
-        }
 
         if (!isInteractable)
             return;
@@ -176,14 +257,18 @@ public class DialogueNPCTrigger : MonoBehaviour
         if (!PlayerCanMove || InteractionBlocked)
             return;
 
-        if (dialogueRunner == null || dialogueGraph == null)
+        if (dialogueRunner == null)
             return;
 
-        isDialogueActive = true;
+        DialogueGraph graph = CurrentDialogueGraph;
+        if (graph == null)
+        {
+            Debug.LogWarning($"No dialogue graph available for {gameObject.name} at index {currentDialogueIndex}", this);
+            return;
+        }
 
-        // Set the dialogue graph and start
-        dialogueRunner.SetDialogueGraph(dialogueGraph);
+        isDialogueActive = true;
+        dialogueRunner.SetDialogueGraph(graph);
         dialogueRunner.StartDialogue();
     }
-
 }

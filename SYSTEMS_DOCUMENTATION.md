@@ -185,38 +185,31 @@ The dialogue system is a custom node-based visual editor with typewriter text ef
 - `SetDialogueGraph(DialogueGraph)`: Set active graph
 - `AddDialogueGraph(DialogueGraph)`: Add graph to array
 
-#### DialogueBrain.cs
-**Location:** `Assets/Scripts/DialogueBrain.cs`
-
-**Responsibilities:**
-- Central dialogue bank for multiple NPCs
-- Manages dialogue sets (multiple dialogues per NPC)
-- Swaps active dialogue graph for NPCs
-
-**Data Structure:**
-```csharp
-public class NPCDialogueSet
-{
-    public string npcName;
-    public DialogueNPCTrigger npcTrigger;
-    public DialogueGraph[] dialogueGraphs;
-    public int currentDialogueIndex;
-}
-```
-
-**Public API:**
-- `SetTargetNPC(DialogueNPCTrigger)`: Set target for subsequent operations
-- `SetNPCDialogue(int)`: Swap dialogue for target NPC by index
-- `SetNPCDialogue(DialogueNPCTrigger, int)`: Swap dialogue for specific NPC
-
 #### DialogueNPCTrigger.cs
 **Location:** `Assets/Scripts/DialogueNPCTrigger.cs`
 
 **Responsibilities:**
-- NPC dialogue interaction point
+- Self-contained NPC dialogue interaction
+- Manages multiple dialogue graphs per NPC (e.g., greeting, after quest)
 - Validates interaction conditions (range, closest target, movement state)
 - Manages player movement during dialogue
-- Starts dialogue when conditions met
+- Tracks dialogue history via GameStateTracker
+
+**Inspector Setup:**
+- Assign `DialogueGraphRunner` (shared or per-NPC)
+- Assign `DialogueGraph[]` array with all dialogue states for this NPC
+- Set `npcId` for dialogue history tracking (auto-generated from GameObject name if empty)
+- Set `currentDialogueIndex` to swap dialogues from scripts or Unity events
+
+**Public API:**
+- `SetDialogueIndex(int)`: Swap to a different dialogue graph
+- `SetDialogueGraph(DialogueGraph)`: Set dialogue directly
+- `SetInteractable(bool)`: Enable/disable interaction
+- `HasPlayedDialogue(int)`: Check if specific dialogue was played
+- `GetTimesTalkedTo()`: Get total interaction count
+- `IsInteractable`: Property to check/set interactability
+- `CurrentDialogueIndex`: Get current dialogue index
+- `CurrentDialogueGraph`: Get current dialogue graph
 
 **Interaction Conditions:**
 - NPC must be in scanner radius
@@ -229,9 +222,6 @@ public class NPCDialogueSet
 - Captures player's `canMove` state before dialogue
 - Sets `canMove = false` during dialogue
 - Restores original state after dialogue ends
-
-**Public API:**
-- `IsInteractable`: Property to check/set interactability
 - `SetDialogueGraph(DialogueGraph)`: Set dialogue graph
 - `SetInteractable(bool)`: Enable/disable interaction
 - `StartDialogue()`: Trigger dialogue start
@@ -646,10 +636,15 @@ The game state management system tracks persistent game data across scenes, incl
 **Location:** `Assets/Scripts/Storyline/GameStateTracker.cs`
 
 **Responsibilities:**
+- Central story state manager for branching narratives
 - Tracks minigame results (Won, Lost, Skipped)
 - Manages POV unlocks
 - Determines ending type based on performance
-- Manages per-level flags
+- Manages per-level flags (cleared each level)
+- Manages persistent flags (story decisions across levels)
+- Tracks dialogue history and NPC interaction counts
+- Manages relationship values with NPCs
+- Supports int/float/string variables for custom state
 - Persists across scenes
 
 **Minigame Tracking:**
@@ -709,14 +704,56 @@ public enum EndingType
 - `CheckEndingConditions()`: Auto-determine from results
 - `SetEndingByName(string)`: UnityEvent-friendly set
 
-**Level Flags:**
+**Level Flags (Cleared per level):**
 - Per-level boolean flags (e.g., "BusStation_stoppedBoys")
 - Cleared by LevelManager at each level start
 - Used for conditional logic within levels
 
-**Public API (Flags):**
-- `SetFlag(string, bool)`: Set flag value
-- `GetFlag(string)`: Get flag value (returns false if never set)
+**Public API (Level Flags):**
+- `SetLevelFlag(string, bool)`: Set flag value
+- `GetLevelFlag(string)`: Get flag value (returns false if never set)
+- `ClearLevelFlags()`: Clear all level flags
+
+**Persistent Flags (Story decisions):**
+- Flags that persist across level changes
+- Used for branching story decisions
+
+**Public API (Persistent Flags):**
+- `SetPersistentFlag(string, bool)`: Set flag value
+- `GetPersistentFlag(string)`: Get flag value
+
+**Variable System (Int/Float/String):**
+- Custom variables for tracking numeric or text state
+
+**Public API (Variables):**
+- `SetInt(string, int)`: Set integer value
+- `GetInt(string, int)`: Get integer value (with default)
+- `IncrementInt(string, int)`: Increment by amount (default 1)
+- `SetFloat(string, float)`: Set float value
+- `GetFloat(string, float)`: Get float value (with default)
+- `SetString(string, string)`: Set string value
+- `GetString(string, string)`: Get string value (with default)
+
+**Dialogue History:**
+- Track which dialogues have been played
+- Count interactions with NPCs
+
+**Public API (Dialogue):**
+- `RecordDialoguePlayed(string npcId, int dialogueIndex)`: Mark dialogue as played
+- `HasPlayedDialogue(string npcId, int dialogueIndex)`: Check if dialogue was played
+- `GetTimesTalkedTo(string npcId)`: Get interaction count with NPC
+
+**Relationship System:**
+- Track relationship values with NPCs
+
+**Public API (Relationships):**
+- `SetRelationship(string npcId, int value)`: Set relationship value
+- `GetRelationship(string npcId, int)`: Get relationship value (with default)
+- `ModifyRelationship(string npcId, int delta)`: Add/subtract from relationship
+
+**Backward Compatibility:**
+- `BusStation_*` properties kept for existing code (BusStation_helpedElderly, BusStation_stoppedBoys, etc.)
+- `GetFlagValue(string)`: Alias for GetLevelFlag (used by Condition system)
 - `ClearFlags()`: Clear all flags
 
 **Persistence:**

@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 206866521956907259}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.64483, y: 1, z: -0.4025}
+  m_LocalPosition: {x: 0.14517003, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -84,7 +84,7 @@ Transform:
   m_GameObject: {fileID: 3828724442972033166}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 837.7268, y: 0.99998, z: 5969.516}
+  m_LocalPosition: {x: 838.5168, y: -0.00002002716, z: 5969.9185}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -102,7 +102,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 11e95831b1a269743956982618f5d139, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  totalMinutes: 1
+  totalMinutes: 2
   timerText: {fileID: 0}
   timerBar: {fileID: 0}
   fullTimeColor: {r: 0, g: 1, b: 0, a: 1}
@@ -112,7 +112,7 @@ MonoBehaviour:
   storylineStartDelay: 1
   npcControllers:
   - {fileID: 0}
-  levelDirector: {fileID: 0}
+  cutsceneSequencer: {fileID: 0}
   endLevelMessage: {fileID: 0}
   benches:
   - {fileID: 0}
@@ -130,7 +130,7 @@ GameObject:
   - component: {fileID: 6065462700029153145}
   m_Layer: 0
   m_Name: Local Managers
-  m_TagString: Untagged
+  m_TagString: Folder
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -143,8 +143,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4142141610913697038}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.79, y: -1, z: 0.4025}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -179,7 +179,7 @@ Transform:
   m_GameObject: {fileID: 7366839561188256824}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0.79, y: -1, z: 0.4025}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -198,6 +198,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CinemachineCameraManager
   allCameras:
+  - {fileID: 0}
+  - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}

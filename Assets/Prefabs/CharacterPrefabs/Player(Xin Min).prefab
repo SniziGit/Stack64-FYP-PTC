@@ -9,8 +9,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2263145335149811915}
-  - component: {fileID: 3203762894723544584}
-  - component: {fileID: 4166447502869254044}
+  - component: {fileID: 8248637567197606588}
+  - component: {fileID: 6076110387707500220}
   m_Layer: 7
   m_Name: Character Sprite
   m_TagString: Player
@@ -27,22 +27,15 @@ Transform:
   m_GameObject: {fileID: 3923007512264929844}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.114, y: 0.382, z: 0}
-  m_LocalScale: {x: 0.26574707, y: 0.26574707, z: 0.26574707}
+  m_LocalPosition: {x: -0.114, y: -0.573, z: 0}
+  m_LocalScale: {x: 0.1436044, y: 0.1436044, z: 0.1436044}
   m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 171313039189421868}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &3203762894723544584
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3923007512264929844}
-  m_Mesh: {fileID: 0}
---- !u!23 &4166447502869254044
-MeshRenderer:
+--- !u!212 &8248637567197606588
+SpriteRenderer:
+  serializedVersion: 2
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -56,7 +49,7 @@ MeshRenderer:
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
+  m_RayTracingMode: 0
   m_RayTraceProcedural: 0
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
@@ -66,9 +59,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 67aa492a574d20b4c8f98209c22355e4, type: 2}
-  - {fileID: 2100000, guid: 67aa492a574d20b4c8f98209c22355e4, type: 2}
-  - {fileID: 2100000, guid: 0a807139bab6c08498df68014b34f7b4, type: 2}
+  - {fileID: 2100000, guid: 94ca10f3fca43c045b81b285f6999a6e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -81,7 +72,7 @@ MeshRenderer:
   m_IgnoreNormalsForChartDetection: 0
   m_ImportantGI: 0
   m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
+  m_SelectedEditorRenderState: 0
   m_MinimumChartSize: 4
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
@@ -91,7 +82,38 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
+  m_Sprite: {fileID: 7323410818041347358, guid: 41da898417eaa094889085cd4240cca5, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 19.2, y: 10.8}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+--- !u!95 &6076110387707500220
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3923007512264929844}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 797a982f712092e47ababef6dc892ad9, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &5067346950629471613
 GameObject:
   m_ObjectHideFlags: 0
@@ -104,7 +126,7 @@ GameObject:
   - component: {fileID: 6083139016274847513}
   - component: {fileID: 4224597603702410698}
   m_Layer: 7
-  m_Name: CinemachineCamera
+  m_Name: PlayerCinemach
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -118,13 +140,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5067346950629471613}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.28999996, y: 0.5, z: -10.65}
+  m_LocalRotation: {x: -0, y: 0.049329426, z: -0, w: 0.9987826}
+  m_LocalPosition: {x: -0.044444405, y: 0.4777778, z: -8.877778}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 171313039189421868}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 5.655, z: 0}
 --- !u!114 &6083139016274847513
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -186,7 +208,7 @@ MonoBehaviour:
     AngularDampingMode: 0
     RotationDamping: {x: 1, y: 1, z: 1}
     QuaternionDamping: 1
-  FollowOffset: {x: -0.29, y: 0.5, z: -10.65}
+  FollowOffset: {x: -0.04, y: 0.43, z: -7.99}
 --- !u!1 &7778286354639417556
 GameObject:
   m_ObjectHideFlags: 0
@@ -200,7 +222,6 @@ GameObject:
   - component: {fileID: 5516571767363580985}
   - component: {fileID: 8578450446040874015}
   - component: {fileID: 6727494599293320543}
-  - component: {fileID: 3069352772922287901}
   - component: {fileID: 281015333025668754}
   - component: {fileID: 3699774209973102643}
   - component: {fileID: 2243296094992735953}
@@ -223,7 +244,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -3.83, y: -0.133, z: -1.33}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.9, y: 0.9, z: 0.9}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3499963386383313021}
@@ -317,14 +338,6 @@ MonoBehaviour:
   characterSprite: {fileID: 3923007512264929844}
   canMove: 1
   externalControl: 0
---- !u!33 &3069352772922287901
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7778286354639417556}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!114 &281015333025668754
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -338,10 +351,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SeatManager
   player: {fileID: 7778286354639417556}
-  npc: {fileID: 0}
   toggleFollowKey: 113
-  Child: {fileID: 0}
-  proximityScanner: {fileID: 880000001}
 --- !u!114 &3699774209973102643
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -363,7 +373,6 @@ MonoBehaviour:
   flipThreshold: 0.0001
   idleSprite: {fileID: 0}
   walkSprite: {fileID: 0}
-  profile: {fileID: 0}
   walkBoolParam: IsWalking
   speedFloatParam: Speed
   targetSprite: {fileID: 3923007512264929844}
@@ -397,11 +406,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: da2272f239a70d54589c97fdf6ef3dd8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerProximityScanner
-  detectionRadius: 5
+  detectionRadius: 2.5
   targetLayers:
     serializedVersion: 2
-    m_Bits: 2147484040
+    m_Bits: 2147483840
   scanInterval: 0.1
+  interactionPopup: {fileID: 0}
+  interactionPopupOffset: {x: -0.5, y: 1.15, z: -0.2}
 --- !u!114 &880000002
 MonoBehaviour:
   m_ObjectHideFlags: 0

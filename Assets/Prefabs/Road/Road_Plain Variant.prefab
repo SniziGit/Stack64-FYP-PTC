@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &1708504610778243908
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 314225019250296444, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -39.522415
+      objectReference: {fileID: 0}
+    - target: {fileID: 314225019250296444, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.031378355
+      objectReference: {fileID: 0}
+    - target: {fileID: 314225019250296444, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -6.2125134
+      objectReference: {fileID: 0}
+    - target: {fileID: 314225019250296444, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 314225019250296444, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 314225019250296444, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 314225019250296444, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 314225019250296444, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 314225019250296444, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 314225019250296444, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1137747172943765793, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_Name
+      value: Road_Plain Variant
+      objectReference: {fileID: 0}
+    - target: {fileID: 3979678042317166677, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 3186219164752994728, guid: 94f38734d267f51439239a67803d9922, type: 3}
+    - target: {fileID: 8820766191181945009, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 3186219164752994728, guid: 94f38734d267f51439239a67803d9922, type: 3}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b2fb049a947396e4fbcd1f2cbb1ac765, type: 3}
