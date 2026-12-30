@@ -18,6 +18,9 @@ public class AssumptionMiniGame : MiniGameBase
     [SerializeField] private Joystick joystick;
     [SerializeField] private Button examineButton;
     [SerializeField] private Button backButton;
+    [SerializeField] private Button deductionButton1, deductionButton2, deductionButton3, deductionButton4, deductionButton5;
+    [SerializeField] private TMP_Text deductionThoughts;
+    [SerializeField] private Button finishDeductionButton;
 
     [Header("Mini Game Specific GameObject References/Settings")]
     [SerializeField] private GameObject camera;
