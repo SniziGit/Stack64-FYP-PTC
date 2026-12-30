@@ -1189,7 +1189,28 @@ namespace NPC_Systems.EditorTools
             if (point == null) { selection.Type = MapSelectionType.None; return; }
 
             EditorGUILayout.ObjectField("Idle Point", point, typeof(IdlePointMarker), true);
-            EditorGUILayout.LabelField($"Assigned NPCs: {point.AssignedNPCs.Count}", EditorStyles.miniLabel);
+            EditorGUILayout.LabelField($"NPCs: {point.AssignedNPCs.Count + point.NPCs.Count}/{point.MaxNPCS}", EditorStyles.miniLabel);
+
+            EditorGUI.BeginChangeCheck();
+            bool spawnOnStart = EditorGUILayout.Toggle("Spawn On Start", point.SpawnOnStart);
+            float spawnInterval = EditorGUILayout.FloatField("Spawn Interval", point.SpawnInterval);
+            float spawnIntervalRandom = EditorGUILayout.FloatField("Interval Random", point.SpawnIntervalRandom);
+            int maxNPCs = EditorGUILayout.IntField("Max NPCs", point.MaxNPCS);
+            float spawnRadius = EditorGUILayout.FloatField("Spawn Radius", point.SpawnRadius);
+            if (EditorGUI.EndChangeCheck())
+            {
+                Undo.RecordObject(point, "Edit Idle Point");
+                point.SpawnOnStart = spawnOnStart;
+                point.SpawnInterval = Mathf.Max(0.5f, spawnInterval);
+                point.SpawnIntervalRandom = Mathf.Max(0f, spawnIntervalRandom);
+                point.MaxNPCS = Mathf.Max(1, maxNPCs);
+                point.SpawnRadius = Mathf.Max(0f, spawnRadius);
+                EditorUtility.SetDirty(point);
+            }
+
+            EditorGUILayout.Space(4);
+            EditorGUILayout.LabelField("Spawn Prefabs", EditorStyles.miniBoldLabel);
+            DrawPrefabList(point.Prefabs);
 
             EditorGUILayout.Space(4);
             EditorGUILayout.LabelField("Assigned NPCs", EditorStyles.miniBoldLabel);

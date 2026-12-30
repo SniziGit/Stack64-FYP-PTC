@@ -6,118 +6,98 @@ using NPC_Systems.TaskSystem;
 namespace NPC_Systems
 {
     /// <summary>
-    /// Simple built-in decision loop — the "easy mode" for <see cref="NonPC"/>.
-    ///
-    /// Every couple of seconds the NPC looks at its surroundings (nearby NPCs,
-    /// queues, points of interest, noises, crowds) and picks an action using
-    /// weighted scores modified by its <see cref="NPCPersonality"/>:
-    ///
-    ///  - Wander   : walk to a random point inside its <see cref="NPCZone"/>.
-    ///  - Queue    : join the most attractive nearby <see cref="QueueZone"/>.
-    ///  - Investigate: walk toward a noise / point of interest / crowd (Kaypoh).
-    ///  - Socialize: walk up to a nearby NPC and maybe chat (Kaypoh + Vocal).
-    ///  - Avoid    : leave when annoyed, crowded or facing a hostile (Irritation).
-    ///
-    /// If a <see cref="BehaviorTree"/> is present on the same object it keeps
-    /// driving the NPC and this brain stays out of the way — use one or the
-    /// other, not both.
-    ///
-    /// Setup: add this component to an NPC prefab. It auto-adds the
-    /// NavMeshAgent + AIController movement plumbing if missing, so the only
-    /// thing you normally configure is the zone and the personality sliders.
+    /// Minimal NPC brain for chase/flee/spectate/photo.
+    /// NPCs wander, chase (pinned or random within zone), flee around the zone ring,
+    /// and Kaypoh NPCs spectate from the zone edge or take photos while idle.
     /// </summary>
-    [DefaultExecutionOrder(-50)] // before NPCPathFollower so path/idle assignments win
+    [DefaultExecutionOrder(-50)]
     public class SimpleNPCBrain : NonPCComponent
     {
-        public enum BrainState { Idle, Moving, Queuing, Socializing, Investigating, Avoiding, Chasing, Fleeing }
+        public enum BrainState { Idle, Moving, Investigating, Chasing, Fleeing, TakingPhoto }
 
         [Header("Zone")]
-        [Tooltip("Zone this NPC prefers to stay in. Falls back to the NPC's HomeZone field.")]
         public NPCZone Zone;
 
         [Header("Decision Making")]
-        [Tooltip("Seconds between decisions (randomized by IntervalJitter).")]
         public float DecisionInterval = 2f;
         public float IntervalJitter = 1.5f;
-        [Tooltip("How close the NPC must get to count as 'arrived'.")]
         public float ArriveDistance = 1f;
-        [Tooltip("Seconds to stand still after arriving somewhere.")]
         public float IdleTime = 2f;
 
-        [Header("Perception")]
-        [Tooltip("Radius for noticing other NPCs, queues and points of interest.")]
-        public float NoticeRadius = 8f;
-        [Tooltip("Distance at which other NPCs count as crowding this one.")]
-        public float PersonalSpace = 1.2f;
-        [Tooltip("Max distance for deciding to walk up and talk to someone.")]
-        public float SocialRadius = 6f;
-        [Tooltip("Layers scanned for nearby NPCs. Default: everything.")]
-        public LayerMask NpcLayers = ~0;
+        [Header("Spectate")]
+        [Tooltip("Distance at which NPCs notice a chase and walk to the zone edge to watch.")]
+        public float SpectateRadius = 15f;
+        [Tooltip("Kaypoh needed before an NPC bothers to watch/take photos.")]
+        [Range(0f, 1f)] public float SpectateMinKaypoh = 0.4f;
+        [Tooltip("Idle NPCs take photos from their current spot instead of walking to the perimeter.")]
+        public bool IdleTakesPhotos = true;
 
-        [Header("Queues & Interests")]
-        public float QueueJoinRadius = 20f;
-
-        [Header("Speech")]
-        [Tooltip("Random lines this NPC may say. Leave empty to make them silent.")]
-        public string[] ChatterLines;
-        public float ChatterCooldown = 10f;
-
-        [Header("Imperfect Behavior")]
-        [Tooltip("Base chance an NPC picks a bad spot (off-zone, blocking walkways).")]
-        [Range(0f, 1f)]
-        public float MisbehaviorChance = 0.15f;
-        public float MisbehaviorRadius = 6f;
+        [Header("Perimeter Gathering")]
+        [Tooltip("Distance between perimeter navigation waypoints.")]
+        public float PerimeterWaypointSpacing = 2f;
+        [Tooltip("How far inside the zone boundary NPCs gather.")]
+        public float PerimeterInset = 1.5f;
+        [Tooltip("Distance required before moving to the next waypoint.")]
+        public float PerimeterArriveDistance = 0.8f;
+        // Perimeter navigation
+        readonly List<Vector3> perimeterRoute = new List<Vector3>();
+        int perimeterRouteIndex;
+        bool hasReachedPerimeter;
 
         [Header("Chase")]
-        [Tooltip("Allow this NPC to chase others. Auto-enabled for story NPCs (DialogueNPCTrigger / NPCStorylineController); tick for ambient NPCs.")]
+        [Tooltip("Allow this NPC to chase others. Auto-enabled for story NPCs.")]
         public bool CanChase;
-        [Tooltip("Base chance per decision to chase a nearby NPC. Scaled by Kaypoh, reduced by annoyance.")]
-        [Range(0f, 1f)]
-        public float ChaseChance = 0.3f;
-        [Tooltip("Max distance to notice a chase target. Cannot exceed NoticeRadius.")]
-        public float ChaseRadius = 7f;
+        [Tooltip("Specific NPC to chase. When set, this NPC prioritizes them over random targets.")]
+        public NonPC ChaseTarget;
         [Tooltip("Distance at which the chase ends in a tag.")]
         public float ChaseCatchDistance = 1.2f;
-        [Tooltip("Seconds before the chaser gives up.")]
-        public float ChaseTimeLimit = 15f;
-        [Tooltip("How often the chaser re-aims at the target's current position.")]
-        public float ChaseTargetRefresh = 0.4f;
-        [Tooltip("Chaser speed multiplier vs RunSpeed — must exceed 1 so fleeing NPCs can be caught.")]
+        [Tooltip("Chaser speed multiplier vs RunSpeed.")]
         public float ChaseSpeedMultiplier = 1.25f;
         [Tooltip("How often a fleeing NPC picks a new escape point.")]
         public float FleeRefreshInterval = 0.6f;
-        [Tooltip("Specific NPC to chase. When set, this NPC prioritizes them over random targets.")]
-        public NonPC ChaseTarget;
+
+        [Header("Photo Bug")]
+        [Tooltip("Child GameObject toggled on while taking photos. Should start disabled.")]
+        public GameObject Phone;
+        [Tooltip("Child GameObject toggled on for each shot. Should start disabled.")]
+        public GameObject Flash;
+        [Tooltip("Base chance per idle moment to take photos. Scaled by Kaypoh.")]
+        [Range(0f, 1f)] public float PhotoChance = 0.4f;
+        [Tooltip("Minimum seconds between photo sessions.")]
+        public float PhotoCooldown = 20f;
+        [Tooltip("How long the phone stays out.")]
+        public float PhotoDuration = 4f;
+        [Tooltip("Seconds between shots while the phone is out.")]
+        public float FlashInterval = 1.1f;
+        [Tooltip("How long each flash stays visible.")]
+        public float FlashDuration = 0.15f;
 
         [Header("Debug")]
         [SerializeField] BrainState state = BrainState.Idle;
-        [SerializeField] float annoyance;
         [SerializeField] Vector3 currentTarget;
 
-        // exposed for other NPCs to "observe" what this one is doing
         public BrainState State => state;
         public Vector3 CurrentTarget => currentTarget;
-        public bool IsInvestigating => state == BrainState.Investigating;
 
         readonly List<NonPC> nearbyNPCs = new List<NonPC>();
         readonly Collider[] overlapBuffer = new Collider[64];
 
         float decisionTimer;
         float idleTimer;
-        float nextSayTime;
-        QueueZone myQueue;
-        NPCZone activeZone;
         NonPC chaseTarget;
         SimpleNPCBrain chaseTargetBrain;
         SimpleNPCBrain chasedBy;
-        float chaseTimer;
         float chaseRefreshTimer;
         float fleeRefreshTimer;
+        float photoTimer;
+        float nextFlashTime;
+        float flashHideTime;
+        float nextPhotoTime;
         bool isStoryCharacter;
+        NPCZone cachedZone;
+        NPCPathFollower pathFollower;
 
         bool ChaseAllowed => CanChase || isStoryCharacter;
-
-        #region Setup
 
         bool hasBehaviorTree;
 
@@ -125,56 +105,35 @@ namespace NPC_Systems
         {
             base.Awake();
             EnsureMover();
-
-            // a BehaviorTree takes precedence — this brain stays out of the way
+            pathFollower = GetComponent<NPCPathFollower>();
             hasBehaviorTree = GetComponent<BehaviorTree>() != null;
-
-            // story/scripted NPCs are allowed to chase; ambient NPCs are not
-            // unless CanChase is ticked in the Inspector
             isStoryCharacter = GetComponent<DialogueNPCTrigger>() != null ||
                                GetComponent<Storyline.NPCStorylineController>() != null;
-
-            // NonPCWander would fight this brain for destinations — disable it
+            if (Phone != null) Phone.SetActive(false);
+            if (Flash != null) Flash.SetActive(false);
             NonPCWander wander = GetComponent<NonPCWander>();
-            if (wander != null)
-                wander.enabled = false;
+            if (wander != null) wander.enabled = false;
         }
 
-        /// <summary>
-        /// Guarantees the NPC can actually move: wires the NavMeshAgent into the
-        /// NonPC movement delegates via AIController. Safe to call on prefabs
-        /// that only have NonPC + this brain.
-        /// </summary>
         void EnsureMover()
         {
-            if (npc == null || npc.SetDestination != null)
-                return;
-
-            if (GetComponent<NavMeshAgent>() == null)
-                gameObject.AddComponent<NavMeshAgent>();
-
-            if (GetComponent<AIController>() == null)
-                gameObject.AddComponent<AIController>();
+            if (npc == null || npc.SetDestination != null) return;
+            if (GetComponent<NavMeshAgent>() == null) gameObject.AddComponent<NavMeshAgent>();
+            if (GetComponent<AIController>() == null) gameObject.AddComponent<AIController>();
         }
 
         NPCZone GetZone()
         {
             if (Zone != null) return Zone;
             if (npc.HomeZone != null) return npc.HomeZone;
-            return activeZone ??= FindFirstObjectByType<NPCZone>();
+            return cachedZone ??= FindFirstObjectByType<NPCZone>();
         }
-
-        #endregion
-
-        #region Perception (cheap, runs on decision ticks)
 
         void ScanNearby()
         {
             nearbyNPCs.Clear();
-
             int count = Physics.OverlapSphereNonAlloc(
-                npc.SensorPosition, NoticeRadius, overlapBuffer, NpcLayers, QueryTriggerInteraction.Ignore);
-
+                npc.SensorPosition, SpectateRadius, overlapBuffer, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 NonPC other = overlapBuffer[i].GetComponentInParent<NonPC>();
@@ -183,89 +142,30 @@ namespace NPC_Systems
             }
         }
 
-        int CrowdCount()
-        {
-            int crowd = 0;
-            float sqr = PersonalSpace * 2.2f * PersonalSpace * 2.2f;
-            foreach (NonPC other in nearbyNPCs)
-            {
-                if ((other.Position - npc.Position).sqrMagnitude <= sqr)
-                    crowd++;
-            }
-            return crowd;
-        }
-
-        NonPC NearestNPC()
-        {
-            NonPC best = null;
-            float bestDist = float.MaxValue;
-            foreach (NonPC other in nearbyNPCs)
-            {
-                float d = (other.Position - npc.Position).sqrMagnitude;
-                if (d < bestDist) { bestDist = d; best = other; }
-            }
-            return best;
-        }
-
-        NonPC ClosestHostile()
-        {
-            foreach (NonPC other in nearbyNPCs)
-            {
-                if (npc.IsHostile(other)) return other;
-            }
-            return null;
-        }
-
-        #endregion
-
-        #region Decision Loop
-
         void Update()
         {
             if (npc == null || hasBehaviorTree) return;
 
-            // Pinned/assigned NPCs (e.g. NPCPathFollower) drive themselves —
-            // the brain skips decisions but still mirrors movement into its
-            // debug state and lets annoyance drift so the Inspector stays honest.
+            // chase/flee/photo keep running even for externally driven
+            // (Stationary) NPCs — they override the path follower temporarily
+            if (state == BrainState.Chasing) { UpdateChase(); UpdateAnimation(); return; }
+            if (state == BrainState.Fleeing) { UpdateFlee(); UpdateAnimation(); return; }
+            if (state == BrainState.TakingPhoto) { UpdatePhoto(); UpdateAnimation(); return; }
+
             if (npc.Stationary)
             {
                 state = npc.CanMove ? BrainState.Moving : BrainState.Idle;
-                annoyance = Mathf.Clamp01(annoyance - Time.deltaTime * 0.08f);
-                UpdateAnimation();
-                return;
-            }
-
-            NPCPersonality p = npc.Personality ?? new NPCPersonality();
-
-            // annoyance builds in crowds, faster for high-Irritation NPCs; decays otherwise
-            bool crowded = CrowdCount() > 0;
-            annoyance = Mathf.Clamp01(annoyance + Time.deltaTime *
-                (crowded ? 0.15f + 0.5f * p.Irritation : -0.08f));
-
-            // queued NPCs are driven by the QueueZone, not by decisions
-            if (state == BrainState.Queuing)
-            {
-                if (myQueue == null || !myQueue.IsMember(npc))
+                decisionTimer -= Time.deltaTime;
+                if (decisionTimer <= 0f)
                 {
-                    myQueue = null;
-                    state = BrainState.Idle;
-                    idleTimer = 0f;
+                    decisionTimer = DecisionInterval + Random.Range(0f, IntervalJitter);
+                    DecideChaseOnly();
                 }
-                UpdateAnimation();
-                return;
-            }
 
-            // chasing/fleeing are continuous behaviors — they refresh their own
-            // targets every frame and don't go through the decision loop
-            if (state == BrainState.Chasing)
-            {
-                UpdateChase();
-                UpdateAnimation();
-                return;
-            }
-            if (state == BrainState.Fleeing)
-            {
-                UpdateFlee();
+                // idle-point NPCs can still pull out their phone
+                if (state == BrainState.Idle && IdleTakesPhotos)
+                    TryStartPhoto();
+
                 UpdateAnimation();
                 return;
             }
@@ -274,267 +174,251 @@ namespace NPC_Systems
             if (decisionTimer <= 0f)
             {
                 decisionTimer = DecisionInterval + Random.Range(0f, IntervalJitter);
-                Decide(p);
+                Decide();
             }
 
-            // arrival check for point-to-point states
-            if (state == BrainState.Moving || state == BrainState.Investigating ||
-                state == BrainState.Avoiding || state == BrainState.Socializing)
+            if (state == BrainState.Moving || state == BrainState.Investigating)
             {
-                if (Vector3.Distance(npc.Position, currentTarget) <= ArriveDistance)
-                    OnArrive(p);
+                float distance = Vector3.Distance(
+                    npc.Position,
+                    currentTarget);
+
+                if (perimeterRoute.Count > 0)
+                {
+                    if (distance <= PerimeterArriveDistance)
+                    {
+                        perimeterRouteIndex++;
+
+                        if (perimeterRouteIndex >= perimeterRoute.Count)
+                        {
+                            perimeterRoute.Clear();
+                            perimeterRouteIndex = 0;
+
+                            hasReachedPerimeter = true;
+                            Settle();
+                        }
+                        else
+                        {
+                            currentTarget = perimeterRoute[perimeterRouteIndex];
+                            npc.SetDestination?.Invoke(currentTarget);
+                        }
+                    }
+                }
+                else if (distance <= ArriveDistance)
+                {
+                    Settle();
+                }
             }
 
-            // idle wait before next decision
             if (state == BrainState.Idle)
             {
                 idleTimer -= Time.deltaTime;
                 npc.CanMove = false;
+
+                // spectating NPCs always take photos from the perimeter
+                if (state == BrainState.Investigating || IdleTakesPhotos)
+                    TryStartPhoto();
             }
 
             UpdateAnimation();
         }
+        /// <summary>Stationary (path/idle-driven) NPCs only react to chases —
+        /// wandering/spectating would fight the path follower.</summary>
+        void DecideChaseOnly()
+        {
+            ScanNearby();
+            NonPC target = ChaseAllowed ? FindChaseTarget() : null;
+            if (target != null)
+                StartChase(target);
+        }
 
-        void Decide(NPCPersonality p)
+        void Decide()
         {
             ScanNearby();
 
-            // --- reactive overrides: these beat everything else ---
-            NonPC hostile = ClosestHostile();
-            NonPC sensorHostile = null;
-            if (npc.Sensor != null && npc.Sensor.VisibleHostilesCount > 0)
-            {
-                foreach (var entry in npc.Sensor.DetectionList.List)
-                {
-                    if (entry.Hostile && entry.Visible) { sensorHostile = entry.NPC; break; }
-                }
-            }
+            NPCPersonality p = npc.Personality ?? new NPCPersonality();
 
-            if (hostile != null || sensorHostile != null || annoyance >= 0.75f)
-            {
-                Vector3 threat = hostile != null ? hostile.Position
-                    : sensorHostile != null ? sensorHostile.Position
-                    : npc.Position;
-                StartAvoid(threat, p);
-                MaybeSay(p, 0.6f); // annoyed NPCs complain
-                return;
-            }
-
-            // proactive behavior only when the NPC is allowed to self-direct
-            bool canSelfDirect = npc.Wander || GetZone() != null;
-            if (!canSelfDirect)
-            {
-                MaybeSay(p, 0f);
-                return;
-            }
-
-            // sometimes just stand around — commuters aren't always on the move
-            if (state == BrainState.Idle && Random.value < 0.2f)
-                return;
-
-            // --- score candidate actions ---
-            Vector3? stimulus = FindStimulus(out float stimulusStrength);
-            QueueZone queue = FindBestQueue(p);
-            NonPC socialTarget = FindSocialTarget(p);
             NonPC chaseTarget = ChaseAllowed ? FindChaseTarget() : null;
             bool hasFixedTarget = chaseTarget != null && chaseTarget == ChaseTarget;
 
-            float wanderScore = 0.35f;
-            float investigateScore = stimulus.HasValue ? (0.1f + 0.7f * p.Kaypoh) * stimulusStrength : 0f;
-            float queueScore = queue != null
-                ? Mathf.Max(0f, (0.2f + 0.6f * p.Kaypoh) * queue.Attractiveness
-                    - 0.3f * p.Irritation - 0.4f * annoyance)
-                : 0f;
-            float socialScore = socialTarget != null
-                ? Mathf.Max(0f, 0.15f + 0.45f * p.Kaypoh + 0.3f * p.Vocal - 0.25f * annoyance)
-                : 0f;
+            Vector3? spectatePoint = FindSpectatePoint(p);
+
+            // Score each possible behaviour.
             float chaseScore = chaseTarget != null
-                ? hasFixedTarget
-                    ? 0.95f // pinned target beats everything except emergencies
-                    : Mathf.Max(0f, ChaseChance * (0.4f + 0.9f * p.Kaypoh + 0.3f * (1f - p.Irritation)) * (1f - 0.7f * annoyance))
+                ? (hasFixedTarget ? 0.95f : 0.3f)
                 : 0f;
 
-            // herd effect: if a nearby NPC is investigating something, curiosity spreads
-            if (stimulus == null)
+            float spectateScore = spectatePoint.HasValue
+                ? Mathf.Max(0f, 0.45f * p.Kaypoh)
+                : 0f;
+
+            // Kaypoh NPCs that have reached the perimeter should not
+            // randomly wander away from their gathering position.
+            float wanderScore = (p.Kaypoh >= SpectateMinKaypoh && hasReachedPerimeter)
+                ? -1f
+                : 0.2f;
+
+            float best = wanderScore + Random.Range(0f, 0.05f);
+
+            System.Action bestAction = () => StartWander();
+
+            // Chase remains an available behaviour, even after gathering.
+            if (chaseScore > best)
             {
-                foreach (NonPC other in nearbyNPCs)
-                {
-                    SimpleNPCBrain otherBrain = other.GetComponent<SimpleNPCBrain>();
-                    if (otherBrain != null && otherBrain.IsInvestigating)
-                    {
-                        float d = Vector3.Distance(npc.Position, otherBrain.CurrentTarget);
-                        if (d < NoticeRadius)
-                        {
-                            stimulus = otherBrain.CurrentTarget;
-                            stimulusStrength = 0.5f * (1f - d / NoticeRadius);
-                            investigateScore = (0.1f + 0.7f * p.Kaypoh) * stimulusStrength;
-                            break;
-                        }
-                    }
-                }
+                best = chaseScore;
+                bestAction = () => StartChase(chaseTarget);
             }
 
-            // pick the best option (small random tie-break)
-            float best = wanderScore + Random.Range(0f, 0.05f);
-            System.Action bestAction = () => StartWander(p);
-
-            if (investigateScore > best) { best = investigateScore; bestAction = () => StartInvestigate(stimulus.Value, p); }
-            if (queueScore > best)       { best = queueScore;       bestAction = () => StartQueue(queue); }
-            if (socialScore > best)     { best = socialScore;     bestAction = () => StartSocialize(socialTarget); }
-            if (chaseScore > best)      { best = chaseScore;      bestAction = () => StartChase(chaseTarget); }
+            // NPCs can still react to nearby chases by spectating.
+            if (spectateScore > best)
+            {
+                best = spectateScore;
+                bestAction = () => StartInvestigate(spectatePoint.Value);
+            }
 
             bestAction();
-            MaybeSay(p, 0f);
         }
 
-        #endregion
-
-        #region Actions
-
-        void StartWander(NPCPersonality p)
+        void StartWander()
         {
+            NPCPersonality p = npc.Personality ?? new NPCPersonality();
+            NPCZone zone = GetZone();
+
+            // Kaypoh NPCs that have already reached their perimeter
+            // position should remain there instead of wandering again.
+            if (p.Kaypoh >= SpectateMinKaypoh && hasReachedPerimeter)
+            {
+                state = BrainState.Idle;
+                npc.CanMove = false;
+                return;
+            }
+
+            if (zone == null)
+            {
+                Settle();
+                return;
+            }
+
+            if (p.Kaypoh >= SpectateMinKaypoh)
+            {
+                StartPerimeterMove(
+                    zone,
+                    zone.GetEdgePoint(),
+                    BrainState.Moving);
+
+                return;
+            }
+
+            // Normal NPC wandering.
+            Vector3 wanderPoint = zone.GetRandomPoint();
+
             state = BrainState.Moving;
             npc.CanMove = true;
+            currentTarget = wanderPoint;
+            npc.SetDestination?.Invoke(wanderPoint);
+        }
 
+        void StartInvestigate(Vector3 point)
+        {
             NPCZone zone = GetZone();
-            bool misbehave = Random.value < MisbehaviorChance + (1f - p.Kaypoh) * 0.15f;
+            NPCPersonality p = npc.Personality ?? new NPCPersonality();
 
-            if (zone != null)
+            if (zone != null && p.Kaypoh >= SpectateMinKaypoh)
             {
-                currentTarget = misbehave
-                    ? zone.GetRandomPointNear(npc.Position, MisbehaviorRadius, stayInZone: false)
-                    : zone.GetRandomPoint();
-            }
-            else
-            {
-                currentTarget = RandomNavPoint(npc.Position, 10f);
+                StartPerimeterMove(
+                    zone,
+                    point,
+                    BrainState.Investigating);
+
+                return;
             }
 
-            npc.SetDestination?.Invoke(currentTarget);
-        }
-
-        void StartQueue(QueueZone queue)
-        {
-            if (queue.Join(npc))
-            {
-                myQueue = queue;
-                state = BrainState.Queuing;
-                npc.CanMove = true;
-            }
-            else
-            {
-                StartWander(npc.Personality ?? new NPCPersonality());
-            }
-        }
-
-        void StartInvestigate(Vector3 point, NPCPersonality p)
-        {
             state = BrainState.Investigating;
             npc.CanMove = true;
+
             currentTarget = point + Random.insideUnitSphere * 0.5f;
             currentTarget.y = point.y;
-            npc.SetDestination?.Invoke(currentTarget);
-        }
-
-        void StartSocialize(NonPC other)
-        {
-            state = BrainState.Socializing;
-            npc.CanMove = true;
-
-            // stand at personal-space distance, on the side facing us
-            Vector3 toOther = npc.Position - other.Position;
-            toOther.y = 0f;
-            Vector3 dir = toOther.sqrMagnitude > 0.01f ? toOther.normalized : Vector3.forward;
-            currentTarget = other.Position + dir * PersonalSpace;
-
-            if (NavMesh.SamplePosition(currentTarget, out NavMeshHit hit, 2f, NavMesh.AllAreas))
-                currentTarget = hit.position;
 
             npc.SetDestination?.Invoke(currentTarget);
         }
 
-        void StartAvoid(Vector3 threat, NPCPersonality p)
+        void StartPerimeterMove(NPCZone zone,Vector3 destination,BrainState newState)
         {
-            state = BrainState.Avoiding;
-            npc.CanMove = true;
-            annoyance = 0.2f; // calmed down a bit by leaving
-
-            Vector3 away = npc.Position - threat;
-            away.y = 0f;
-            if (away.sqrMagnitude < 0.01f)
-                away = Random.insideUnitSphere;
-            away.Normalize();
-
-            NPCZone zone = GetZone();
-            currentTarget = zone != null
-                ? zone.GetRandomPointNear(npc.Position + away * NoticeRadius, NoticeRadius, stayInZone: true)
-                : RandomNavPoint(npc.Position + away * NoticeRadius, NoticeRadius);
-
-            npc.SetDestination?.Invoke(currentTarget);
-        }
-
-        /// <summary>Starts chasing another NPC. Public so a tagged NPC can
-        /// turn around and chase back.</summary>
-        public void StartChase(NonPC target)
-        {
-            if (!ChaseAllowed || target == null || target == npc || !target.Alive || target.Stationary)
+            if (zone == null)
                 return;
 
+            perimeterRoute.Clear();
+            perimeterRouteIndex = 0;
+            hasReachedPerimeter = false;
+
+            perimeterRoute.AddRange(
+                zone.GetPerimeterRoute(
+                    npc.Position,
+                    destination,
+                    PerimeterWaypointSpacing,
+                    PerimeterInset));
+
+            if (perimeterRoute.Count == 0)
+            {
+                hasReachedPerimeter = true;
+                Settle();
+                return;
+            }
+
+            state = newState;
+            npc.CanMove = true;
+
+            currentTarget = perimeterRoute[0];
+            npc.SetDestination?.Invoke(currentTarget);
+        }
+
+        public void StartChase(NonPC target)
+        {
+            if (!ChaseAllowed || target == null || target == npc || !target.Alive)
+                return;
+
+            BeginRun(BrainState.Chasing, npc.RunSpeed * ChaseSpeedMultiplier);
             chaseTarget = target;
             chaseTargetBrain = target.GetComponent<SimpleNPCBrain>();
-            chaseTimer = ChaseTimeLimit;
             chaseRefreshTimer = 0f;
-            state = BrainState.Chasing;
-            npc.CanMove = true;
-            npc.SetMaxSpeed?.Invoke(npc.RunSpeed * ChaseSpeedMultiplier);
-
             currentTarget = target.Position;
             npc.SetDestination?.Invoke(currentTarget);
-
-            // the target knows it's being chased and runs
             chaseTargetBrain?.NotifyChasedBy(this);
         }
 
         void UpdateChase()
         {
-            chaseTimer -= Time.deltaTime;
             chaseRefreshTimer -= Time.deltaTime;
+            bool valid = chaseTarget != null && chaseTarget.Alive;
 
-            bool valid = chaseTarget != null && chaseTarget.Alive && chaseTimer > 0f;
+            // pinned targets chase anywhere — zone/leash rules only apply
+            // to randomly picked targets
+            bool pinned = chaseTarget == ChaseTarget;
 
-            // give up if the target leaves the zone or loses us entirely
-            NPCZone zone = GetZone();
-            if (valid && zone != null && !zone.Contains(chaseTarget.Position))
-                valid = false;
-
-            // on a zone ring chase the pair can end up on opposite sides —
-            // scale the leash to the zone instead of the notice radius
-            float giveUpDistance = zone != null
-                ? zone.InnerRadius * 2.5f + 4f
-                : ChaseRadius * 1.75f;
-            if (valid && Vector3.Distance(npc.Position, chaseTarget.Position) > giveUpDistance)
-                valid = false;
-
-            if (!valid)
+            if (valid && !pinned)
             {
-                EndChase();
-                return;
+                NPCZone zone = GetZone();
+                if (zone != null && !zone.Contains(chaseTarget.Position))
+                    valid = false;
+
+                float giveUpDistance = zone != null ? zone.InnerRadius * 2.5f + 4f : SpectateRadius * 1.5f;
+                if (valid && Vector3.Distance(npc.Position, chaseTarget.Position) > giveUpDistance)
+                    valid = false;
             }
+
+            if (!valid) { EndChase(); return; }
 
             if (Vector3.Distance(npc.Position, chaseTarget.Position) <= ChaseCatchDistance)
             {
-                NonPC caught = chaseTarget;
                 SimpleNPCBrain caughtBrain = chaseTargetBrain;
-                NPCPersonality p = npc.Personality ?? new NPCPersonality();
                 EndChase();
                 caughtBrain?.ReactToBeingTagged(npc);
-                MaybeSay(p, 0.9f);
                 return;
             }
 
             if (chaseRefreshTimer <= 0f)
             {
-                chaseRefreshTimer = ChaseTargetRefresh;
+                chaseRefreshTimer = 0.4f;
                 currentTarget = chaseTarget.Position;
                 npc.SetDestination?.Invoke(currentTarget);
             }
@@ -542,51 +426,30 @@ namespace NPC_Systems
 
         void EndChase()
         {
-            if (chaseTargetBrain != null)
-                chaseTargetBrain.ClearChasedBy(this);
+            if (chaseTargetBrain != null) chaseTargetBrain.ClearChasedBy(this);
             chaseTarget = null;
             chaseTargetBrain = null;
-            state = BrainState.Idle;
-            idleTimer = IdleTime * 0.5f + Random.Range(0f, IdleTime * 0.5f);
-            if (ChaseTarget != null)
-            {
-                // pinned chase pairs restart almost immediately
-                idleTimer = 0.3f;
-                decisionTimer = 0.2f;
-            }
-            npc.CanMove = false;
-            npc.SetMaxSpeed?.Invoke(npc.WalkSpeed);
+            Settle();
         }
 
-        /// <summary>Called by a chasing NPC when they pick this NPC as a target.</summary>
         public void NotifyChasedBy(SimpleNPCBrain chaser)
         {
             chasedBy = chaser;
             fleeRefreshTimer = 0f;
-
-            // don't interrupt an existing chase or a queue slot
-            if (state == BrainState.Chasing || state == BrainState.Queuing || state == BrainState.Fleeing)
-                return;
-
+            if (state == BrainState.Chasing || state == BrainState.Fleeing) return;
             StartFlee();
         }
 
-        /// <summary>Called by the chaser when the chase ends so this NPC stops running.</summary>
         public void ClearChasedBy(SimpleNPCBrain chaser)
         {
-            if (chasedBy != chaser)
-                return;
-
+            if (chasedBy != chaser) return;
             chasedBy = null;
-            if (state == BrainState.Fleeing)
-                EndFlee();
+            if (state == BrainState.Fleeing) EndFlee();
         }
 
         void StartFlee()
         {
-            state = BrainState.Fleeing;
-            npc.CanMove = true;
-            npc.SetMaxSpeed?.Invoke(npc.RunSpeed);
+            BeginRun(BrainState.Fleeing, npc.RunSpeed);
             fleeRefreshTimer = 0f;
             PickFleePoint();
             npc.SetDestination?.Invoke(currentTarget);
@@ -595,53 +458,32 @@ namespace NPC_Systems
         void PickFleePoint()
         {
             NPCZone zone = GetZone();
-
             if (zone != null)
             {
-                // run a ring inside the zone, staying ahead of the chaser —
-                // produces a circular chase that stretches with the zone
                 float ringRadius = Mathf.Max(2f, zone.InnerRadius * 0.7f);
                 Vector3 center = zone.transform.position;
-
-                Vector3 toChaser = chasedBy != null
-                    ? chasedBy.npc.Position - center
-                    : npc.Position - center;
+                Vector3 toChaser = chasedBy != null ? chasedBy.npc.Position - center : npc.Position - center;
                 toChaser.y = 0f;
-                float chaserAngle = toChaser.sqrMagnitude > 0.01f
-                    ? Mathf.Atan2(toChaser.z, toChaser.x) * Mathf.Rad2Deg
-                    : 0f;
-
-                // pick a point 70–130° ahead of the chaser on the ring
+                float chaserAngle = toChaser.sqrMagnitude > 0.01f ? Mathf.Atan2(toChaser.z, toChaser.x) * Mathf.Rad2Deg : 0f;
                 float angle = (chaserAngle + Random.Range(70f, 130f)) * Mathf.Deg2Rad;
                 Vector3 ringPoint = center + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * ringRadius;
                 currentTarget = zone.GetRandomPointNear(ringPoint, 1.5f, stayInZone: true);
             }
             else
             {
-                // no zone — just run directly away from the chaser
                 Vector3 threatPos = chasedBy != null ? chasedBy.npc.Position : npc.Position + Vector3.forward;
                 Vector3 away = npc.Position - threatPos;
                 away.y = 0f;
-                if (away.sqrMagnitude < 0.01f)
-                {
-                    away = Random.insideUnitSphere;
-                    away.y = 0f;
-                }
+                if (away.sqrMagnitude < 0.01f) { away = Random.insideUnitSphere; away.y = 0f; }
                 away.Normalize();
-
                 currentTarget = RandomNavPoint(npc.Position + away * Random.Range(4f, 7f), 3f);
             }
         }
 
         void UpdateFlee()
         {
-            // chaser gave up, died, or left — stop running
-            if (chasedBy == null || chasedBy.npc == null || !chasedBy.npc.Alive ||
-                chasedBy.state != BrainState.Chasing)
-            {
-                EndFlee();
-                return;
-            }
+            if (chasedBy == null || chasedBy.npc == null || !chasedBy.npc.Alive || chasedBy.state != BrainState.Chasing)
+            { EndFlee(); return; }
 
             fleeRefreshTimer -= Time.deltaTime;
             if (fleeRefreshTimer <= 0f)
@@ -655,115 +497,151 @@ namespace NPC_Systems
         void EndFlee()
         {
             chasedBy = null;
+            Settle();
+        }
+
+        void BeginRun(BrainState newState, float speed)
+        {
+            perimeterRoute.Clear();
+            perimeterRouteIndex = 0;
+            hasReachedPerimeter = false;
+
+            CancelPhoto();
+
+            if (pathFollower != null) pathFollower.YieldToBrain = true;
+
+            state = newState;
+            npc.CanMove = true;
+            npc.SetMaxSpeed?.Invoke(speed);
+        }
+
+        void Settle()
+        {
+            perimeterRoute.Clear();
+            perimeterRouteIndex = 0;
+
+            if (pathFollower != null) pathFollower.YieldToBrain = false;
+
             state = BrainState.Idle;
             idleTimer = IdleTime * 0.5f + Random.Range(0f, IdleTime * 0.5f);
+
             if (ChaseTarget != null)
             {
                 idleTimer = 0.3f;
                 decisionTimer = 0.2f;
             }
+
             npc.CanMove = false;
             npc.SetMaxSpeed?.Invoke(npc.WalkSpeed);
         }
 
-        /// <summary>Called on the NPC that got tagged. Adds annoyance and turns
-        /// them around to chase the tagger — that's the back-and-forth.</summary>
         public void ReactToBeingTagged(NonPC tagger)
         {
-            AddAnnoyance(0.35f);
-
-            if (state != BrainState.Chasing && tagger != null && tagger.Alive &&
-                !tagger.Stationary && ChaseAllowed)
-            {
+            if (state != BrainState.Chasing && tagger != null && tagger.Alive && !tagger.Stationary && ChaseAllowed)
                 StartChase(tagger);
-            }
         }
 
-        void OnArrive(NPCPersonality p)
+        void TryStartPhoto()
         {
-            switch (state)
-            {
-                case BrainState.Socializing:
-                    // chat chance scales with Vocal
-                    MaybeSay(p, 0.8f);
-                    break;
-                case BrainState.Investigating:
-                    MaybeSay(p, 0.4f);
-                    break;
-            }
+            if (Phone == null || Time.time < nextPhotoTime) return;
+            if (!IdleTakesPhotos && state != BrainState.Idle) return;
 
-            state = BrainState.Idle;
-            idleTimer = IdleTime + Random.Range(0f, IdleTime);
+            NPCPersonality p = npc.Personality ?? new NPCPersonality();
+            float chance = Mathf.Clamp01(PhotoChance * (0.3f + 1.4f * p.Kaypoh));
+            if (Random.value >= chance) return;
+
+            StartPhoto();
+        }
+
+        void StartPhoto()
+        {
+            CancelPhoto();
+            if (pathFollower != null) pathFollower.YieldToBrain = true;
+            state = BrainState.TakingPhoto;
             npc.CanMove = false;
+            photoTimer = PhotoDuration;
+            nextFlashTime = Time.time + 0.5f;
+            Phone.SetActive(true);
         }
 
-        #endregion
-
-        #region Stimulus & Targets
-
-        /// <summary>Finds the most interesting thing nearby (noise, POI, crowd).</summary>
-        Vector3? FindStimulus(out float strength)
+        void UpdatePhoto()
         {
-            strength = 0f;
-            Vector3? best = null;
-
-            // heard noise (from the sensor, if present and managed)
-            if (npc.Sensor != null && npc.Sensor.NoiseHeard)
+            photoTimer -= Time.deltaTime;
+            if (Flash != null && Flash.activeSelf && Time.time >= flashHideTime)
+                Flash.SetActive(false);
+            if (Time.time >= nextFlashTime)
             {
-                float freshness = 1f - Mathf.Clamp01(npc.Sensor.TimeSinceHeardNoise / 15f);
-                best = npc.Sensor.NoisePosition;
-                strength = freshness;
+                nextFlashTime = Time.time + FlashInterval * Random.Range(0.8f, 1.2f);
+                ShowFlash();
             }
-
-            // point of interest
-            foreach (NPCPointOfInterest poi in NPCPointOfInterest.All)
-            {
-                float d = poi.DistanceTo(npc.Position);
-                if (d < NoticeRadius + poi.Radius)
-                {
-                    float s = 0.6f * (1f - d / (NoticeRadius + poi.Radius));
-                    if (s > strength) { strength = s; best = poi.transform.position; }
-                }
-            }
-
-            // cluster of NPCs = something happening
-            if (nearbyNPCs.Count >= 3)
-            {
-                Vector3 centroid = Vector3.zero;
-                foreach (NonPC n in nearbyNPCs) centroid += n.Position;
-                centroid /= nearbyNPCs.Count;
-
-                float d = Vector3.Distance(npc.Position, centroid);
-                float s = 0.5f * (1f - d / NoticeRadius);
-                if (s > strength) { strength = s; best = centroid; }
-            }
-
-            return best;
+            if (photoTimer <= 0f) EndPhoto();
         }
 
-        QueueZone FindBestQueue(NPCPersonality p)
+        void ShowFlash()
         {
-            QueueZone best = null;
-            float bestScore = 0f;
+            if (Flash == null) return;
+            Flash.SetActive(true);
+            flashHideTime = Time.time + FlashDuration;
+        }
 
-            foreach (QueueZone q in QueueZone.All)
+        void EndPhoto()
+        {
+            CancelPhoto();
+            Settle();
+            nextPhotoTime = Time.time + PhotoCooldown * Random.Range(0.7f, 1.3f);
+        }
+
+        void CancelPhoto()
+        {
+            if (Phone != null) Phone.SetActive(false);
+            if (Flash != null) Flash.SetActive(false);
+        }
+
+        Vector3? FindSpectatePoint(NPCPersonality p)
+        {
+            if (p.Kaypoh < SpectateMinKaypoh) return null;
+
+            SimpleNPCBrain actor = null;
+            float bestDist = float.MaxValue;
+            foreach (NonPC other in nearbyNPCs)
             {
-                if (q.IsFull || q.IsMember(npc)) continue;
-                if (q.DistanceToFront(npc.Position) > QueueJoinRadius) continue;
-
-                float score = (0.2f + 0.6f * p.Kaypoh) * q.Attractiveness
-                    - 0.3f * p.Irritation - 0.4f * annoyance;
-
-                if (score > bestScore) { bestScore = score; best = q; }
+                SimpleNPCBrain ob = other.GetComponent<SimpleNPCBrain>();
+                if (ob == null) continue;
+                if (ob.state != BrainState.Chasing && ob.state != BrainState.Fleeing) continue;
+                float d = (other.Position - npc.Position).sqrMagnitude;
+                if (d < bestDist) { bestDist = d; actor = ob; }
             }
+            if (actor == null) return null;
 
+            NPCZone zone = GetZone();
+            if (zone == null) return null;
+
+            // gather on the zone's actual perimeter, offset to the side of the action
+            Vector3 center = zone.transform.position;
+            Vector3 toActor = actor.npc.Position - center;
+            toActor.y = 0f;
+            float actorAngle = toActor.sqrMagnitude > 0.01f ? Mathf.Atan2(toActor.z, toActor.x) : 0f;
+            float desired = actorAngle + Random.Range(35f, 80f) * (Random.value < 0.5f ? -1f : 1f) * Mathf.Deg2Rad;
+
+            // sample a few edge points, keep the one closest to the desired angle
+            Vector3 best = zone.GetEdgePoint();
+            float bestDiff = float.MaxValue;
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 pt = zone.GetEdgePoint();
+                Vector3 d = pt - center;
+                d.y = 0f;
+                float diff = Mathf.Abs(Mathf.DeltaAngle(
+                    Mathf.Atan2(d.z, d.x) * Mathf.Rad2Deg, desired * Mathf.Rad2Deg));
+                if (diff < bestDiff) { bestDiff = diff; best = pt; }
+            }
             return best;
         }
 
         NonPC FindChaseTarget()
         {
-            // an explicitly assigned target always wins
-            if (ChaseTarget != null && ChaseTarget != npc && ChaseTarget.Alive && !ChaseTarget.Stationary)
+            // pinned target always wins — no radius/zone restrictions
+            if (ChaseTarget != null && ChaseTarget != npc && ChaseTarget.Alive)
                 return ChaseTarget;
 
             NPCZone zone = GetZone();
@@ -772,73 +650,19 @@ namespace NPC_Systems
 
             foreach (NonPC other in nearbyNPCs)
             {
-                if (other == null || !other.Alive || other.Stationary)
-                    continue;
-
+                if (other == null || !other.Alive) continue;
                 float d = Vector3.Distance(npc.Position, other.Position);
-                if (d > ChaseRadius)
-                    continue;
+                if (d > SpectateRadius) continue;
+                if (zone != null && !zone.Contains(other.Position)) continue;
 
-                // only chase NPCs inside the same zone
-                if (zone != null && !zone.Contains(other.Position))
-                    continue;
-
-                // queued NPCs aren't going anywhere — nothing to catch
                 SimpleNPCBrain otherBrain = other.GetComponent<SimpleNPCBrain>();
-                if (otherBrain != null && otherBrain.state == BrainState.Queuing)
-                    continue;
+                if (otherBrain != null && otherBrain.state == BrainState.Fleeing) continue;
 
-                float score = 1f - d / ChaseRadius;
+                float score = 1f - d / SpectateRadius;
                 if (score > bestScore) { bestScore = score; best = other; }
             }
-
             return best;
         }
-
-        NonPC FindSocialTarget(NPCPersonality p)
-        {
-            NonPC nearest = NearestNPC();
-            if (nearest == null) return null;
-
-            float d = Vector3.Distance(npc.Position, nearest.Position);
-            if (d > SocialRadius || d < PersonalSpace * 0.8f) return null;
-
-            return nearest;
-        }
-
-        #endregion
-
-        /// <summary>
-        /// Externally driven NPCs (e.g. <see cref="NPCPathFollower"/>) report
-        /// being bumped/blocked here so annoyance builds even while Stationary.
-        /// </summary>
-        public void AddAnnoyance(float amount)
-        {
-            annoyance = Mathf.Clamp01(annoyance + amount);
-        }
-
-        #region Speech
-
-        void MaybeSay(NPCPersonality p, float situationBoost)
-        {
-            if (ChatterLines == null || ChatterLines.Length == 0) return;
-            if (Time.time < nextSayTime) return;
-
-            // Vocal controls both frequency and chance; situations boost it
-            float chance = Mathf.Clamp01(p.Vocal * (0.15f + situationBoost));
-            if (Random.value >= chance) return;
-
-            string line = ChatterLines[Random.Range(0, ChatterLines.Length)];
-            npc.Say?.Invoke(line);
-
-            // high Vocal = shorter cooldowns (chattier)
-            nextSayTime = Time.time + ChatterCooldown * Mathf.Lerp(1.6f, 0.6f, p.Vocal)
-                * Random.Range(0.7f, 1.4f);
-        }
-
-        #endregion
-
-        #region Helpers
 
         static Vector3 RandomNavPoint(Vector3 center, float radius)
         {
@@ -855,30 +679,8 @@ namespace NPC_Systems
         void UpdateAnimation()
         {
             if (npc.SpriteAnimator == null) return;
-
-            bool moving = npc.CanMove && state != BrainState.Idle && state != BrainState.Queuing;
-            npc.SpriteAnimator.IsAnimating = moving;
+            NavMeshAgent agent = GetComponent<NavMeshAgent>();
+            npc.SpriteAnimator.SetMovingFromAgent(agent);
         }
-
-        #endregion
-
-        #region Gizmos
-
-        private void OnDrawGizmosSelected()
-        {
-            Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(transform.position, NoticeRadius);
-
-            if (Application.isPlaying && currentTarget != Vector3.zero)
-            {
-                Gizmos.color = state == BrainState.Avoiding ? Color.red
-                    : state == BrainState.Chasing ? Color.magenta
-                    : Color.cyan;
-                Gizmos.DrawLine(transform.position, currentTarget);
-                Gizmos.DrawWireSphere(currentTarget, 0.3f);
-            }
-        }
-
-        #endregion
     }
 }

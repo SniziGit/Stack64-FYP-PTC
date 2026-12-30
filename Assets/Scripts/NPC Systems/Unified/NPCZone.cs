@@ -127,6 +127,235 @@ namespace NPC_Systems
             return GetRandomPoint();
         }
 
+        /// <summary>
+        /// Returns a random walkable point on the zone's perimeter —
+        /// along a polygon edge for polygon zones, on the circumference
+        /// for circle zones. Nudge inward by <paramref name="inset"/> so
+        /// the point stays inside the walkable area.
+        /// </summary>
+        public Vector3 GetEdgePoint(float inset = 1.5f)
+        {
+            Vector3 edge = SampleEdgePoint(inset);
+
+            for (int i = 0; i < 20; i++)
+            {
+                Vector3 jitter = edge + new Vector3(
+                    Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f));
+
+                if (NavMesh.SamplePosition(jitter, out NavMeshHit hit, 2f, NavMesh.AllAreas) &&
+                    Contains(hit.position))
+                {
+                    return hit.position;
+                }
+            }
+
+            return SampleNavMesh(edge, 3f);
+        }
+
+        /// <summary>Raw point on the perimeter (before navmesh snapping).</summary>
+        Vector3 SampleEdgePoint(float inset)
+        {
+            float length = GetPerimeterLength();
+            return GetPerimeterPointAt(Random.value * length, inset);
+        }
+
+        /// <summary>
+        /// Total perimeter length in local space.
+        /// </summary>
+        float GetPerimeterLength()
+        {
+            if (!IsPolygon)
+                return 2f * Mathf.PI * Radius;
+
+            float length = 0f;
+
+            for (int i = 0; i < Polygon.Count; i++)
+            {
+                Vector2 a = new Vector2(Polygon[i].x, Polygon[i].z);
+                Vector2 b = new Vector2(
+                    Polygon[(i + 1) % Polygon.Count].x,
+                    Polygon[(i + 1) % Polygon.Count].z);
+
+                length += Vector2.Distance(a, b);
+            }
+
+            return length;
+        }
+
+        /// <summary>
+        /// Finds the closest position along the perimeter to a world position.
+        /// </summary>
+        float GetPerimeterCoordinate(Vector3 worldPosition)
+        {
+            Vector3 local = transform.InverseTransformPoint(worldPosition);
+
+            if (!IsPolygon)
+            {
+                float angle = Mathf.Atan2(local.z, local.x);
+                return Mathf.Repeat(angle, Mathf.PI * 2f) * Radius;
+            }
+
+            float bestDistance = float.MaxValue;
+            float bestCoordinate = 0f;
+            float travelled = 0f;
+
+            for (int i = 0; i < Polygon.Count; i++)
+            {
+                Vector2 a = new Vector2(Polygon[i].x, Polygon[i].z);
+                Vector2 b = new Vector2(
+                    Polygon[(i + 1) % Polygon.Count].x,
+                    Polygon[(i + 1) % Polygon.Count].z);
+
+                Vector2 edge = b - a;
+                float length = edge.magnitude;
+
+                float t = length > 0.001f
+                    ? Mathf.Clamp01(Vector2.Dot(
+                        new Vector2(local.x, local.z) - a, edge) /
+                        (length * length))
+                    : 0f;
+
+                Vector2 closest = a + edge * t;
+                float distance = (new Vector2(local.x, local.z) - closest).sqrMagnitude;
+
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    bestCoordinate = travelled + length * t;
+                }
+
+                travelled += length;
+            }
+
+            return bestCoordinate;
+        }
+
+        /// <summary>
+        /// Gets a position along the perimeter, nudged slightly inward.
+        /// </summary>
+        Vector3 GetPerimeterPointAt(float distance, float inset)
+        {
+            float total = GetPerimeterLength();
+
+            if (total <= 0.001f)
+                return transform.position;
+
+            distance = Mathf.Repeat(distance, total);
+
+            if (!IsPolygon)
+            {
+                float angle = distance / Radius;
+
+                float r = Mathf.Max(0.5f, Radius - inset);
+
+                return transform.TransformPoint(new Vector3(
+                    Mathf.Cos(angle) * r,
+                    0f,
+                    Mathf.Sin(angle) * r));
+            }
+
+            float travelled = 0f;
+
+            // Determine polygon winding.
+            float signedArea = 0f;
+
+            for (int i = 0; i < Polygon.Count; i++)
+            {
+                Vector3 a = Polygon[i];
+                Vector3 b = Polygon[(i + 1) % Polygon.Count];
+
+                signedArea += a.x * b.z - b.x * a.z;
+            }
+
+            for (int i = 0; i < Polygon.Count; i++)
+            {
+                Vector2 a = new Vector2(Polygon[i].x, Polygon[i].z);
+                Vector2 b = new Vector2(
+                    Polygon[(i + 1) % Polygon.Count].x,
+                    Polygon[(i + 1) % Polygon.Count].z);
+
+                Vector2 edge = b - a;
+                float length = edge.magnitude;
+
+                if (distance <= travelled + length && length > 0.001f)
+                {
+                    float t = (distance - travelled) / length;
+                    Vector2 point = Vector2.Lerp(a, b, t);
+
+                    // Calculate the inward-facing edge normal.
+                    Vector2 inward = signedArea > 0f
+                        ? new Vector2(-edge.y, edge.x).normalized
+                        : new Vector2(edge.y, -edge.x).normalized;
+
+                    point += inward * inset;
+
+                    return transform.TransformPoint(
+                        new Vector3(point.x, 0f, point.y));
+                }
+
+                travelled += length;
+            }
+
+            return transform.position;
+        }
+
+        /// <summary>
+        /// Generates a sequence of waypoints along the perimeter.
+        /// NPCs first approach their nearest edge, then follow the
+        /// shorter direction around the perimeter to their destination.
+        /// </summary>
+        public List<Vector3> GetPerimeterRoute(
+            Vector3 from,
+            Vector3 destination,
+            float waypointSpacing = 2f,
+            float inset = 1.5f)
+        {
+            List<Vector3> route = new List<Vector3>();
+
+            float length = GetPerimeterLength();
+
+            if (length <= 0.001f)
+                return route;
+
+            float start = GetPerimeterCoordinate(from);
+            float end = GetPerimeterCoordinate(destination);
+
+            float forward = Mathf.Repeat(end - start, length);
+
+            // Choose the shorter direction around the perimeter.
+            float delta = forward <= length - forward
+                ? forward
+                : forward - length;
+
+            Vector3 nearestEdge = GetPerimeterPointAt(start, inset);
+
+            // First approach the nearest perimeter position.
+            if (Vector3.Distance(from, nearestEdge) > 0.75f)
+                route.Add(SampleNavMesh(nearestEdge, 2f));
+
+            int steps = Mathf.Max(
+                1,
+                Mathf.CeilToInt(
+                    Mathf.Abs(delta) / Mathf.Max(0.5f, waypointSpacing)));
+
+            // Follow the perimeter towards the assigned destination.
+            for (int i = 1; i <= steps; i++)
+            {
+                float coordinate = start + delta * (i / (float)steps);
+
+                Vector3 point = GetPerimeterPointAt(coordinate, inset);
+                Vector3 sampled = SampleNavMesh(point, 2f);
+
+                if (route.Count == 0 ||
+                    Vector3.Distance(route[route.Count - 1], sampled) > 0.25f)
+                {
+                    route.Add(sampled);
+                }
+            }
+
+            return route;
+        }
+
         /// <summary>Random point inside the zone's local bounds (may be outside the shape).</summary>
         public Vector3 RandomPointInBounds()
         {
