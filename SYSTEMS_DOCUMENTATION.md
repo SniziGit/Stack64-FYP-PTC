@@ -200,6 +200,9 @@ The dialogue system is a custom node-based visual editor with typewriter text ef
 - Assign `DialogueGraph[]` array with all dialogue states for this NPC
 - Set `npcId` for dialogue history tracking (auto-generated from GameObject name if empty)
 - Set `currentDialogueIndex` to swap dialogues from scripts or Unity events
+- Set `triggerOnEnter=true` to auto-start dialogue when player enters trigger bounds
+- Set `triggerOnce=true` to prevent re-triggering after first interaction
+- Add a trigger collider (SphereCollider or BoxCollider) if using triggerOnEnter
 
 **Public API:**
 - `SetDialogueIndex(int)`: Swap to a different dialogue graph
@@ -207,24 +210,31 @@ The dialogue system is a custom node-based visual editor with typewriter text ef
 - `SetInteractable(bool)`: Enable/disable interaction
 - `HasPlayedDialogue(int)`: Check if specific dialogue was played
 - `GetTimesTalkedTo()`: Get total interaction count
+- `ResetTrigger()`: Reset trigger state so it can be triggered again
 - `IsInteractable`: Property to check/set interactability
 - `CurrentDialogueIndex`: Get current dialogue index
 - `CurrentDialogueGraph`: Get current dialogue graph
 
-**Interaction Conditions:**
+**Interaction Modes:**
+- **Scanner-based (default):** NPC only accepts interaction while inside the player's scanner radius AND is the closest detected target
+- **Trigger-based (optional):** Set `triggerOnEnter=true` to auto-start dialogue when player enters the NPC's trigger collider
+
+**Interaction Conditions (Scanner-based):**
 - NPC must be in scanner radius
 - NPC must be the closest target
 - Player must be able to move
 - NPC must be interactable
 - Interaction not blocked by seat priority
 
+**Trigger Behavior:**
+- When `triggerOnEnter=true`: Dialogue starts automatically when player enters trigger collider
+- When `triggerOnce=true`: NPC becomes uninteractable after being triggered once (prevents re-triggering)
+- Call `ResetTrigger()` to allow triggering again
+
 **Movement Management:**
 - Captures player's `canMove` state before dialogue
 - Sets `canMove = false` during dialogue
 - Restores original state after dialogue ends
-- `SetDialogueGraph(DialogueGraph)`: Set dialogue graph
-- `SetInteractable(bool)`: Enable/disable interaction
-- `StartDialogue()`: Trigger dialogue start
 
 ---
 

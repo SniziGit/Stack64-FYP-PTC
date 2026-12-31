@@ -32,7 +32,7 @@ MonoBehaviour:
       data:
         nodeGuid: 374a2b8b-de4d-463c-85ca-2c36aea535b6
         nodeName: Start
-        nodePosition: {x: 218.22223, y: 153.77777}
+        nodePosition: {x: 218, y: 154}
         connectedNodeGuids:
         - d12b340d-f9e2-4ea3-8534-392860624393
     - rid: 27554423160176778
@@ -40,7 +40,7 @@ MonoBehaviour:
       data:
         nodeGuid: 7a02a4d4-e9c6-4bcd-ae86-28c1439f75f1
         nodeName: End
-        nodePosition: {x: 1171.1111, y: 181.77777}
+        nodePosition: {x: 1171, y: 182}
         connectedNodeGuids: []
         endReason: Dialogue Complete
     - rid: 27554445687259221
@@ -48,7 +48,7 @@ MonoBehaviour:
       data:
         nodeGuid: a53fead8-b691-4983-98cc-e862940c7dd8
         nodeName: Event
-        nodePosition: {x: 690.22217, y: 153.77777}
+        nodePosition: {x: 690, y: 154}
         connectedNodeGuids:
         - 7a02a4d4-e9c6-4bcd-ae86-28c1439f75f1
         eventName: SwapScene
@@ -60,7 +60,7 @@ MonoBehaviour:
       data:
         nodeGuid: d12b340d-f9e2-4ea3-8534-392860624393
         nodeName: Text
-        nodePosition: {x: 361.77777, y: 140.44444}
+        nodePosition: {x: 370, y: 182}
         connectedNodeGuids:
         - a53fead8-b691-4983-98cc-e862940c7dd8
         dialogueText: Wait... My bus...

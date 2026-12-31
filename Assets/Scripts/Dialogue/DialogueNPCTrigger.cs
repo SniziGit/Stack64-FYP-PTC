@@ -7,10 +7,16 @@ using Storyline;
 /// Each NPC can have multiple dialogue graphs that can be swapped based on
 /// game progress (e.g., greeting, after quest complete, final goodbye).
 ///
-/// The NPC only accepts interaction while inside the player's scanner radius
-/// AND is the closest detected target. The interaction popup is managed centrally
-/// by the scanner. The NPC needs a collider on a layer included in the scanner's
-/// Target Layers mask.
+/// Interaction Modes:
+/// - Scanner-based (default): NPC only accepts interaction while inside the
+///   player's scanner radius AND is the closest detected target. The interaction
+///   popup is managed centrally by the scanner.
+/// - Trigger-based (optional): Set triggerOnEnter=true to auto-start dialogue
+///   when player enters the NPC's trigger collider. Use triggerOnce=true to
+///   prevent re-triggering after the first interaction.
+///
+/// The NPC needs a collider on a layer included in the scanner's Target Layers mask
+/// for scanner-based interaction, or a trigger collider for trigger-based interaction.
 /// </summary>
 public class DialogueNPCTrigger : MonoBehaviour
 {
@@ -28,6 +34,12 @@ public class DialogueNPCTrigger : MonoBehaviour
     [SerializeField] private bool isInteractable = true;
     [SerializeField] private int currentDialogueIndex = 0;
 
+    [Tooltip("If true, dialogue starts automatically when player enters trigger bounds.")]
+    [SerializeField] private bool triggerOnEnter = false;
+
+    [Tooltip("If true, NPC becomes uninteractable after being triggered once.")]
+    [SerializeField] private bool triggerOnce = false;
+
     [Tooltip("Central scanner on the player. Auto-assigned from PlayerProximityScanner.Instance if empty.")]
     [SerializeField] private PlayerProximityScanner proximityScanner;
 
@@ -35,6 +47,7 @@ public class DialogueNPCTrigger : MonoBehaviour
     private bool isDialogueActive;
     private bool canMoveBeforeDialogue;
     private bool movementManaged;
+    private bool hasTriggered;
 
     /// <summary>
     /// Public property to check or set if this NPC is interactable.
@@ -148,6 +161,36 @@ public class DialogueNPCTrigger : MonoBehaviour
         }
     }
 
+    private void OnTriggerEnter(Collider other)
+    {
+        if (!triggerOnEnter)
+            return;
+
+        if (hasTriggered && triggerOnce)
+            return;
+
+        if (!other.CompareTag("Player"))
+            return;
+
+        StartDialogue();
+        hasTriggered = true;
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!triggerOnEnter)
+            return;
+
+        if (hasTriggered && triggerOnce)
+            return;
+
+        if (!other.CompareTag("Player"))
+            return;
+
+        StartDialogue();
+        hasTriggered = true;
+    }
+
     private void OnDialogStart()
     {
         if (player == null)
@@ -224,6 +267,14 @@ public class DialogueNPCTrigger : MonoBehaviour
     public void SetInteractable(bool interactable)
     {
         isInteractable = interactable;
+    }
+
+    /// <summary>
+    /// Reset the trigger state so it can be triggered again.
+    /// </summary>
+    public void ResetTrigger()
+    {
+        hasTriggered = false;
     }
 
     /// <summary>

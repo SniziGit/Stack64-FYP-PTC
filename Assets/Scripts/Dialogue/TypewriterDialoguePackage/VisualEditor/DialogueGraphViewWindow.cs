@@ -18,6 +18,9 @@ namespace TypewriterDialoguePackage.VisualEditor
         private DialogueGraphView graphView;
         private DialogueGraph currentGraph;
         public Toolbar toolbar;
+        private ObjectField graphField;
+
+        public DialogueGraph CurrentGraph => currentGraph;
 
         [MenuItem("Window/Typewriter Dialogue/Visual Editor")]
         public static void ShowWindow()
@@ -30,6 +33,29 @@ namespace TypewriterDialoguePackage.VisualEditor
         {
             ConstructGraphView();
             ConstructToolbar();
+
+            // Register for undo/redo callbacks
+            Undo.undoRedoPerformed += OnUndoRedoPerformed;
+        }
+
+        private void OnDisable()
+        {
+            if (graphView != null)
+            {
+                rootVisualElement.Remove(graphView);
+            }
+
+            // Unregister from undo/redo callbacks
+            Undo.undoRedoPerformed -= OnUndoRedoPerformed;
+        }
+
+        private void OnUndoRedoPerformed()
+        {
+            // Reload the current graph when undo/redo is performed
+            if (currentGraph != null && graphView != null)
+            {
+                graphView.LoadGraph(currentGraph);
+            }
         }
 
         private void ConstructGraphView()
@@ -52,7 +78,7 @@ namespace TypewriterDialoguePackage.VisualEditor
             toolbar.Add(graphLabel);
 
             // Graph object field
-            var graphField = new ObjectField
+            graphField = new ObjectField
             {
                 objectType = typeof(DialogueGraph),
                 value = currentGraph,
@@ -64,6 +90,10 @@ namespace TypewriterDialoguePackage.VisualEditor
                 if (currentGraph != null)
                 {
                     graphView.LoadGraph(currentGraph);
+                }
+                else
+                {
+                    graphView.ClearGraph();
                 }
             });
             toolbar.Add(graphField);
@@ -111,7 +141,6 @@ namespace TypewriterDialoguePackage.VisualEditor
             var clearButton = new Button(() =>
             {
                 graphView.ClearGraph();
-                currentGraph = null;
             })
             {
                 text = "Clear"
@@ -121,11 +150,24 @@ namespace TypewriterDialoguePackage.VisualEditor
             rootVisualElement.Add(toolbar);
         }
 
-        private void OnDisable()
+        private void OnGUI()
         {
-            if (graphView != null)
+            // Handle keyboard shortcuts
+            Event e = Event.current;
+            if (e.type == EventType.KeyDown && e.control)
             {
-                rootVisualElement.Remove(graphView);
+                // Ctrl+S to save
+                if (e.keyCode == KeyCode.S)
+                {
+                    if (currentGraph != null)
+                    {
+                        graphView.SaveGraph(currentGraph);
+                        EditorUtility.SetDirty(currentGraph);
+                        AssetDatabase.SaveAssets();
+                        Debug.Log("Graph saved!");
+                        e.Use();
+                    }
+                }
             }
         }
 
@@ -157,6 +199,12 @@ namespace TypewriterDialoguePackage.VisualEditor
             this.AddManipulator(new SelectionDragger());
             this.AddManipulator(new RectangleSelector());
             this.AddManipulator(new FreehandSelector());
+
+            // Register for keyboard events
+            this.RegisterCallback<KeyDownEvent>(OnKeyDown);
+
+            // Focusable to receive keyboard events
+            this.focusable = true;
 
             // Grid background
             var grid = new GridBackground();
@@ -256,6 +304,9 @@ namespace TypewriterDialoguePackage.VisualEditor
         {
             if (graph == null) return;
 
+            // Record undo before making changes
+            Undo.RegisterCompleteObjectUndo(graph, "Modify Dialogue Graph");
+
             List<DialogueNodeView> visibleNodeViews = nodes.OfType<DialogueNodeView>().ToList();
             nodeViews = visibleNodeViews.ToDictionary(nodeView => nodeView.Node.NodeGuid);
             graph.Nodes.RemoveAll(node => !nodeViews.ContainsKey(node.NodeGuid));
@@ -333,6 +384,14 @@ namespace TypewriterDialoguePackage.VisualEditor
 
         public void ClearGraph()
         {
+            // Remove all edges (connections) first
+            var edgeList = edges.ToList();
+            foreach (var edge in edgeList)
+            {
+                RemoveElement(edge);
+            }
+
+            // Remove all node views
             foreach (var kvp in nodeViews)
             {
                 RemoveElement(kvp.Value);
@@ -383,6 +442,13 @@ namespace TypewriterDialoguePackage.VisualEditor
         private void AddNodeAtPosition(DialogueNode node, Vector2 position)
         {
             node.SetPosition(position - new Vector2(100f, 75f));
+
+            // Record undo for adding node
+            if (window.CurrentGraph != null)
+            {
+                Undo.RegisterCompleteObjectUndo(window.CurrentGraph, "Add Dialogue Node");
+            }
+
             CreateNodeView(node);
         }
 
@@ -422,6 +488,13 @@ namespace TypewriterDialoguePackage.VisualEditor
                 contents = "Add your notes here..."
             };
             stickyNote.SetPosition(new Rect(position, new Vector2(200, 100)));
+
+            // Record undo for adding sticky note
+            if (window.CurrentGraph != null)
+            {
+                Undo.RegisterCompleteObjectUndo(window.CurrentGraph, "Add Sticky Note");
+            }
+
             AddElement(stickyNote);
         }
 
@@ -447,6 +520,44 @@ namespace TypewriterDialoguePackage.VisualEditor
         private DialogueNodeView GetNodeView(string nodeGuid)
         {
             return nodeViews.ContainsKey(nodeGuid) ? nodeViews[nodeGuid] : null;
+        }
+
+        private void OnKeyDown(KeyDownEvent evt)
+        {
+            // Ctrl+S to save
+            if (evt.ctrlKey && evt.keyCode == KeyCode.S)
+            {
+                if (window.CurrentGraph != null)
+                {
+                    SaveGraph(window.CurrentGraph);
+                    EditorUtility.SetDirty(window.CurrentGraph);
+                    AssetDatabase.SaveAssets();
+                    Debug.Log("Graph saved!");
+                    evt.StopPropagation();
+                }
+            }
+            // Ctrl+Z to undo - reload from asset
+            else if (evt.ctrlKey && evt.keyCode == KeyCode.Z && !evt.shiftKey)
+            {
+                if (window.CurrentGraph != null)
+                {
+                    AssetDatabase.Refresh();
+                    LoadGraph(window.CurrentGraph);
+                    Debug.Log("Graph reloaded from asset (undo)");
+                    evt.StopPropagation();
+                }
+            }
+            // Ctrl+Y or Ctrl+Shift+Z to redo - reload from asset
+            else if (evt.ctrlKey && (evt.keyCode == KeyCode.Y || (evt.shiftKey && evt.keyCode == KeyCode.Z)))
+            {
+                if (window.CurrentGraph != null)
+                {
+                    AssetDatabase.Refresh();
+                    LoadGraph(window.CurrentGraph);
+                    Debug.Log("Graph reloaded from asset (redo)");
+                    evt.StopPropagation();
+                }
+            }
         }
     }
 
