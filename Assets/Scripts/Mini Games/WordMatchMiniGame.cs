@@ -405,14 +405,10 @@ public class WordMatchMiniGame : MiniGameBase
         string formedSentence = string.Join(" ", placedWords);
         string correctSentence = fullSentences[currentSentenceIndex];
 
-        // In hard mode, append the 5th word to the correct sentence if it exists
-        if (hardMode && sentenceWords[currentSentenceIndex].Length > 4)
+        // In hard mode, build the correct sentence from all sentence words instead of using fullSentences
+        if (hardMode)
         {
-            string fifthWord = sentenceWords[currentSentenceIndex][4];
-            if (!string.IsNullOrEmpty(fifthWord))
-            {
-                correctSentence += " " + fifthWord;
-            }
+            correctSentence = string.Join(" ", sentenceWords[currentSentenceIndex]);
         }
 
         if (formedSentence == correctSentence)
