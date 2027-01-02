@@ -9,6 +9,7 @@ using System.Linq;
 public class WordMatchMiniGame : MiniGameBase
 {
     [Header("Mini Game Specific References")]
+    [SerializeField] private bool hardMode;
     [SerializeField] private GameObject NPC;
     [SerializeField] private Canvas NPCCanvas;
     [SerializeField] private TMP_Text instructionText;
@@ -35,9 +36,9 @@ public class WordMatchMiniGame : MiniGameBase
         "The bus driver was trying to tell you that there was a bus in front"
     };
 
-    [SerializeField] private string[] sentence1Words = new string[] { "Please", "sit down", "so the bus driver", "can focus" };
-    [SerializeField] private string[] sentence2Words = new string[] { "The door", "could not open", "because there was", "a bus in front" };
-    [SerializeField] private string[] sentence3Words = new string[] { "The bus driver", "was trying to tell you that", "there was a", "bus in front" };
+    [SerializeField] private string[] sentence1Words = new string[] { "Please", "sit down", "so the bus driver", "can focus", "" };
+    [SerializeField] private string[] sentence2Words = new string[] { "The door", "could not open", "because there was", "a bus in front", "" };
+    [SerializeField] private string[] sentence3Words = new string[] { "The bus driver", "was trying to tell you that", "there was a", "bus in front", "" };
 
     private int currentSentenceIndex = 0;
     private string[][] sentenceWords;
@@ -70,14 +71,47 @@ public class WordMatchMiniGame : MiniGameBase
     protected override void OnMinigameStart()
     {
         currentSentenceIndex = 0;
-        textFields = new TMP_Text[] { Text1, Text2, Text3, Text4 };
-        wordHolders = new Image[] { wordHolder1, wordHolder2, wordHolder3, wordHolder4 };
-        placedWords = new string[4];
-        placedTexts = new TMP_Text[4];
-        originalTextPositions = new Vector3[4];
 
-        // Initialize sentenceWords from serialized arrays
-        sentenceWords = new string[][] { sentence1Words, sentence2Words, sentence3Words };
+        // Setup based on hard mode
+        if (hardMode)
+        {
+            textFields = new TMP_Text[] { Text1, Text2, Text3, Text4, Text5 };
+            wordHolders = new Image[] { wordHolderGiant };
+            placedWords = new string[5];
+            placedTexts = new TMP_Text[5];
+            originalTextPositions = new Vector3[5];
+
+            // Set word holders visibility
+            if (wordHolder1 != null) wordHolder1.gameObject.SetActive(false);
+            if (wordHolder2 != null) wordHolder2.gameObject.SetActive(false);
+            if (wordHolder3 != null) wordHolder3.gameObject.SetActive(false);
+            if (wordHolder4 != null) wordHolder4.gameObject.SetActive(false);
+            if (wordHolderGiant != null) wordHolderGiant.gameObject.SetActive(true);
+            if (Text5 != null) Text5.gameObject.SetActive(true);
+        }
+        else
+        {
+            textFields = new TMP_Text[] { Text1, Text2, Text3, Text4 };
+            wordHolders = new Image[] { wordHolder1, wordHolder2, wordHolder3, wordHolder4 };
+            placedWords = new string[4];
+            placedTexts = new TMP_Text[4];
+            originalTextPositions = new Vector3[4];
+
+            // Set word holders visibility
+            if (wordHolder1 != null) wordHolder1.gameObject.SetActive(true);
+            if (wordHolder2 != null) wordHolder2.gameObject.SetActive(true);
+            if (wordHolder3 != null) wordHolder3.gameObject.SetActive(true);
+            if (wordHolder4 != null) wordHolder4.gameObject.SetActive(true);
+            if (wordHolderGiant != null) wordHolderGiant.gameObject.SetActive(false);
+            if (Text5 != null) Text5.gameObject.SetActive(false);
+        }
+
+        // Initialize sentenceWords from serialized arrays, adding 5th word for hard mode
+        sentenceWords = new string[][] {
+            sentence1Words,
+            sentence2Words,
+            sentence3Words
+        };
 
         // Store original positions
         for (int i = 0; i < textFields.Length; i++)
@@ -191,7 +225,18 @@ public class WordMatchMiniGame : MiniGameBase
 
     private void SetupSentence(int sentenceIndex)
     {
-        currentWordOrder = (string[])sentenceWords[sentenceIndex].Clone();
+        // Get words for current sentence
+        string[] words = sentenceWords[sentenceIndex];
+
+        // For hard mode, use all 5 words; for normal mode, use only first 4
+        int wordCount = hardMode ? 5 : 4;
+        currentWordOrder = new string[wordCount];
+
+        for (int i = 0; i < wordCount; i++)
+        {
+            currentWordOrder[i] = i < words.Length ? words[i] : "";
+        }
+
         ShuffleArray(currentWordOrder);
 
         // Reset all text fields to original parent and positions
@@ -266,8 +311,20 @@ public class WordMatchMiniGame : MiniGameBase
                 placedTexts[i] = textFields[index];
 
                 // Move text to word holder position
-                textFields[index].transform.SetParent(wordHolders[i].transform);
-                textFields[index].transform.localPosition = Vector3.zero;
+                if (hardMode)
+                {
+                    // In hard mode, all texts go to the giant word holder with calculated positions
+                    textFields[index].transform.SetParent(wordHolders[0].transform);
+                    // Calculate position to fill the giant holder evenly
+                    float spacing = 100f; // Adjust based on your giant holder size
+                    float startX = -((placedWords.Length - 1) * spacing) / 2f;
+                    textFields[index].transform.localPosition = new Vector3(startX + (i * spacing), 0, 0);
+                }
+                else
+                {
+                    textFields[index].transform.SetParent(wordHolders[i].transform);
+                    textFields[index].transform.localPosition = Vector3.zero;
+                }
 
                 CheckAllWordsPlaced();
                 return;
@@ -277,17 +334,26 @@ public class WordMatchMiniGame : MiniGameBase
 
     private void OnWordHolderClicked(int index)
     {
-        if (placedWords[index] != null && placedTexts[index] != null)
+        if (hardMode)
         {
-            // Return text to original position
-            placedTexts[index].transform.SetParent(PhraseHolder.transform);
-            placedTexts[index].gameObject.SetActive(true);
+            // In hard mode, clicking the giant holder clears all words
+            ClearWordHolders();
+        }
+        else
+        {
+            // In normal mode, clear individual word holder
+            if (placedWords[index] != null && placedTexts[index] != null)
+            {
+                // Return text to original position
+                placedTexts[index].transform.SetParent(PhraseHolder.transform);
+                placedTexts[index].gameObject.SetActive(true);
 
-            placedWords[index] = null;
-            placedTexts[index] = null;
+                placedWords[index] = null;
+                placedTexts[index] = null;
 
-            if (confirmButton != null)
-                confirmButton.gameObject.SetActive(false);
+                if (confirmButton != null)
+                    confirmButton.gameObject.SetActive(false);
+            }
         }
     }
 
@@ -338,6 +404,16 @@ public class WordMatchMiniGame : MiniGameBase
     {
         string formedSentence = string.Join(" ", placedWords);
         string correctSentence = fullSentences[currentSentenceIndex];
+
+        // In hard mode, append the 5th word to the correct sentence if it exists
+        if (hardMode && sentenceWords[currentSentenceIndex].Length > 4)
+        {
+            string fifthWord = sentenceWords[currentSentenceIndex][4];
+            if (!string.IsNullOrEmpty(fifthWord))
+            {
+                correctSentence += " " + fifthWord;
+            }
+        }
 
         if (formedSentence == correctSentence)
         {
