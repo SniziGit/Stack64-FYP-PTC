@@ -17,12 +17,14 @@ public class WordMatchMiniGame : MiniGameBase
     [SerializeField] private Image wordHolder2;
     [SerializeField] private Image wordHolder3;
     [SerializeField] private Image wordHolder4;
+    [SerializeField] private Image wordHolderGiant;
     [Space]
     [SerializeField] private GameObject PhraseHolder;
     [SerializeField] private TMP_Text Text1;
     [SerializeField] private TMP_Text Text2;
     [SerializeField] private TMP_Text Text3;
     [SerializeField] private TMP_Text Text4;
+    [SerializeField] private TMP_Text Text5;
     [SerializeField] private Button confirmButton;
 
     [Header("Sentence Data")]
